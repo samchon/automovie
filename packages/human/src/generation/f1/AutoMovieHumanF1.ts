@@ -1539,7 +1539,7 @@ export namespace AutoMovieHumanF1 {
    * An extreme stays the extreme only while it leads both its neighbours along its own axis, so it moves by the distance or by
    * `DRAWN_SHARE` of its lead over the nearer of them, the smaller. Drawn toward the mean of the extremes by 1.5 mm, the nostril's front
    * extreme, which leads its lateral neighbour by 1.05 mm, kept 0.63 mm of that lead while both moved in both coordinates, and the four
-   * extremes left their normals by 0.42 to 1.02 mm; a made section leading by 0.2 mm fell 0.25 mm behind (`test_human_f1_nostril_rim`).
+   * extremes left their normals by 0.42 to 1.02 mm. The same move took a trial section from a 0.2 mm lead to a 0.25 mm deficit.
    *
    * @param family The family, whose layout's four extremes come in (u, v) pairs: front (+u), side (+v), back (-u), side (-v).
    * @param mm The distance, mm.

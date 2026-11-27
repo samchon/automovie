@@ -124,8 +124,8 @@ export namespace IAutoMovieConstructionSplit {
   /**
    * One plane cutting the parent's regular station interval. At each phase the
    * engine brackets the first transverse entry to its kept side from `hostEnd`,
-   * using the host's regular declared stations. The plane's outward normal
-   * points from the kept host toward the children. The original face keeps its
+   * using the host's regular declared stations. The plane normal points into
+   * the retained host. The original face keeps its
    * station chart. The bands read the cut's exact positions and phase
    * derivatives at and between columns. They use the owner's transverse jets at
    * the columns and interpolate them between columns.

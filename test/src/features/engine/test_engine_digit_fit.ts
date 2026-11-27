@@ -169,10 +169,8 @@ const fit = (
  * 5. No fitted joint leaves its range.
  * 6. A zero, negative or non-finite radial rate is refused.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the engine's digit fit on generated bodies and measures the displayed tip by forward kinematics.
- * @evidence contracts/development/testing.md#independent-expectations Targets are forward kinematics of in-range angles, so reachable by construction; the bounds are the issue's (0.5 mm, 5 degrees, 1 mm) and the rig's own ranges. The soft band's width follows the cosine rule for the body's link lengths and the exponential soft-IK law, independently of the solver's output.
- * @evidence contracts/development/testing.md#distinguishing-cases In-workspace, out-of-reach, a continuous path through full extension with the reach trade measured, unchanged targets below the band, malformed rates and opposition across four bodies.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit test on prepared bodies; no host.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the engine's digit fit on generated bodies and measures the displayed tip by forward kinematics. A portable unit test on prepared bodies; no host.
+ * @evidence contracts/development/testing.md#independent-expectations Targets are forward kinematics of in-range angles, so reachable by construction; the bounds are the issue's (0.5 mm, 5 degrees, 1 mm) and the rig's own ranges. The soft band's width follows the cosine rule for the body's link lengths and the exponential soft-IK law, independently of the solver's output. In-workspace, out-of-reach, a continuous path through full extension with the reach trade measured, unchanged targets below the band, malformed rates and opposition across four bodies.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the six scenarios and the behaviour each pins.
  */
 export function test_engine_digit_fit(): void {

@@ -25,10 +25,8 @@ import { nclose } from "../../internal/nclose";
  * 6. Nonfinite coefficients refuse, while input coefficients remain unchanged.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the analytic scenarios, parameter mappings and numerical root scope.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public critical-coefficient operation and Ahn producer, then checks actual source coverage, finite positive coefficients and preservation of source jet values.
- * @evidence contracts/development/testing.md#independent-expectations Differentiating (u,(u-1/3)^3) gives D=6(u-1/3); the symmetric arch's derivative symmetry gives an affine critical point at one half; the cusp (v^3/3,v^2/2) has D=-v² and zero velocity at v=0.
- * @evidence contracts/development/testing.md#distinguishing-cases Nondyadic roots expose midpoint-only subdivision; a nonzero parameter origin exposes endpoint residual handling; a repeated root distinguishes velocity failure from regular inflection, and exact lines distinguish a critical continuum from isolated roots.
- * @evidence contracts/development/testing.md#execution-ownership The central runner owns this CPU-only analytic test with no data files, source specimen, fitting benchmark, renderer or process.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public critical-coefficient operation and Ahn producer, then checks actual source coverage, finite positive coefficients and preservation of source jet values. The central runner owns this CPU-only analytic test with no data files, source specimen, fitting benchmark, renderer or process.
+ * @evidence contracts/development/testing.md#independent-expectations Differentiating (u,(u-1/3)^3) gives D=6(u-1/3); the symmetric arch's derivative symmetry gives an affine critical point at one half; the cusp (v^3/3,v^2/2) has D=-v² and zero velocity at v=0. Nondyadic roots expose midpoint-only subdivision; a nonzero parameter origin exposes endpoint residual handling; a repeated root distinguishes velocity failure from regular inflection, and exact lines distinguish a critical continuum from isolated roots.
  */
 export function test_recovery_conics_critical(): void {
   const alpha: number = 1 / 3;

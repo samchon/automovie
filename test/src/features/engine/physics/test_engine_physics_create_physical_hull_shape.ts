@@ -5,6 +5,7 @@ import {
   physicalHullErode,
   physicalHullFaces,
   physicalHullFacesMass,
+  physicalHullNearest,
   physicalShapeBounds,
   physicalShapeNearest,
   physicalShapePairDistance,
@@ -47,8 +48,9 @@ const NATIVE_DISTANCE: number = 1e-7;
  *    1/4, 1/4).
  * 3. A point 0.3 m off a face, a point 0.07 m inside and a point off a corner read
  *    the hand distance, surface point and normal, with the hull turned a
- *    quarter turn by its pose; over 200 fixed segments the hull and the box of
- *    the same corners read the same distance under two composed turns.
+ *    quarter turn by its pose. The prepared cuboid query alternates interior,
+ *    face and edge reads. Over 200 fixed segments, hull and box distances
+ *    agree under two composed turns.
  * 4. The hull's world bounds equal the box's, and the span of each kind along an
  *    axis and a diagonal is the hand value.
  * 5. Eroding the box by 0.05 m leaves the box 0.05 m smaller on every side;
@@ -56,6 +58,10 @@ const NATIVE_DISTANCE: number = 1e-7;
  * 6. Shape pairs read their hand distance in either order: two spheres, two
  *    overlapping capsules, two cubes face to face, and two cubes turned so that
  *    a pair of skew edges are their nearest features, as boxes and as hulls.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the admitted solids, signed-distance cases, repeated prepared reads and geometric checks.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the real hull, mass, nearest, span, erosion and pair-distance owners with literal shapes. The prepared reader is reused across interior and exterior queries.
+ * @evidence contracts/development/testing.md#independent-expectations Uses closed-form cuboid and tetrahedral properties, analytic face and edge distances and equivalent box geometry. Returning to the interior query checks that a preceding exterior read cannot affect it.
  */
 export function test_engine_physics_create_physical_hull_shape(): void {
   const still: IAutoMovieRigidTransform = {
@@ -147,17 +153,21 @@ export function test_engine_physics_create_physical_hull_shape(): void {
   const prepared: IAutoMoviePhysicalHullFaces.IHull = physicalHullFaces(moved);
   const mass: ReturnType<typeof physicalHullFacesMass> =
     physicalHullFacesMass(prepared);
+  const readPrepared: ReturnType<typeof physicalHullNearest.prepare> =
+    physicalHullNearest.prepare(prepared);
   for (const [query, expected] of [
     [{ x: 1, y: 2, z: 3.03 }, -0.07],
+    [{ x: 1, y: 2, z: 3.4 }, 0.3],
     [{ x: 1.8, y: 2.6, z: 3.1 }, 0.5],
     [{ x: 1, y: 2, z: 3.03 }, -0.07],
   ] as const) {
-    const read: number = readPhysicalHullFacesPoint(prepared, query, false);
-    assert.equal(
-      read,
-      readPhysicalHullFacesPoint(physicalHullFaces(moved), query, false),
+    const read: number = readPrepared(query);
+    const direct: number = readPhysicalHullFacesPoint(prepared, query, false);
+    TestValidator.predicate(
+      "prepared and direct cuboid distances agree with the closed form",
+      Math.abs(read - direct) < PhysicalTolerance.ROUNDING &&
+        Math.abs(read - expected) < PhysicalTolerance.ROUNDING,
     );
-    assert(Math.abs(read - expected) < 1e-12);
   }
   const axes: IAutoMovieVector3[] = [
     { x: 1, y: 0, z: 0 },

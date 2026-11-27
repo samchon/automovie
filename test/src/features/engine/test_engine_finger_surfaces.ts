@@ -73,10 +73,8 @@ const shaped = (
  * 3. Both sides are mirror images: each left tip is its right twin with the
  *    lateral coordinate negated.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Resolves generated bodies' surfaces and places them by forward kinematics under hand shapes.
- * @evidence contracts/development/testing.md#independent-expectations Anatomy: a tip ends its digit, a pad faces the palm, fingers lie in order across the hand, a curled pad faces into its finger's curl, the body is mirror-symmetric.
- * @evidence contracts/development/testing.md#distinguishing-cases Four bodies, ten digits, two sides and two shapes.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit test; no host.
+ * @evidence contracts/development/testing.md#behavioral-verification Resolves generated bodies' surfaces and places them by forward kinematics under hand shapes. A portable unit test; no host.
+ * @evidence contracts/development/testing.md#independent-expectations Anatomy: a tip ends its digit, a pad faces the palm, fingers lie in order across the hand, a curled pad faces into its finger's curl, the body is mirror-symmetric. Four bodies, ten digits, two sides and two shapes.
  * @evidence contracts/development/common.md#meaningful-documentation States the three scenarios.
  */
 export function test_engine_finger_surfaces(): void {

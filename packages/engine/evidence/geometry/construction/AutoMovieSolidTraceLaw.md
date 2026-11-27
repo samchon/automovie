@@ -4,12 +4,6 @@
 
 Prepares a periodic cubic reference Q and the normal-plane equation (P-Q).Q'=0, with analytic partials and the stated second-order remainder; a regular transverse local branch is required.
 
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-One local reference-jet reader supplies the equation/derivative callbacks without another geometric intersection representation.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
-
 The accumulated-chord guide and stationary normal planes provide a local approximation to the requested arc parameter. The final solve locates the branch on both original surfaces.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -20,11 +14,9 @@ Gives the spline, equation, derivatives, mm input and requested-arclength limita
 
 O(N) fixed-filter preparation stores N reference controls; each callback uses constant four-control work but computes all four reference derivative orders even when fewer are read.
 
-## @evidence contracts/development/implementation.md#reuse-equivalent-work
+One local reference-jet reader supplies the equation/derivative callbacks without another geometric intersection representation.
 
 Reference controls are prepared once, while g/grad/gt/extra independently reevaluate the same parameter's basis/jet; no per-parameter jet sharing is implemented.
-
-## @evidence contracts/development/implementation.md#bound-retention-and-release-resources
 
 The returned law closures retain O(N) prepared reference controls for their owner's lifetime; callback basis/jet arrays are fixed-size temporaries and no global cache grows.
 
@@ -33,12 +25,6 @@ The returned law closures retain O(N) prepared reference controls for their owne
 ## @evidence contracts/development/implementation.md#principled-implementation
 
 Phase uses its direct difference; angle normalizes the supplied axis/projected reference and builds analytic rotating-plane callbacks with an atan2 seed branch.
-
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-One closed parameter dispatch returns phase/angle laws and delegates walked-guide preparation to arc.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
 
 Returns null for arc or failed normal/reference normalization; it does not validate every extreme-scale axis, enforce a half-plane inequality or prove transversality of a selected branch.
 
@@ -50,10 +36,8 @@ Gives supported kinds, nullable failures and the exact phase/angle equations abo
 
 Fixed-size basis preparation and constant callback arithmetic; current angle readings allocate small vectors rather than retaining a query cache.
 
-## @evidence contracts/development/implementation.md#reuse-equivalent-work
+One closed parameter dispatch returns phase/angle laws and delegates walked-guide preparation to arc.
 
 The angle basis is prepared once for all callbacks; its centre remains the supplied tuple reference, so changing authoring data is not a cache invalidation mechanism.
-
-## @evidence contracts/development/implementation.md#bound-retention-and-release-resources
 
 Phase closures hold no geometry; angle closures retain two basis vectors and the borrowed centre for the law's lifetime, without a growing map or acquired handle.

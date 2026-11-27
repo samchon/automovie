@@ -11,8 +11,8 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
  * which lies between the anchors exactly when `depth < half tan(turn)`.
  *
  * A groove ended by letting each of its fields go to a smooth section's on its own turns the inflection's tangent through the floor's
- * while the two are not in line, and no conic joins them there (`test_human_conic_lined_fade`, where such a wall is refused at seven
- * stations). Narrowed, the groove keeps its form: at width share `q` its half width is `half q`, its depth `depth q^2` and its turn
+ * while the two are not in line, and no conic joins them there. Narrowed, the groove keeps its form: at width share `q` its half
+ * width is `half q`, its depth `depth q^2` and its turn
  * `turn q`. The condition then reads `depth q < half tan(turn q)`, and since `tan x >= x` it holds at every `q` in `(0, 1]` whenever
  * `depth <= half turn`. Conic lofting ends a feature the same way: a bump "grows smaller" along the body while its end points keep
  * their tangents (Raymer's account of the method, read in a course handout).

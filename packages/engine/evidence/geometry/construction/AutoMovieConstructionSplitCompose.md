@@ -4,12 +4,6 @@
 
 The stations advance along `v x u` of a section's frame, so the signed product is the direction out of an end.
 
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-Three normalizations.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
-
 A degenerate frame returns null; no default axis is substituted.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -20,25 +14,29 @@ States the axes and the null case.
 
 Constant time.
 
-## @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work
-
-A pure conversion coordinates no work.
-
-## @evidence contracts/development/implementation.md#bound-retention-and-release-resources
+Three normalizations.
 
 Returns a fresh record.
+
+# src/geometry/construction/AutoMovieConstructionSplitCompose.ts#AutoMovieConstructionSplitCompose.plane
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Converts the declared plane's point from metres to kernel millimetres and returns its unit normal in tree coordinates. An absent frame selects tree coordinates directly. A zero normal is refused.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The named basis carries both the point and the direction. Only the point takes metre conversion and origin translation. Normalizing the carried direction preserves the kept half-space.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Uses a fixed number of three-dimensional operations and returns a fresh plane. Each split composes its planes before passing them to the cut solver.
 
 # src/geometry/construction/AutoMovieConstructionSplitCompose.ts#AutoMovieConstructionSplitCompose.cut
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
 Each plane is carried from its named frame into kernel coordinates and the rail is the child's skin on their common kept region (`AutoMovieConstructionSkinCut`).
-
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-Frame, planes, then the cut.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
 
 A zero normal and every refusal of the cut are returned with the child's name.
 
@@ -50,11 +48,7 @@ States the inputs and the refusal.
 
 The cut's own cost.
 
-## @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work
-
-One cut per child coordinates no shared work.
-
-## @evidence contracts/development/implementation.md#bound-retention-and-release-resources
+Frame, planes, then the cut.
 
 Returns the caller-owned cut.
 
@@ -64,12 +58,6 @@ Returns the caller-owned cut.
 
 Sections, composition, the ring's crossings with each seam plane by sign change and bisection, then the offset wedge's cut of each child.
 
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-Four steps in the order their results are needed.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
-
 Refuses a section not admitted in the plane, every refusal of the composition, a seam plane that does not cross the ring twice, forks that do not nest and every refusal of a rail; no phase is authored or snapped. Two ring crossings between two of the ring's samples are not seen.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -78,12 +66,10 @@ States each step and the refusals.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-Per child two cuts; per seam one pass round the ring at eight samples per band column and two bisections.
+Each child has three cuts for its section, composition boundary and rail. Each seam scans the ring at eight samples per band column and bisects the crossing brackets.
 
-## @evidence contracts/development/implementation.md#reuse-equivalent-work
+Four steps in the order their results are needed.
 
 Each seam plane serves its host forks and both neighbours' rails.
-
-## @evidence contracts/development/implementation.md#bound-retention-and-release-resources
 
 Returns the caller-owned record; the sections are released.

@@ -82,8 +82,8 @@ export namespace FamilyConicBody {
   const TRUNK_LINES: boolean = process.argv.includes("--trunk-lines");
   //
   // Both medians of `bilateral(1)` stand as feature anchors (`AutoMovieHumanConicSection.featured`, `freed`): a median beside inserted
-  // features re-resolves on them and moves (the stored bilateral wall converted with its medians kept stood 4.9 mm off itself there,
-  // `test_human_conic_featured`), so the trunk's stored wall converts onto this layout and its features are fitted on it. A feature's
+  // features re-resolves on them and moves. The prior conversion with medians kept stood 4.9 mm off the stored bilateral wall at
+  // the median, so the trunk's stored wall converts onto this layout before fitting the features. A feature's
   // `window` is a share of its run's arclength where its observation is sought when a section seeds it (`FamilyConicSection`), not a
   // stored field; the freed medians' windows stay inside the model's share bounds (0.03, 0.97) all the same.
   const TRUNK_RUNS: IAutoMovieHumanConicSection.IFeatureRun[] = [

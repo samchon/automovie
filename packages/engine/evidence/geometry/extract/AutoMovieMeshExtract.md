@@ -32,12 +32,6 @@ Projection takes O(V) time and retains one double per vertex while the query fun
 
 Greedy knot removal ranked by the measured Hermite span deviation, with local least-squares slope refits; prominent features are found by topographic prominence of values and of bend runs.
 
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-Shares the removal engine with reduceLoop; only the feature pins and the scalar dimension differ.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
-
 The tolerance is measured on every kept sample after each removal; no knot count is targeted.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -48,11 +42,9 @@ States the removal order, the refit, the pins, the noise threshold and its reaso
 
 O(N^2) for the best-candidate scans over N samples; each refit is linear in the samples of five neighbouring knots' spans.
 
-## @evidence contracts/development/implementation.md#reuse-equivalent-work
+Shares the removal engine with reduceLoop; only the feature pins and the scalar dimension differ.
 
 Candidate costs are cached and recomputed only for the six positions around a removal.
-
-## @evidence contracts/development/implementation.md#bound-retention-and-release-resources
 
 O(N) call-local arrays; only the knots are returned.
 
@@ -61,12 +53,6 @@ O(N) call-local arrays; only the knots are returned.
 ## @evidence contracts/development/implementation.md#principled-implementation
 
 The same knot removal as reduce on a periodic chord-length parameter; x and y decouple in the least-squares refit because they share the Hermite basis.
-
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-Shares the removal engine with reduce; only the parameter, the period and the pins differ.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
 
 The distance is measured on every kept dense point after each removal; no knot count is targeted.
 
@@ -78,11 +64,9 @@ States the parameter, the pins, the held tangent components and the minimum.
 
 O(N^2) best-candidate scans over N points with refits linear in five knots' spans.
 
-## @evidence contracts/development/implementation.md#reuse-equivalent-work
+Shares the removal engine with reduce; only the parameter, the period and the pins differ.
 
 Candidate costs are cached and recomputed only around a removal.
-
-## @evidence contracts/development/implementation.md#bound-retention-and-release-resources
 
 O(N) call-local arrays; only the knots are returned.
 
@@ -91,12 +75,6 @@ O(N) call-local arrays; only the knots are returned.
 ## @evidence contracts/development/implementation.md#principled-implementation
 
 A tensor of a periodic cubic Hermite loop in the clock and a natural cubic spline in station; cardinal weights make the station and clock derivatives exact derivatives of the same function.
-
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-One adaptor from reduceLoop's output to the profile curve owner; no second representation is kept.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
 
 The correspondence across stations is the chord-length fraction from the +a extreme, stated here; where loops change shape sharply it may slide, which the viewer check shows, and nothing is resampled to hide it.
 
@@ -108,11 +86,9 @@ States the clock, the orientation, the origin, the station interpolation and the
 
 Preparation solves S cardinal splines in O(S^2); each reading costs O(S (log S + log K)) for S stations of up to K knots.
 
-## @evidence contracts/development/implementation.md#reuse-equivalent-work
+One adaptor from reduceLoop's output to the profile curve owner; no second representation is kept.
 
 The cardinal splines and normalised loops are prepared once and shared by every reading.
-
-## @evidence contracts/development/implementation.md#bound-retention-and-release-resources
 
 The returned curve retains the normalised loops and S cardinal splines for its owner's lifetime.
 
@@ -121,12 +97,6 @@ The returned curve retains the normalised loops and S cardinal splines for its o
 ## @evidence contracts/development/implementation.md#principled-implementation
 
 The four cubic Hermite basis functions on the normalised parameter, slopes scaled by the span length.
-
-## @evidence contracts/development/implementation.md#clear-and-simple-structure
-
-One scalar evaluation; vector spans call it per coordinate.
-
-## @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts
 
 Equal stations are not admitted and give a non-finite result rather than a guess.
 
@@ -138,10 +108,4 @@ States the argument order and the outside-span behaviour.
 
 Constant arithmetic.
 
-## @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work
-
-A single evaluation coordinates no work.
-
-## @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources
-
-Returns a scalar and retains nothing.
+One scalar evaluation; vector spans call it per coordinate.
