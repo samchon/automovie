@@ -9,6 +9,7 @@ import type {
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -387,21 +388,22 @@ export namespace AutoMovieEngineConstructionSplitBand {
     trace?: IAutoMovieConstructionSplitBandTrace.Sink,
   ): IAutoMovieConstructionSplitBand.IStrip | string {
     const n: number = loop.length;
-    const childPhases: number[] | string = PortCurve.correspondence(
+    const phasesResult: IAutoMovieResult<number[]> = PortCurve.correspondence(
       child,
       loop,
       correspondence,
     );
-    if (typeof childPhases === "string") {
+    if (!phasesResult.success) {
       if (trace !== undefined)
         Trace.emit(trace, {
           kind: "refusal",
           stage: "correspondence",
-          reason: childPhases,
+          reason: phasesResult.reason,
           pass: null,
         });
-      return childPhases;
+      return phasesResult.reason;
     }
+    const childPhases: number[] = phasesResult.value;
 
     const columns: {
       start: IAutoMovieBlendCrossJet;

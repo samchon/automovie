@@ -9,7 +9,6 @@ import {
   AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import {
-  AutoMovieHumanHipSupportPlacement,
   AutoMovieHumanF1 as Figure,
   AutoMovieHumanF1NativeLaw as Law,
   AutoMovieHumanF1Placing as Placing,

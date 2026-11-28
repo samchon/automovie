@@ -1,9 +1,9 @@
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanChainTopology } from "./AutoMovieHumanChainTopology";
+import { AutoMovieHumanChainTopology } from "./internal/AutoMovieHumanChainTopology";
 import {
   AutoMovieHumanHipSupportPlacement,
-} from "./AutoMovieHumanHipSupportPlacement";
+} from "./internal/AutoMovieHumanHipSupportPlacement";
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Antihelix } from "./f1/AutoMovieHumanF1Antihelix";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
@@ -2235,7 +2235,7 @@ export namespace AutoMovieHumanF1 {
       stations: number[],
       from: number,
     ): number[] => {
-      if (!Number.isFinite(from)) return stations;
+      if (from === Infinity) return stations;
       const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
         { ...family, reliefs: undefined },
         stations,

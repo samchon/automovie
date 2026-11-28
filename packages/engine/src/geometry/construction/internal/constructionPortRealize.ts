@@ -11,6 +11,7 @@ import type {
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
@@ -156,9 +157,11 @@ export function constructionPortRealize(
     const clock: (k: number) => number = (k: number): number => (turn * k) / n;
     // The port curve, the one owner of the host's seam: its columns are its samples, the host's hole reads it between them, and the
     // exact band's start edge is the host on it (`AutoMovieEngineConstructionPortCurve.curve`).
-    const portCurve: IAutoMovieConstructionPortCurve.ICurve | string =
+    const portCurveResult: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> =
       AutoMovieEngineConstructionPortCurve.curve(node.loop, n, host.period);
-    if (typeof portCurve === "string") return fail(portCurve);
+    if (!portCurveResult.success) return fail(portCurveResult.reason);
+    const portCurve: IAutoMovieConstructionPortCurve.ICurve =
+      portCurveResult.value;
     const { addresses: chart, inward }: IAutoMovieConstructionPortCurve.ICurve =
       portCurve;
     const jets: IAutoMovieSolidSurface.IJet[] = chart.map(

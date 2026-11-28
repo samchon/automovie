@@ -2,6 +2,7 @@ import type {
   AutoMovieViewLoftInputsQuarters,
   AutoMovieViewLoftInputsScalar,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieViewLoftInputsInputs,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -49,48 +50,44 @@ export function viewLoftInputs(
   /*
    * Preserve source identity and every original admission/read diagnostic.
    */
-  const curve: (
-    name: string,
-    outline: IAutoMovieViewPart.IOutline,
-    closing?: boolean,
-  ) => AutoMovieViewLoftInputsScalar | null = (
+  function curve(
     name: string,
     outline: IAutoMovieViewPart.IOutline,
     closing: boolean = false,
-  ): AutoMovieViewLoftInputsScalar | null => {
-    const prepared: IAutoMovieViewOutline.IResult =
-      reused[name] ?? AutoMovieEngineViewOutline.create(outline, closing ? ends : {});
-    if ("detail" in prepared) {
-      report(prepared.contract, `${name}: ${prepared.detail}`);
-      return null;
+  ): AutoMovieViewLoftInputsScalar | null {
+    let prepared: IAutoMovieViewOutline.IOutline | undefined = reused[name];
+    if (prepared === undefined) {
+      const result: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(outline, closing ? ends : {});
+      if (!result.success) {
+        report(result.contract, `${name}: ${result.detail}`);
+        return null;
+      }
+      prepared = result.value;
     }
-    return (station: number): number => {
-      const value: number | string = AutoMovieEngineViewOutline.value(
-        prepared,
+    const source: IAutoMovieViewOutline.IOutline = prepared;
+    return (station: number): number | null => {
+      const value: IAutoMovieResult<number> = AutoMovieEngineViewOutline.value(
+        source,
         station,
       );
-      if (typeof value === "string") {
-        report("outline", `${name}: ${value}`);
-        return NaN;
+      if (!value.success) {
+        report("outline", `${name}: ${value.reason}`);
+        return null;
       }
-      return value;
+      return value.value;
     };
-  };
+  }
 
   /*
    * An absent departure is the authored constant-zero departure law.
    */
-  const quarters: (
+  function quarters(
     name: string,
     outlines:
       | IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>
       | undefined,
-  ) => AutoMovieViewLoftInputsQuarters | null = (
-    name: string,
-    outlines:
-      | IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>
-      | undefined,
-  ): AutoMovieViewLoftInputsQuarters | null => {
+  ): AutoMovieViewLoftInputsQuarters | null {
     if (outlines === undefined)
       return (): IAutoMovieViewPart.IQuarters<number> => [0, 0, 0, 0];
     const readers: (AutoMovieViewLoftInputsScalar | null)[] = outlines.map(
@@ -106,11 +103,17 @@ export function viewLoftInputs(
       )
     )
       return null;
-    return (station: number): IAutoMovieViewPart.IQuarters<number> =>
-      readers.map((reader: AutoMovieViewLoftInputsScalar | null): number =>
-        reader!(station),
-      ) as IAutoMovieViewPart.IQuarters<number>;
-  };
+    // Every quarter is read, so each rejected read is reported once.
+    return (station: number): IAutoMovieViewPart.IQuarters<number> | null => {
+      const values: (number | null)[] = readers.map(
+        (reader: AutoMovieViewLoftInputsScalar | null): number | null =>
+          reader!(station),
+      );
+      return values.some((value: number | null): boolean => value === null)
+        ? null
+        : (values as IAutoMovieViewPart.IQuarters<number>);
+    };
+  }
   const lateral: AutoMovieViewLoftInputsScalar | null = curve(
     "front positive",
     part.front.positive,

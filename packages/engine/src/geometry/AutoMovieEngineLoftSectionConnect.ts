@@ -6,13 +6,14 @@ import type {
   IAutoMovieLoftSectionLegacy,
   IAutoMovieLoftSectionSource,
   IAutoMovieLoftViewRead,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftSectionBoundary } from "./AutoMovieEngineLoftSectionBoundary";
 import { AutoMovieEngineLoftSectionLegacy } from "./AutoMovieEngineLoftSectionLegacy";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
 import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
+import { loftChainSampling } from "./internal/loftChainSampling";
 
 /** Complete generating laws for the one span changed by continuation. */
 export namespace AutoMovieEngineLoftSectionConnect {
@@ -21,9 +22,9 @@ export namespace AutoMovieEngineLoftSectionConnect {
     chain: IAutoMovieLoftChain,
     station: number,
     sign: 1 | -1 = 1,
-  ): IAutoMovieFamily | string {
+  ): IAutoMovieResult<IAutoMovieFamily> {
     try {
-      const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(
+      const [lo, hi]: [number, number] = loftChainSampling.bracket(
         chain,
         station,
       );
@@ -33,7 +34,9 @@ export namespace AutoMovieEngineLoftSectionConnect {
         (value: IAutoMovieLoftChain.ILayer): boolean => value.y === station,
       );
       const endpoint: IAutoMovieLoftSectionSource.IEndpoint | null =
-        layer === undefined ? null : AutoMovieEngineLoftSectionSource.endpoint(layer);
+        layer === undefined
+          ? null
+          : AutoMovieEngineLoftSectionSource.endpoint(layer);
       let field: IAutoMovieFamily;
       if (endpoint !== null) field = endpoint.field;
       else {
@@ -42,33 +45,40 @@ export namespace AutoMovieEngineLoftSectionConnect {
           station,
         );
         if (span?.kind === "native") {
-          const inputs: IAutoMovieLoftViewRead.IJets | string =
+          const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
             AutoMovieEngineLoftSectionBoundary.read(span.law, station);
-          if (typeof inputs === "string") return inputs;
-          field = { kind: "native", inputs };
+          if (!inputs.success) return inputs;
+          field = { kind: "native", inputs: inputs.value };
         } else if (span?.kind === "mixed") {
           if (station !== span.from && station !== span.to)
-            return "A mixed generating-field interior cannot be captured as an eight-scalar native boundary.";
+            return {
+              success: false,
+              reason:
+                "A mixed generating-field interior cannot be captured as an eight-scalar native boundary.",
+            };
           const native: boolean =
             station === (span.nativeEnd === "bottom" ? span.from : span.to);
           if (native) {
-            const inputs: IAutoMovieLoftViewRead.IJets | string =
+            const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
               AutoMovieEngineLoftSectionBoundary.read(span.native, station);
-            if (typeof inputs === "string") return inputs;
-            field = { kind: "native", inputs };
+            if (!inputs.success) return inputs;
+            field = { kind: "native", inputs: inputs.value };
           } else field = span.basis.field;
         } else if (span?.kind === "basis" || source === null)
           field = basis(chain, station);
         else {
-          const inputs: IAutoMovieLoftViewRead.IJets | string =
+          const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
             AutoMovieEngineLoftViewRead.jets(source.data, station);
-          if (typeof inputs === "string") return inputs;
-          field = { kind: "native", inputs };
+          if (!inputs.success) return inputs;
+          field = { kind: "native", inputs: inputs.value };
         }
       }
-      return orient(field, sign);
+      return { success: true, value: orient(field, sign) };
     } catch (error: unknown) {
-      return `Boundary of ${chain.name} at ${station} mm: ${error instanceof Error ? error.message : String(error)}`;
+      return {
+        success: false,
+        reason: `Boundary of ${chain.name} at ${station} mm: ${error instanceof Error ? error.message : String(error)}`,
+      };
     }
   }
 
@@ -85,17 +95,17 @@ export namespace AutoMovieEngineLoftSectionConnect {
       const b: Layer = chain.layers[index + 1]!;
       if (a.sectionSource === undefined && b.sectionSource === undefined)
         continue;
-      const first: IAutoMovieFamily | string = capture(chain, a.y);
-      const last: IAutoMovieFamily | string = capture(chain, b.y);
-      if (typeof first === "string" || typeof last === "string")
-        throw new Error(typeof first === "string" ? first : (last as string));
-      const law: IAutoMovieLoftSectionConnect.ISpan | string = create(
-        first,
+      const first: IAutoMovieResult<IAutoMovieFamily> = capture(chain, a.y);
+      const last: IAutoMovieResult<IAutoMovieFamily> = capture(chain, b.y);
+      if (!first.success) throw new Error(first.reason);
+      if (!last.success) throw new Error(last.reason);
+      const law: IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan> = create(
+        first.value,
         a,
-        last,
+        last.value,
         b,
       );
-      if (typeof law === "string") throw new Error(law);
+      if (!law.success) throw new Error(law.reason);
       spans = spans.filter(
         (old: IAutoMovieLoftSectionConnect.ISpan): boolean => {
           const [low, high]: readonly [number, number] = bounds(old);
@@ -107,7 +117,7 @@ export namespace AutoMovieEngineLoftSectionConnect {
           return true;
         },
       );
-      spans.push(law);
+      spans.push(law.value);
       changed = true;
     }
     return changed ? { ...chain, sectionSpans: spans } : chain;
@@ -121,7 +131,7 @@ export namespace AutoMovieEngineLoftSectionConnect {
     if (chain.sectionSpans === undefined) return null;
     for (const span of chain.sectionSpans) {
       const [first, last]: readonly [number, number] = bounds(span);
-      if (!(last > first))
+      if (last <= first)
         throw new Error("A present native span has invalid physical bounds.");
       if (span.kind === "mixed") {
         if (
@@ -220,13 +230,16 @@ function create(
   lower: IAutoMovieLoftChain.ILayer,
   last: IAutoMovieFamily,
   upper: IAutoMovieLoftChain.ILayer,
-): IAutoMovieLoftSectionConnect.ISpan | string {
+): IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan> {
   const from: number = lower.y;
   const to: number = upper.y;
-  if (!(to > from))
-    return "A continuation span needs increasing finite physical bounds.";
+  if (to <= from)
+    return {
+      success: false,
+      reason: "A continuation span needs increasing physical bounds.",
+    };
   if (first.kind === "basis" && last.kind === "basis")
-    return { kind: "basis", from, to };
+    return { success: true, value: { kind: "basis", from, to } };
   const nativeEnd: "bottom" | "top" =
     first.kind === "native" ? "bottom" : "top";
   const native: Extract<IAutoMovieFamily, { kind: "native" }> =
@@ -237,25 +250,28 @@ function create(
     first.kind === "native" ? first.inputs : constant(native.inputs);
   const end: IAutoMovieLoftViewRead.IJets =
     last.kind === "native" ? last.inputs : constant(native.inputs);
-  const law: IAutoMovieLoftSectionBoundary.IBridge | string =
+  const law: IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge> =
     AutoMovieEngineLoftSectionBoundary.create(
       { station: from, inputs: start },
       { station: to, inputs: end },
     );
-  if (typeof law === "string") return law;
+  if (!law.success) return law;
   if (first.kind === "native" && last.kind === "native")
-    return { kind: "native", law };
+    return { success: true, value: { kind: "native", law: law.value } };
   const other: Basis = first.kind === "basis" ? first : (last as Basis);
   return {
-    kind: "mixed",
-    from,
-    to,
-    native: law,
-    nativeEnd,
-    basis: AutoMovieEngineLoftSectionSource.bind(
-      nativeEnd === "bottom" ? upper : lower,
-      other,
-    ),
+    success: true,
+    value: {
+      kind: "mixed",
+      from,
+      to,
+      native: law.value,
+      nativeEnd,
+      basis: AutoMovieEngineLoftSectionSource.bind(
+        nativeEnd === "bottom" ? upper : lower,
+        other,
+      ),
+    },
   };
 }
 

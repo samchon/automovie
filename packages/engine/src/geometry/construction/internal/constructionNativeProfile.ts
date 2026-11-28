@@ -7,6 +7,7 @@ import type {
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -94,16 +95,17 @@ export function constructionNativeProfile(
    * Caller lifetime bounds reuse to the latest immutable station only.
    */
   let latest: Station | undefined;
-  const at: (station: number) => Station = (station: number): Station => {
+  function at(station: number): Station {
     if (station < source.domain[0] || station > source.domain[1])
       throw new AutoMovieEngineLoftAdmissionError(
         "Native profile query is outside its actual source domain.",
       );
     if (latest?.at === station) return latest;
-    const values: IAutoMovieLoftViewRead.IValues | string =
+    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
       AutoMovieEngineLoftViewRead.values(source, station);
-    if (typeof values === "string")
-      throw new AutoMovieEngineLoftAdmissionError(values);
+    if (!reading.success)
+      throw new AutoMovieEngineLoftAdmissionError(reading.reason);
+    const values: IAutoMovieLoftViewRead.IValues = reading.value;
     const value: Station = {
       at: station,
       point: values.extents.every((extent: number): boolean => extent === 0)
@@ -115,7 +117,7 @@ export function constructionNativeProfile(
     };
     latest = value;
     return value;
-  };
+  }
   const curve: IAutoMovieConstructionProfileSource.ICurve = {
     domain: source.domain,
     clock: [0, 2 * Math.PI],
@@ -138,10 +140,10 @@ export function constructionNativeProfile(
       const current: Station = at(station);
       if (current.point === null) return null;
       if (current.jet === undefined) {
-        const inputs: IAutoMovieLoftViewRead.IJets | string =
+        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
           AutoMovieEngineLoftViewRead.jets(source, station);
-        if (typeof inputs === "string") return null;
-        current.jet = AutoMovieEngineLoftSectionNative.jet(inputs);
+        if (!inputs.success) return null;
+        current.jet = AutoMovieEngineLoftSectionNative.jet(inputs.value);
       }
       return current.jet(phase);
     },

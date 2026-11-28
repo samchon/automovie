@@ -16,10 +16,10 @@ import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparati
  * Four rational conics with convex rational cubic G2 end approximations.
  *
  * Supports and shoulders remain exact. Only an incompatible guide curvature
- * changes a short conic end through AutoMovieEngineConicHermite. Its native support
- * vanishes with the curvature contrast, so the composed source is jointly C2
- * for smooth input extents/shoulders on the admitted regular domain. This
- * source statement does not certify a later periodic spline or a physical
+ * changes a short conic end through AutoMovieEngineConicHermite. Its native
+ * support vanishes with the curvature contrast, so the composed source is
+ * jointly C2 for smooth input extents/shoulders on the admitted regular domain.
+ * This source statement does not certify a later periodic spline or a physical
  * pole.
  */
 export namespace AutoMovieEngineViewConic {
@@ -65,23 +65,39 @@ export namespace AutoMovieEngineViewConic {
     );
   }
 
-  /** The original conic/G2-end source at a periodic angle. */
+  /**
+   * The original conic/G2-end source at a periodic angle.
+   *
+   * @throws Error for a failed curve or a phase without an admitted ray;
+   *   {@link read} is the nullable reading.
+   */
   export function radius(
     curve: IAutoMovieViewConic.ICurve,
     phi: number,
   ): IAutoMoviePolarSector.Jet {
-    return read(curve, phi)?.radial ?? [NaN, NaN, NaN];
+    const ray: IAutoMovieViewConic.IRay | null = read(curve, phi);
+    if (ray === null) throw unread(curve, phi);
+    return ray.radial;
   }
 
-  /** Same native radial value without requesting phase derivatives. */
+  /**
+   * Same native radial value without requesting phase derivatives.
+   *
+   * @throws Error for a failed curve, a phase without an admitted ray or a
+   *   nonpositive radius.
+   */
   export function value(
     curve: IAutoMovieViewConic.ICurve,
     phi: number,
   ): number {
     const selected: Selection | null = selection(curve, phi);
-    if (selected === null) return NaN;
+    if (selected === null) throw unread(curve, phi);
     const { local, toEnd, arc, kind }: Selection = selected;
-    if (local === 0) return arc.extents[0] > 0 ? arc.extents[0] : NaN;
+    if (local === 0) {
+      if (arc.extents[0] <= 0)
+        throw new Error(`View conic has no positive radius at phase ${phi}`);
+      return arc.extents[0];
+    }
     return kind === "conic"
       ? AutoMovieEngineConicArc.value(
           arc.extents[0],
@@ -212,7 +228,8 @@ export namespace AutoMovieEngineViewConic {
 
   /**
    * Native conic-turn and G2-end boundary observations, which do not define an
-   * interpolant.
+   * interpolant. A failed curve has none, and an angle without an admitted ray
+   * is omitted.
    */
   export function samples(
     curve: IAutoMovieViewConic.ICurve,
@@ -241,7 +258,11 @@ export namespace AutoMovieEngineViewConic {
       )) {
         const phi: number = start + angle;
         if (phi >= 2 * Math.PI || result.at(-1)?.angle === phi) continue;
-        const jet: IAutoMoviePolarSector.Jet = radius(curve, phi);
+        // Observations are published for every section; an unread angle
+        // contributes no sample rather than a refusal.
+        const ray: IAutoMovieViewConic.IRay | null = read(curve, phi);
+        if (ray === null) continue;
+        const jet: IAutoMoviePolarSector.Jet = ray.radial;
         result.push({
           angle: phi,
           value: jet[0],
@@ -251,6 +272,17 @@ export namespace AutoMovieEngineViewConic {
       }
     }
     return result;
+  }
+
+  /*
+   * The refusal of a total reader where {@link read} has no reading.
+   */
+  function unread(curve: IAutoMovieViewConic.ICurve, phi: number): Error {
+    return new Error(
+      curve.failure !== null
+        ? `View conic failed (${curve.failure}) and has no radius at phase ${phi}`
+        : `View conic has no admitted ray at phase ${phi}`,
+    );
   }
 
   /*

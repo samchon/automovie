@@ -6,6 +6,7 @@ import { checkFormExpectation as checkFormExpectationImplementation } from "./in
 import { countAtLeast as countAtLeastImplementation } from "./internal/countAtLeast";
 import { createMeshWindingQuery as createMeshWindingQueryImplementation } from "./internal/createMeshWindingQuery";
 import { decaySubdivisionSharpness as decaySubdivisionSharpnessImplementation } from "./internal/decaySubdivisionSharpness";
+import { ellipsePerimeterRamanujan1 as ellipsePerimeterRamanujan1Implementation } from "./internal/ellipsePerimeterRamanujan1";
 import { emptyMeshTarget as emptyMeshTargetImplementation } from "./internal/emptyMeshTarget";
 import { limitSubdivisionLevel as limitSubdivisionLevelImplementation } from "./internal/limitSubdivisionLevel";
 import { limitSubdivisionRing as limitSubdivisionRingImplementation } from "./internal/limitSubdivisionRing";
@@ -85,6 +86,23 @@ import { triangleIndicesOf as triangleIndicesOfImplementation } from "./internal
 
 /** Public operations for Auto Movie Engine Geometry. */
 export namespace AutoMovieEngineGeometry {
+  /**
+   * Approximate an ellipse's perimeter from its two semi-axes with Ramanujan's
+   * first formula, pi (3 (a + b) - sqrt((3a + b)(a + 3b))).
+   *
+   * The result is in the semi-axes' unit and scales with them. Equal semi-axes
+   * give the circle's circumference, and two zero semi-axes give zero.
+   *
+   * @param a One nonnegative semi-axis.
+   * @param b The other nonnegative semi-axis, in the same unit.
+   * @returns The approximate perimeter.
+   * @throws Error for a negative semi-axis or a perimeter beyond the binary64
+   *   range.
+   */
+  export function ellipsePerimeterRamanujan1(a: number, b: number): number {
+    return ellipsePerimeterRamanujan1Implementation(a, b);
+  }
+
   /**
    * Admit the global recipe and identify its structurally usable patch
    * occurrences. Invalid coefficient or canonical-boundary declarations omit only

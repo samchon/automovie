@@ -7,7 +7,6 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
-  AutoMovieHumanHipSupportPlacement,
   AutoMovieHumanF1 as Figure,
   AutoMovieHumanF1NativeLaw as Law,
   AutoMovieHumanF1Placing as Placing,

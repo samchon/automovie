@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMoviePolarSector,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewChain,
   IAutoMovieViewLoft,
@@ -26,8 +27,8 @@ import { AutoMovieEngineSeamStation } from "./AutoMovieEngineSeamStation";
 import { AutoMovieEngineSolidChain } from "./AutoMovieEngineSolidChain";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineViewChain } from "./AutoMovieEngineViewChain";
-import { viewLoftInputs } from "./construction/internal/viewLoftInputs";
 import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
+import { viewLoftInputs } from "./construction/internal/viewLoftInputs";
 
 /**
  * Loft a view part through its four signed source outlines and fullness owner.
@@ -39,8 +40,8 @@ import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
  * smooth plane fit.
  *
  * A top fullness declaring touch offsets or splits makes each station a conic
- * chain (`AutoMovieEngineViewChain`, through the native reader's mapping), returned
- * in `chains`; its compatibility rows sample that chain and carry no
+ * chain (`AutoMovieEngineViewChain`, through the native reader's mapping),
+ * returned in `chains`; its compatibility rows sample that chain and carry no
  * four-quarter metadata, and its outlines join the same knot coverage as the
  * extents and shoulders. Such a result declares C1 in phase and in station: a
  * chain join moves with the station at phase theta(s), and where its two arcs'
@@ -74,28 +75,26 @@ export namespace AutoMovieEngineViewLoft {
      * Keep every failed input premise with the view producer that encountered
      * it.
      */
-    const report: (contract: string, detail: string) => void = (
-      contract: string,
-      detail: string,
-    ): void => {
+    function report(contract: string, detail: string): void {
       diagnostics.push({ producer, level: 2, contract, detail });
-    };
+    }
     /*
      * A failed admission retains diagnostics without publishing partial final
      * geometry.
      */
-    const empty: () => IAutoMovieViewLoft.IResult =
-      (): IAutoMovieViewLoft.IResult => ({
+    function empty(): IAutoMovieViewLoft.IResult {
+      return {
         chain: null,
         surface: null,
         sections: [],
         chains: [],
         diagnostics,
         continuity: CONTINUITY,
-      });
+      };
+    }
 
     // Inputs: stations, the order and every curve's knots.
-    if (!(part.order >= 8 && part.order % 4 === 0)) {
+    if (part.order < 8 || part.order % 4 !== 0) {
       report(
         "order",
         `order ${part.order} is not a positive multiple of 4 of at least 8`,
@@ -106,20 +105,22 @@ export namespace AutoMovieEngineViewLoft {
      * Source stations must be ordered with the existing numerical spline-gap
      * premise.
      */
-    const rising: (values: readonly number[]) => boolean = (
-      values: readonly number[],
-    ): boolean =>
-      values.length >= 2 &&
-      values.every(
-        (v: number, i: number): boolean =>
-          i === 0 ||
-          (v > values[i - 1]! &&
-            v - values[i - 1]! >= AutoMovieEngineLoftContract.splineGap(values)),
+    function rising(values: readonly number[]): boolean {
+      return (
+        values.length >= 2 &&
+        values.every(
+          (v: number, i: number): boolean =>
+            i === 0 ||
+            (v > values[i - 1]! &&
+              v - values[i - 1]! >=
+                AutoMovieEngineLoftContract.splineGap(values)),
+        )
       );
+    }
     if (!rising(part.stations)) {
       report(
         "stations",
-        `stations [${part.stations.join(", ")}] are not at least two strictly increasing finite values`,
+        `stations [${part.stations.join(", ")}] are not at least two strictly increasing values`,
       );
       return empty();
     }
@@ -145,8 +146,11 @@ export namespace AutoMovieEngineViewLoft {
     }
     const direct: IAutoMovieLoftViewSource.ISource | null =
       admitted?.source ?? null;
-    const inputs: IAutoMovieViewLoftInputsInputs | null =
-      viewLoftInputs(part, direct, report);
+    const inputs: IAutoMovieViewLoftInputsInputs | null = viewLoftInputs(
+      part,
+      direct,
+      report,
+    );
     if (inputs === null) return empty();
     const { lateral, medial, ahead, behind, owner, shoulders } = inputs;
     const fullness: IAutoMovieViewPart.Fullness = part.fullness;
@@ -251,15 +255,20 @@ export namespace AutoMovieEngineViewLoft {
     const gap: number = (last - first) / (part.stations.length - 1);
     for (const tip of given.length > 0 ? tips : []) {
       const near: number = tip === first ? given[0]! : given[given.length - 1]!;
-      const halves: number[] = [
+      const read: (number | null)[] = [
         lateral(near),
         ahead(near),
-        -medial(near),
-        -behind(near),
+        medial(near),
+        behind(near),
       ];
-      const mean: number =
-        halves.reduce((a: number, b: number): number => a + b, 0) / 4;
-      const rings: number = Math.max(0, Math.ceil(mean / gap) - 1);
+      // A rejected read is already reported and adds no cap rings.
+      const rings: number = read.some((x: number | null): boolean => x === null)
+        ? 0
+        : Math.max(
+            0,
+            Math.ceil((read[0]! + read[1]! + -read[2]! + -read[3]!) / 4 / gap) -
+              1,
+          );
       const added: number[] = Array.from(
         { length: rings },
         (_: unknown, j: number): number => {
@@ -283,38 +292,44 @@ export namespace AutoMovieEngineViewLoft {
      * Existing cap-shoulder blend, independent of the coefficient source
      * coordinate.
      */
-    const cap: (s: number) => number = (s: number): number =>
-      Math.max(0, ...caps.map((c: (s: number) => number): number => c(s)));
+    function cap(s: number): number {
+      return Math.max(
+        0,
+        ...caps.map((c: (s: number) => number): number => c(s)),
+      );
+    }
     /*
      * Preserve the established shoulder policy while the coefficient
      * interpolant is repaired separately.
      */
-    const domed: (r: Quarters<number>, s: number) => Quarters<number> = (
-      r: Quarters<number>,
-      s: number,
-    ): Quarters<number> => {
+    function domed(r: Quarters<number>, s: number): Quarters<number> {
       const w: number = cap(s);
       return w === 0
         ? r
         : (r.map(
-            (x: number): number => x + w * (AutoMovieEngineViewSection.ELLIPSE - x),
+            (x: number): number =>
+              x + w * (AutoMovieEngineViewSection.ELLIPSE - x),
           ) as Quarters<number>);
-    };
+    }
 
     const sections: IAutoMovieViewLoft.IStation[] = [];
     const chains: IAutoMovieViewLoft.IChainStation[] = [];
     for (const s of stations) {
       const at: string = `station ${s} mm`;
-      const actual: IAutoMovieLoftViewRead.IValues | string | null =
+      const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> | null =
         direct === null ? null : AutoMovieEngineLoftViewRead.values(direct, s);
-      if (typeof actual === "string") {
-        report("outline", actual);
+      // Without a direct source there is no reading, and the generic readers
+      // below take its place.
+      if (reading !== null && !reading.success) {
+        report("outline", reading.reason);
         continue;
       }
+      const actual: IAutoMovieLoftViewRead.IValues | null =
+        reading === null ? null : reading.value;
 
       // The box: each outline on its own side of the axis, and the opposite
       // edges apart.
-      const signed: [number, number, number, number] =
+      const read: (number | null)[] =
         actual === null
           ? [lateral(s), ahead(s), medial(s), behind(s)]
           : [
@@ -323,7 +338,15 @@ export namespace AutoMovieEngineViewLoft {
               -actual.extents[2]!,
               -actual.extents[3]!,
             ];
-      if (!(signed[0] > signed[2]) || !(signed[1] > signed[3])) {
+      // A rejected outline read is already reported; the station is skipped.
+      if (read.some((x: number | null): boolean => x === null)) continue;
+      const signed: [number, number, number, number] = read as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      if (signed[0] <= signed[2] || signed[1] <= signed[3]) {
         report(
           "outline order",
           `${at}: an outline crosses its opposite (front ${signed[0]} over ${signed[2]} mm, side ${signed[1]} over ${signed[3]} mm)`,
@@ -336,7 +359,7 @@ export namespace AutoMovieEngineViewLoft {
         -signed[2],
         -signed[3],
       ];
-      if (!extents.every((e: number): boolean => e > 0)) {
+      if (extents.some((e: number): boolean => e <= 0)) {
         report(
           "half extent",
           `${at}: half extents [${extents.join(", ")}] mm; the axis must lie strictly inside the box`,
@@ -351,13 +374,17 @@ export namespace AutoMovieEngineViewLoft {
           actual.splits !== undefined ||
           actual.pieces !== undefined)
       ) {
-        const prepared: IAutoMovieViewChain.ISection | string =
+        const prepared: IAutoMovieResult<IAutoMovieViewChain.ISection> =
           AutoMovieEngineLoftSectionNative.chain(actual);
-        if (typeof prepared === "string") {
-          report("view chain", `${at}: ${prepared}`);
+        if (!prepared.success) {
+          report("view chain", `${at}: ${prepared.reason}`);
           continue;
         }
-        chains.push({ station: s, frame: part.axis.at(s), chain: prepared });
+        chains.push({
+          station: s,
+          frame: part.axis.at(s),
+          chain: prepared.value,
+        });
         continue;
       }
       const box: IAutoMovieViewSection.IBox = { extents };
@@ -365,29 +392,41 @@ export namespace AutoMovieEngineViewLoft {
       // The quarters' fullness from its owner.
       let section: IAutoMovieViewSection.ISection | null;
       if (fullness.kind === "girth") {
+        const girth: number | null = owner(s);
+        const departures: Quarters<number> | null = shoulders(s);
+        // A rejected outline read is already reported; the station is skipped.
+        if (girth === null || departures === null) continue;
         const solved: IAutoMovieViewSection.ISolved =
           AutoMovieEngineViewSection.solve(
             `${producer} ${at}`,
             box,
-            owner(s),
-            shoulders(s),
+            girth,
+            departures,
           );
         diagnostics.push(...solved.diagnostics);
         section =
           solved.section !== null && cap(s) > 0
-            ? AutoMovieEngineViewSection.of(box, domed(solved.section.shoulders, s))
+            ? AutoMovieEngineViewSection.of(
+                box,
+                domed(solved.section.shoulders, s),
+              )
             : solved.section;
       } else {
-        const r: Quarters<number> =
-          actual === null
-            ? domed(
-                shoulders(s).map((d: number): number =>
-                  fullness.kind === "top" ? d : owner(s) + d,
-                ) as Quarters<number>,
-                s,
-              )
-            : (actual.shoulders as Quarters<number>);
-        if (!r.every((x: number): boolean => x > 0 && x < 1)) {
+        let r: Quarters<number>;
+        if (actual === null) {
+          const departures: Quarters<number> | null = shoulders(s);
+          const base: number | null = fullness.kind === "top" ? 0 : owner(s);
+          // A rejected outline read is already reported; the station is
+          // skipped.
+          if (departures === null || base === null) continue;
+          r = domed(
+            departures.map((d: number): number =>
+              fullness.kind === "top" ? d : base + d,
+            ) as Quarters<number>,
+            s,
+          );
+        } else r = actual.shoulders as Quarters<number>;
+        if (r.some((x: number): boolean => x <= 0 || x >= 1)) {
           report(
             "shoulder",
             `${at}: shoulders [${r.join(", ")}] outside (0, 1)`,
@@ -459,7 +498,8 @@ export namespace AutoMovieEngineViewLoft {
           return [r * Math.cos(phi), r * Math.sin(phi)];
         },
       );
-      const coefficients: number[] = AutoMovieEngineSplineCurve.interpolate(points);
+      const coefficients: number[] =
+        AutoMovieEngineSplineCurve.interpolate(points);
       layers.push({
         y: row.station,
         frame: row.frame,
@@ -468,16 +508,15 @@ export namespace AutoMovieEngineViewLoft {
         ...(row.view === undefined ? {} : { view: row.view }),
       });
     }
-    const poles: { end: "bottom" | "top"; point: [number, number, number] }[] =
-      closes.map(
-        (
-          end: "bottom" | "top",
-          k: number,
-        ): { end: "bottom" | "top"; point: [number, number, number] } => ({
-          end,
-          point: [...part.axis.at(tips[k]!).origin],
-        }),
-      );
+    const poles: ICreatePole[] = closes.map(
+      (
+        end: "bottom" | "top",
+        k: number,
+      ): { end: "bottom" | "top"; point: [number, number, number] } => ({
+        end,
+        point: [...part.axis.at(tips[k]!).origin],
+      }),
+    );
     let chain: IAutoMovieLoftChain = {
       name: part.name,
       basis: "spline",
@@ -493,20 +532,18 @@ export namespace AutoMovieEngineViewLoft {
         closes.length === 2
           ? { type: "angle", bottom: first, top: last }
           : { type: "root", end: closes[0]!, pole: tips[0]! };
-      const coefficients: IAutoMovieLoftChain | string =
+      const coefficients: IAutoMovieResult<IAutoMovieLoftChain> =
         AutoMovieEngineLoftCoefficientSource.prepare(chain, parameter);
-      if (typeof coefficients === "string") {
-        report("coefficient parameter", coefficients);
+      if (!coefficients.success) {
+        report("coefficient parameter", coefficients.reason);
         return { ...empty(), sections, chains };
       }
-      chain = coefficients;
+      chain = coefficients.value;
     }
-    const source: IAutoMovieLoftChain | string =
-      AutoMovieEngineLoftFrameSource.retain(chain, part.axis);
-    if (typeof source === "string") {
-      report("axis jet", source);
-      return { ...empty(), sections, chains };
-    }
+    const source: IAutoMovieLoftChain = AutoMovieEngineLoftFrameSource.retain(
+      chain,
+      part.axis,
+    );
     chain = AutoMovieEngineSeamStation.continuous(source);
     if (direct !== null)
       chain = AutoMovieEngineLoftSectionSource.retain(chain, direct);
@@ -519,17 +556,15 @@ export namespace AutoMovieEngineViewLoft {
     if (part.phases !== undefined) {
       const phases: number[] = part.phases;
       if (
-        !(
-          phases.length === part.samples &&
-          phases.every(
-            (p: number, k: number): boolean => k === 0 || p > phases[k - 1]!,
-          ) &&
-          phases[phases.length - 1]! - phases[0]! < 2 * Math.PI
-        )
+        phases.length !== part.samples ||
+        !phases.every(
+          (p: number, k: number): boolean => k === 0 || p > phases[k - 1]!,
+        ) ||
+        phases[phases.length - 1]! - phases[0]! >= 2 * Math.PI
       ) {
         report(
           "ring phases",
-          "the declared ring phases are not `samples` finite phases strictly increasing within one turn",
+          "the declared ring phases are not `samples` phases strictly increasing within one turn",
         );
         return { ...empty(), sections, chains };
       }
@@ -551,6 +586,11 @@ export namespace AutoMovieEngineViewLoft {
       continuity:
         chains.length === 0 ? CONTINUITY : { phase: "C1", station: "C1" },
     };
+  }
+
+  interface ICreatePole {
+    end: "bottom" | "top";
+    point: [number, number, number];
   }
 }
 

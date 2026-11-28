@@ -87,6 +87,9 @@ export namespace AutoMovieEngineConicArc {
   /**
    * Exact-conic polar radius and two derivatives on one quarter, with reflected
    * native evaluation near its second endpoint.
+   *
+   * @throws Error when phi lies outside the quarter [0, pi/2]; {@link locate} is
+   *   the nullable reading.
    */
   export function radius(
     a: number,
@@ -94,15 +97,22 @@ export namespace AutoMovieEngineConicArc {
     r: number,
     phi: number,
   ): IAutoMoviePolarSector.Jet {
-    return locate(a, b, r, phi)?.radial ?? [NaN, NaN, NaN];
+    const ray: IAutoMovieConicArc.IRay | null = locate(a, b, r, phi);
+    if (ray === null) throw outside(phi);
+    return ray.radial;
   }
 
-  /** Cartesian-to-polar analytic chain rule on a regular positive ray. */
+  /**
+   * Cartesian-to-polar analytic chain rule on a regular positive ray.
+   *
+   * @returns The polar jet, or null when the point is at the origin or the ray
+   *   does not advance in phase.
+   */
   export function polar(
     c: readonly [number, number, number, number, number, number],
-  ): IAutoMoviePolarSector.Jet {
+  ): IAutoMoviePolarSector.Jet | null {
     const scale: number = Math.hypot(c[0], c[1]);
-    if (!(scale > 0)) return [NaN, NaN, NaN];
+    if (scale === 0) return null;
     const normalized: readonly [
       number,
       number,
@@ -124,7 +134,7 @@ export namespace AutoMovieEngineConicArc {
     const pt: number =
       (normalized[0] * normalized[3] - normalized[1] * normalized[2]) /
       (rho * rho);
-    if (!(pt > 0)) return [NaN, NaN, NaN];
+    if (pt <= 0) return null;
     const rtt: number =
       (normalized[2] ** 2 +
         normalized[3] ** 2 +
@@ -145,13 +155,17 @@ export namespace AutoMovieEngineConicArc {
 
   /** Native rational-quadratic speed, in source length per unit parameter. */
   export function speed(a: number, b: number, r: number, t: number): number {
-    const velocity: readonly [number, number] = AutoMovieEngineConicArcField.velocity(
-      AutoMovieEngineConicFieldJet.NUMBER,
-      a,
-      b,
-      AutoMovieEngineConicArcField.weight(AutoMovieEngineConicFieldJet.NUMBER, r),
-      t,
-    );
+    const velocity: readonly [number, number] =
+      AutoMovieEngineConicArcField.velocity(
+        AutoMovieEngineConicFieldJet.NUMBER,
+        a,
+        b,
+        AutoMovieEngineConicArcField.weight(
+          AutoMovieEngineConicFieldJet.NUMBER,
+          r,
+        ),
+        t,
+      );
     return Math.hypot(...velocity);
   }
 
@@ -234,20 +248,39 @@ export namespace AutoMovieEngineConicArc {
     return selected.reverse ? [y, x] : [x, y];
   }
 
-  /** Radius value in the identical native inverse and normalization as locate. */
+  /**
+   * Radius value in the identical native inverse and normalization as locate.
+   *
+   * @throws Error when phi lies outside the quarter [0, pi/2], or when the
+   *   radius is not positive (a nonpositive extent or an underflowed point).
+   */
   export function value(a: number, b: number, r: number, phi: number): number {
     const selected: Inverse | null = inverse(a, b, r, phi);
-    if (selected === null) return NaN;
-    if (selected.t === 0) return selected.first > 0 ? selected.first : NaN;
-    const point: readonly [number, number] = AutoMovieEngineConicArcField.point(
-      AutoMovieEngineConicFieldJet.NUMBER,
-      selected.x,
-      selected.y,
-      selected.w,
-      selected.t,
+    if (selected === null) throw outside(phi);
+    const value: number =
+      selected.t === 0
+        ? selected.first
+        : Math.hypot(
+            ...AutoMovieEngineConicArcField.point(
+              AutoMovieEngineConicFieldJet.NUMBER,
+              selected.x,
+              selected.y,
+              selected.w,
+              selected.t,
+            ),
+          ) * selected.scale;
+    if (value <= 0)
+      throw new Error(`Conic arc has no positive radius at phase ${phi}`);
+    return value;
+  }
+
+  /*
+   * The refusal of a phase outside the one quarter an arc spans.
+   */
+  function outside(phi: number): Error {
+    return new Error(
+      `Conic arc phase ${phi} lies outside its quarter [0, pi/2]`,
     );
-    const value: number = Math.hypot(...point) * selected.scale;
-    return value > 0 ? value : NaN;
   }
 
   /*
@@ -315,7 +348,7 @@ export namespace AutoMovieEngineConicArc {
     r: number,
     phi: number,
   ): Inverse | null {
-    if (!(phi >= 0 && phi <= Math.PI / 2)) return null;
+    if (phi < 0 || phi > Math.PI / 2) return null;
 
     const A: number = a * Math.sin(phi);
     const B: number = b * Math.cos(phi);

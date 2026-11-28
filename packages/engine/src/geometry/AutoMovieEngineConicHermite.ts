@@ -4,6 +4,7 @@ import type {
   IAutoMovieConicHermite,
   IAutoMovieConicHermiteField,
   IAutoMoviePolarSector,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineConicArcField } from "./AutoMovieEngineConicArcField";
@@ -44,7 +45,7 @@ export namespace AutoMovieEngineConicHermite {
     b: number,
     r: number,
     shared: number,
-  ): IAutoMovieConicHermite.IPatch | string | null {
+  ): IAutoMovieResult<IAutoMovieConicHermite.IPatch | null> {
     return prepare(AutoMovieEngineConicFieldJet.NUMBER, a, b, r, shared);
   }
 
@@ -55,7 +56,7 @@ export namespace AutoMovieEngineConicHermite {
     b: T,
     r: T,
     shared: T,
-  ): IAutoMovieConicHermite.IPatch<T> | string | null {
+  ): IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null> {
     const own: T = AutoMovieEngineConicArcField.curvature(ops, a, b, r);
     return AutoMovieEngineConicPreparation.end(ops, a, b, r, shared, own);
   }
@@ -108,12 +109,19 @@ export namespace AutoMovieEngineConicHermite {
     ];
   }
 
-  /** Polar jet on this admitted end's closed angular interval. */
+  /**
+   * Polar jet on this admitted end's closed angular interval.
+   *
+   * @throws Error when the angle has no admitted ray on the patch;
+   *   {@link locate} is the nullable reading.
+   */
   export function radius(
     patch: IAutoMovieConicHermite.IPatch,
     angle: number,
   ): IAutoMoviePolarSector.Jet {
-    return locate(patch, angle)?.radial ?? [NaN, NaN, NaN];
+    const ray: IAutoMovieConicArc.IRay | null = locate(patch, angle);
+    if (ray === null) throw unread(patch, angle);
+    return ray.radial;
   }
 
   /** Locate a G2 ray once, preserving explicit endpoint identities. */
@@ -141,18 +149,34 @@ export namespace AutoMovieEngineConicHermite {
     return selected !== null ? selected.reading.point : null;
   }
 
-  /** Read only the radius of the same admitted projective source point. */
+  /**
+   * Read only the radius of the same admitted projective source point.
+   *
+   * @throws Error when the angle has no admitted ray on the patch, or the
+   *   radius there is not positive.
+   */
   export function value(
     patch: IAutoMovieConicHermite.IPatch,
     angle: number,
   ): number {
     const selected: Located | null = locateReading(patch, angle);
-    if (selected === null) return NaN;
+    if (selected === null) throw unread(patch, angle);
     const value: number =
       selected.position === "first"
         ? patch.extent
         : Math.hypot(...selected.reading.point);
-    return value > 0 ? value : NaN;
+    if (value <= 0)
+      throw new Error(`G2 conic end has no positive radius at angle ${angle}`);
+    return value;
+  }
+
+  /*
+   * The refusal of an angle the patch's admitted inverse does not reach.
+   */
+  function unread(patch: IAutoMovieConicHermite.IPatch, angle: number): Error {
+    return new Error(
+      `G2 conic end spanning ${patch.angle} rad has no admitted ray at angle ${angle}`,
+    );
   }
 
   /*
@@ -162,7 +186,7 @@ export namespace AutoMovieEngineConicHermite {
     patch: IAutoMovieConicHermite.IPatch,
     angle: number,
   ): Located | null {
-    if (!(angle >= 0 && angle <= patch.angle)) return null;
+    if (angle < 0 || angle > patch.angle) return null;
 
     const ops: IAutoMovieConicFieldJet.IAlgebra<number> =
       AutoMovieEngineConicFieldJet.NUMBER;
@@ -191,23 +215,31 @@ export namespace AutoMovieEngineConicHermite {
     const above: IAutoMovieConicHermiteField.IProjective<number> =
       AutoMovieEngineConicHermiteField.projective(ops, patch, weightLogs, hi);
     if (
-      !(
-        Math.atan2(below.point[1], below.point[0]) <= angle &&
-        angle <= Math.atan2(above.point[1], above.point[0])
-      )
+      Math.atan2(below.point[1], below.point[0]) > angle ||
+      angle > Math.atan2(above.point[1], above.point[0])
     )
       return null;
     for (let i: number = 0; i < 64; i++) {
       const middle: number = (lo + hi) / 2;
       if (middle === lo || middle === hi) break;
       const reading: IAutoMovieConicHermiteField.IProjective<number> =
-        AutoMovieEngineConicHermiteField.projective(ops, patch, weightLogs, middle);
+        AutoMovieEngineConicHermiteField.projective(
+          ops,
+          patch,
+          weightLogs,
+          middle,
+        );
       if (Math.atan2(reading.point[1], reading.point[0]) < angle) lo = middle;
       else hi = middle;
     }
     const clock: number = (lo + hi) / 2;
     const reading: IAutoMovieConicHermiteField.IProjective<number> =
-      AutoMovieEngineConicHermiteField.projective(ops, patch, weightLogs, clock);
+      AutoMovieEngineConicHermiteField.projective(
+        ops,
+        patch,
+        weightLogs,
+        clock,
+      );
     const residual: number = Math.abs(
       Math.atan2(reading.point[1], reading.point[0]) - angle,
     );
@@ -216,7 +248,7 @@ export namespace AutoMovieEngineConicHermite {
       Number.EPSILON *
       (1 + Math.abs(clock) + Math.max(...weightLogs.map(Math.abs))) *
       patch.angle;
-    if (!(residual <= floor)) return null;
+    if (residual > floor) return null;
 
     return { reading, clock, position: "interior" };
   }

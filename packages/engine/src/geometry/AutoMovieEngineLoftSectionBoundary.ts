@@ -2,6 +2,7 @@ import type {
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftSectionBoundaryControls,
   IAutoMovieLoftViewRead,
+  IAutoMovieResult,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
@@ -22,29 +23,41 @@ export namespace AutoMovieEngineLoftSectionBoundary {
   export function create(
     first: IAutoMovieLoftSectionBoundary.IEnd,
     last: IAutoMovieLoftSectionBoundary.IEnd,
-  ): IAutoMovieLoftSectionBoundary.IBridge | string {
-    if (chained(first?.inputs) || chained(last?.inputs)) return CHAIN;
+  ): IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge> {
+    if (chained(first?.inputs) || chained(last?.inputs))
+      return { success: false, reason: CHAIN };
     if (
       first === null ||
       first === undefined ||
       last === null ||
       last === undefined ||
-      !(last.station > first.station) ||
+      last.station <= first.station ||
       !valid(first.inputs) ||
       !valid(last.inputs)
     )
-      return "A native continuation needs two increasing finite stations and actual positive extent/effective shoulder source2.";
+      return {
+        success: false,
+        reason:
+          "A native continuation needs two increasing stations and actual positive extent/effective shoulder source2.",
+      };
     const a: IAutoMovieLoftSectionBoundaryControls = transform(first.inputs);
     const b: IAutoMovieLoftSectionBoundaryControls = transform(last.inputs);
     if (!control(a) || !control(b))
-      return "The native continuation's log/logit endpoint2 is not finitely representable.";
+      return {
+        success: false,
+        reason:
+          "The native continuation's log/logit endpoint2 is not finitely representable.",
+      };
     return {
-      kind: "native",
-      ends: [
-        { station: first.station, inputs: copy(first.inputs) },
-        { station: last.station, inputs: copy(last.inputs) },
-      ],
-      controls: [a, b],
+      success: true,
+      value: {
+        kind: "native",
+        ends: [
+          { station: first.station, inputs: copy(first.inputs) },
+          { station: last.station, inputs: copy(last.inputs) },
+        ],
+        controls: [a, b],
+      },
     };
   }
 
@@ -55,22 +68,26 @@ export namespace AutoMovieEngineLoftSectionBoundary {
   export function read(
     bridge: IAutoMovieLoftSectionBoundary.IBridge,
     station: number,
-  ): IAutoMovieLoftViewRead.IJets | string {
+  ): IAutoMovieResult<IAutoMovieLoftViewRead.IJets> {
     const fault: string | null = admit(bridge, station);
-    if (fault !== null) return fault;
+    if (fault !== null) return { success: false, reason: fault };
     const [a, b]: readonly [
       IAutoMovieLoftSectionBoundary.IEnd,
       IAutoMovieLoftSectionBoundary.IEnd,
     ] = bridge.ends;
-    if (station === a.station) return copy(a.inputs);
-    if (station === b.station) return copy(b.inputs);
+    if (station === a.station) return { success: true, value: copy(a.inputs) };
+    if (station === b.station) return { success: true, value: copy(b.inputs) };
     const H: number = b.station - a.station;
     // The second station derivative scales by 1 / H^2, which a span this
     // narrow cannot hold in binary64.
     const square: number = H * H;
     const reciprocal: number = 1 / square;
     if (overflowsBinary64(reciprocal))
-      return "The native continuation's physical second derivative is not representable over this span.";
+      return {
+        success: false,
+        reason:
+          "The native continuation's physical second derivative is not representable over this span.",
+      };
     const u: number = (station - a.station) / H;
     const rows: number[][] = [0, 1, 2].map((order: number): number[] =>
       AutoMovieEngineStationHermite.combine(
@@ -89,17 +106,21 @@ export namespace AutoMovieEngineLoftSectionBoundary {
       shoulders: values.slice(4),
     };
     return valid(inputs)
-      ? inputs
-      : "The native continuation's effective scalar2 overflows, underflows or reaches a shoulder boundary.";
+      ? { success: true, value: inputs }
+      : {
+          success: false,
+          reason:
+            "The native continuation's effective scalar2 overflows, underflows or reaches a shoulder boundary.",
+        };
   }
 
   /** Evaluate only the value of an already declared boundary law. */
   export function values(
     bridge: IAutoMovieLoftSectionBoundary.IBridge,
     station: number,
-  ): IAutoMovieLoftViewRead.IValues | string {
+  ): IAutoMovieResult<IAutoMovieLoftViewRead.IValues> {
     const fault: string | null = admit(bridge, station);
-    if (fault !== null) return fault;
+    if (fault !== null) return { success: false, reason: fault };
     const [a, b]: readonly [
       IAutoMovieLoftSectionBoundary.IEnd,
       IAutoMovieLoftSectionBoundary.IEnd,
@@ -112,14 +133,22 @@ export namespace AutoMovieEngineLoftSectionBoundary {
           : null;
     if (endpoint !== null)
       return {
-        extents: endpoint.extents.map((jet: Scalar): number => jet[0]),
-        shoulders: endpoint.shoulders.map((jet: Scalar): number => jet[0]),
+        success: true,
+        value: {
+          extents: endpoint.extents.map((jet: Scalar): number => jet[0]),
+          shoulders: endpoint.shoulders.map((jet: Scalar): number => jet[0]),
+        },
       };
     const H: number = b.station - a.station;
     const row: number[] = AutoMovieEngineStationHermite.combine(
       bridge.controls[0],
       bridge.controls[1],
-      AutoMovieEngineStationHermite.weights((station - a.station) / H, H, 0, true),
+      AutoMovieEngineStationHermite.weights(
+        (station - a.station) / H,
+        H,
+        0,
+        true,
+      ),
     );
     const restored: number[] = row.map((v: number, q: number): number => {
       if (q < 4) return Math.exp(v);
@@ -131,8 +160,15 @@ export namespace AutoMovieEngineLoftSectionBoundary {
         (v: number, q: number): boolean => v > 0 && (q < 4 || v < 1),
       )
     )
-      return "The native continuation value overflows, underflows or reaches a shoulder boundary.";
-    return { extents: restored.slice(0, 4), shoulders: restored.slice(4) };
+      return {
+        success: false,
+        reason:
+          "The native continuation value overflows, underflows or reaches a shoulder boundary.",
+      };
+    return {
+      success: true,
+      value: { extents: restored.slice(0, 4), shoulders: restored.slice(4) },
+    };
   }
 
   /**
@@ -149,11 +185,9 @@ export namespace AutoMovieEngineLoftSectionBoundary {
         "A native endpoint reflection needs actual scalar2 and a direction sign of 1 or -1.",
       );
     if (sign === 1) return copy(inputs);
-    const change: (jet: Scalar) => Scalar = (jet: Scalar): Scalar => [
-      jet[0],
-      -jet[1],
-      jet[2],
-    ];
+    function change(jet: Scalar): Scalar {
+      return [jet[0], -jet[1], jet[2]];
+    }
     return {
       extents: [0, 3, 2, 1].map(
         (q: number): Scalar => change(inputs.extents[q]!),
@@ -220,7 +254,7 @@ function admit(
     !valid(b.inputs) ||
     !control(bridge.controls[0]) ||
     !control(bridge.controls[1]) ||
-    !(b.station > a.station) ||
+    b.station <= a.station ||
     station < a.station ||
     station > b.station
   )

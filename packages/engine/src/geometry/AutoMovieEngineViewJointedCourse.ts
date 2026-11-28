@@ -2,6 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewJointedCourse,
@@ -14,24 +15,34 @@ import { AutoMovieEngineViewAxisJet } from "./AutoMovieEngineViewAxisJet";
 /** The admitted jointed course's Rodrigues transport and analytic frame jets. */
 export namespace AutoMovieEngineViewJointedCourse {
   /**
-   * Prepare the original centreline admission and setback integral shared by
-   * both consumers.
+   * Prepare finite segment lengths, unit directions and turns in physical
+   * millimetres for both straight-run placement and axis evaluation. A broken
+   * separation, turn or cumulative arclength returns its diagnostic.
    */
   export function prepare(
     centres: readonly AutoMovieVector3Tuple[],
     halves: readonly number[],
-  ): IAutoMovieViewJointedCourse.ICourse | string {
+  ): IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> {
     const m: number = centres.length;
-    if (m < 2) return `${m} centres, at least two needed`;
+    if (m < 2)
+      return { success: false, reason: `${m} centres, at least two needed` };
     if (halves.length !== m - 2)
-      return `${halves.length} half lengths for ${m - 2} interior centres`;
+      return {
+        success: false,
+        reason: `${halves.length} half lengths for ${m - 2} interior centres`,
+      };
     const directions: AutoMovieVector3Tuple[] = [];
     const lengths: number[] = [];
     for (let i: number = 0; i + 1 < m; i++) {
       const d: AutoMovieVector3Tuple = sub(centres[i + 1]!, centres[i]!);
       const l: number = Math.hypot(d[0], d[1], d[2]);
-      if (!(l > 0))
-        return `centres ${i} and ${i + 1} have no finite positive separation`;
+      // The upper bound detects overflow of this code's own separation
+      // arithmetic, not an invalid input.
+      if (l === 0 || l === Infinity)
+        return {
+          success: false,
+          reason: `centres ${i} and ${i + 1} have no positive separation without overflow`,
+        };
       directions.push(AutoMovieEngineAxisDirection.unit(d, l));
       lengths.push(l);
     }
@@ -45,10 +56,16 @@ export namespace AutoMovieEngineViewJointedCourse {
       const n: AutoMovieVector3Tuple = cross(a, b);
       const ln: number = Math.hypot(n[0], n[1], n[2]);
       const angle: number = Math.atan2(ln, dot(a, b));
-      if (!(angle < Math.PI - 1e-9))
-        return `segments ${i - 1} and ${i} are opposite`;
-      if (!(h >= 0 && (angle === 0 || h > 0)))
-        return `half length ${h} at centre ${i} must be finite and nonnegative, and positive for a nonzero turn`;
+      if (angle >= Math.PI - 1e-9)
+        return {
+          success: false,
+          reason: `segments ${i - 1} and ${i} are opposite`,
+        };
+      if (h < 0 || (angle > 0 && h === 0))
+        return {
+          success: false,
+          reason: `half length ${h} at centre ${i} must be nonnegative, and positive for a nonzero turn`,
+        };
       const axis: AutoMovieVector3Tuple =
         ln > 0 ? AutoMovieEngineAxisDirection.unit(n, ln) : [0, 0, 0];
       const turn: IAutoMovieViewJointedCourse.ITurn = {
@@ -69,8 +86,11 @@ export namespace AutoMovieEngineViewJointedCourse {
     for (let i: number = 0; i + 1 < m; i++) {
       const before: number = i >= 1 ? turns[i - 1]!.setback : 0;
       const after: number = i + 1 < m - 1 ? turns[i]!.setback : 0;
-      if (!(before + after < lengths[i]!))
-        return `the turns' set-backs ${before} and ${after} overrun segment ${i} of length ${lengths[i]}`;
+      if (before + after >= lengths[i]!)
+        return {
+          success: false,
+          reason: `the turns' set-backs ${before} and ${after} overrun segment ${i} of length ${lengths[i]}`,
+        };
     }
 
     // The same setback/turn lengths date each turn in physical arclength.
@@ -81,8 +101,23 @@ export namespace AutoMovieEngineViewJointedCourse {
       s += lengths[i]! - previous - t.setback;
       t.start = s;
       s += 2 * t.half;
+      // Detects overflow of this code's own arclength sum, not an invalid
+      // input.
+      if (s === Infinity)
+        return {
+          success: false,
+          reason: `course arclength through centre ${t.centre} exceeds the station range`,
+        };
     }
-    return { directions, lengths, turns };
+    const tail: number =
+      lengths[lengths.length - 1]! - (turns[turns.length - 1]?.setback ?? 0);
+    // Detects overflow of this code's own arclength sum, not an invalid input.
+    if (s + tail === Infinity)
+      return {
+        success: false,
+        reason: `course arclength at the last centre ${m - 1} exceeds the station range`,
+      };
+    return { success: true, value: { directions, lengths, turns } };
   }
 
   /**
@@ -95,7 +130,7 @@ export namespace AutoMovieEngineViewJointedCourse {
     first: AutoMovieVector3Tuple,
     turns: readonly IAutoMovieViewJointedCourse.ITurn[],
   ): IAutoMovieViewAxis.IAxis {
-    const read: (station: number) => ISample = (station: number): ISample => {
+    function read(station: number): ISample {
       let point: AutoMovieVector3Tuple = [...origin];
       let u: AutoMovieVector3Tuple = first;
       let tangent: AutoMovieVector3Tuple = direction;
@@ -134,7 +169,7 @@ export namespace AutoMovieEngineViewJointedCourse {
         active,
         offset,
       };
-    };
+    }
     return {
       at: (station: number): IAutoMovieLoftSectionFrame => read(station).value,
       jet: (
@@ -155,20 +190,17 @@ export namespace AutoMovieEngineViewJointedCourse {
             : (turn.angle * 60 * x * (1 - x) * (1 - 2 * x)) /
               (4 * turn.half * turn.half);
         const axis: AutoMovieVector3Tuple = turn?.axis ?? [0, 0, 0];
-        const derivative: (
+        function derivative(
           vector: AutoMovieVector3Tuple,
-        ) => AutoMovieVector3Tuple = (
-          vector: AutoMovieVector3Tuple,
-        ): AutoMovieVector3Tuple => scale(cross(axis, vector), angular);
-        const second: (
-          vector: AutoMovieVector3Tuple,
-        ) => AutoMovieVector3Tuple = (
-          vector: AutoMovieVector3Tuple,
-        ): AutoMovieVector3Tuple =>
-          add(
+        ): AutoMovieVector3Tuple {
+          return scale(cross(axis, vector), angular);
+        }
+        function second(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+          return add(
             scale(cross(axis, vector), angularRate),
             scale(cross(axis, cross(axis, vector)), angular * angular),
           );
+        }
         return AutoMovieEngineViewAxisJet.parameter(
           {
             value: sample.value,

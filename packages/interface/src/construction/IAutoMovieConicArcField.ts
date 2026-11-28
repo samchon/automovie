@@ -15,7 +15,7 @@ export namespace IAutoMovieConicArcField {
   /** Required fixed-clock source jets, paired with the same primal ray geometry. */
   export interface IReading {
     /** Successful source reading discriminator. */
-    kind: "reading";
+    success: true;
 
     /** Two Cartesian source Hessians in source length units. */
     point: readonly [
@@ -39,7 +39,7 @@ export namespace IAutoMovieConicArcField {
   /** Named source-reading failure, never a replacement derivative. */
   export interface IFailure {
     /** Failed source-reading discriminator. */
-    kind: "failure";
+    success: false;
 
     /** Original failed numerical premise. */
     detail: string;

@@ -239,8 +239,13 @@ export namespace AutoMovieHumanEmptyProbes {
       a.family.knots.at(-1)!,
     ];
     const derivation: string = `between ${label(a)} and ${label(b)}, walking ${label(a)}'s course from its first station ${round(first)} mm`;
-    if (!(first <= last))
-      return { name, derivation, reason: "the course has no station" };
+    if (first > last)
+      return {
+        type: "unplaced",
+        name,
+        derivation,
+        reason: "the course has no station",
+      };
     const aWall: AutoMovieHumanEmptyProbeWalls.IWall =
       AutoMovieHumanEmptyProbeWalls.prepare(a.family);
     const bWall: AutoMovieHumanEmptyProbeWalls.IWall =

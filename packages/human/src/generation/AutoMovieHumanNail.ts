@@ -130,9 +130,11 @@ export namespace AutoMovieHumanNail {
 
   /** The vector a 3 by 3 matrix takes to a given one, by determinants; `null` where the matrix has none. */
   function solved(matrix: readonly number[][], vector: readonly number[]): number[] | null {
-    const det = (m: readonly number[][]): number => m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) - m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) + m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
+    function det(m: readonly number[][]): number {
+      return m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) - m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) + m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
+    }
     const whole: number = det(matrix);
-    if (whole === 0 || !Number.isFinite(whole)) return null;
+    if (whole === 0 || Math.abs(whole) === Infinity) return null;
     return [0, 1, 2].map((k: number): number => det(matrix.map((row: number[], a: number): number[] => row.map((x: number, b: number): number => (b === k ? vector[a]! : x)))) / whole);
   }
 

@@ -4,12 +4,13 @@ import type {
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionSplitBand,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { constructionPortAddress } from "./construction/internal/constructionPortAddress";
 import { AutoMovieEngineConstructionPortField as Field } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { constructionPortAddress } from "./construction/internal/constructionPortAddress";
 
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace AutoMovieEngineConstructionPortCurve {
@@ -20,10 +21,11 @@ export namespace AutoMovieEngineConstructionPortCurve {
   export function chart(
     loop: IAutoMovieConstructionPortLoop,
     count: number,
-  ): { addresses: [number, number][]; inward: [number, number][] } {
+  ): IAutoMovieConstructionPortCurve.IChart {
     const turn: number = 2 * Math.PI;
-    const clock: (k: number) => number = (k: number): number =>
-      (turn * k) / count;
+    function clock(k: number): number {
+      return (turn * k) / count;
+    }
     const [a, b]: [number, number] = [
       loop.semi.stationMetres * 1000,
       loop.semi.phaseRadians,
@@ -49,10 +51,10 @@ export namespace AutoMovieEngineConstructionPortCurve {
    * The port curve between its columns as well as at them: in the normalized
    * chart `X = (u - y0) / a`, `Y = (v - p0) / (sense b)` it is the polar curve
    * `r(c) (cos c, sin c)`, `r` the periodic cubic through the loop's shares
-   * (`AutoMovieEngineConstructionPortField.periodic`), or 1 for the plain ellipse.
-   * Its clock at a chart point is that point's polar angle, so the foot of a
-   * point on the curve is the point itself, and inside is `hypot(X, Y) <
-   * r(atan2(Y, X))`.
+   * (`AutoMovieEngineConstructionPortField.periodic`), or 1 for the plain
+   * ellipse. Its clock at a chart point is that point's polar angle, so the
+   * foot of a point on the curve is the point itself, and inside is `hypot(X,
+   * Y) < r(atan2(Y, X))`.
    *
    * @param loop The admitted loop.
    * @param count The columns.
@@ -65,15 +67,16 @@ export namespace AutoMovieEngineConstructionPortCurve {
     loop: IAutoMovieConstructionPortLoop,
     count: number,
     period: number | undefined,
-  ): IAutoMovieConstructionPortCurve.ICurve | string {
-    const columns: {
-      addresses: [number, number][];
-      inward: [number, number][];
-    } = chart(loop, count);
+  ): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> {
+    const columns: ICurveColumns = chart(loop, count);
     const share: IAutoMovieConstructionPortField.IField =
       loop.shape === undefined ? Field.constant(1) : Field.periodic(loop.shape);
-    if (!(share.bounds[0] > 0))
-      return "the port curve's share between columns is not positive everywhere";
+    if (share.bounds[0] <= 0)
+      return {
+        success: false,
+        reason:
+          "the port curve's share between columns is not positive everywhere",
+      };
     const y0: number = loop.centre.station * 1000;
     const p0: number = loop.centre.phase;
     const a: number = loop.semi.stationMetres * 1000;
@@ -85,22 +88,18 @@ export namespace AutoMovieEngineConstructionPortCurve {
      * The normalized chart point of a chart point, its phase on the branch
      * nearest the centre.
      */
-    const normal = (u: number, v: number): [number, number] => [
-      (u - y0) / a,
-      (AutoMovieEngineSolidCycle.shift(v, p0, period) - p0) / (s * b),
-    ];
-    return {
+    function normal(u: number, v: number): [number, number] {
+      return [
+        (u - y0) / a,
+        (AutoMovieEngineSolidCycle.shift(v, p0, period) - p0) / (s * b),
+      ];
+    }
+    const value: IAutoMovieConstructionPortCurve.ICurve = {
       ...columns,
       reach: [y0 - share.bounds[1] * a, y0 + share.bounds[1] * a],
       semi: a,
       share,
-      at: (
-        psi: number,
-      ): {
-        point: [number, number];
-        first: [number, number];
-        second: [number, number];
-      } => {
+      at: (psi: number): ICurveAtResult => {
         const [r, r1, r2]: [number, number, number] = share.at(psi);
         const cos: number = Math.cos(psi);
         const sin: number = Math.sin(psi);
@@ -113,13 +112,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
           ],
         };
       },
-      direction: (
-        psi: number,
-      ): {
-        d: [number, number];
-        first: [number, number];
-        second: [number, number];
-      } => {
+      direction: (psi: number): ICurveDirectionResult => {
         const cos: number = Math.cos(psi);
         const sin: number = Math.sin(psi);
         return {
@@ -139,6 +132,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
         return rho === 0 || rho < share.at(Math.atan2(Y, X))[0];
       },
     };
+    return { success: true, value };
   }
 
   /**
@@ -149,7 +143,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
     child: ISide,
     loop: readonly Vec3[],
     kind: "angle" | "length",
-  ): number[] | string {
+  ): IAutoMovieResult<number[]> {
     return kind === "length" ? lengths(child, loop) : phases(child, loop);
   }
 
@@ -169,23 +163,23 @@ export namespace AutoMovieEngineConstructionPortCurve {
    * the two curves, each about its own centroid, stand closest in the
    * least-squares sense. Neither curve need be star-shaped about the centroid.
    */
-  function lengths(child: ISide, loop: readonly Vec3[]): number[] | string {
+  function lengths(
+    child: ISide,
+    loop: readonly Vec3[],
+  ): IAutoMovieResult<number[]> {
     const turn: number = 2 * Math.PI;
     const samples: number = 8 * loop.length;
-    const at: (psi: number) => Vec3 = (psi: number): Vec3 => {
+    function at(psi: number): Vec3 {
       const p: readonly number[] =
         child.surface.point?.(railAt(child, psi), psi) ??
         child.surface.jet(railAt(child, psi), psi).p;
       return [p[0]!, p[1]!, p[2]!];
-    };
+    }
     const ring: Vec3[] = Array.from(
       { length: samples + 1 },
       (_: unknown, j: number): Vec3 => at((turn * j) / samples),
     );
-    const newell: (points: readonly Vec3[]) => {
-      centre: Vec3;
-      normal: Vec3 | null;
-    } = (points: readonly Vec3[]): { centre: Vec3; normal: Vec3 | null } => {
+    function newell(points: readonly Vec3[]): ILengthsNewellResult {
       let centre: Vec3 = [0, 0, 0];
       for (const q of points) centre = add(centre, scale(q, 1 / points.length));
       let area: Vec3 = [0, 0, 0];
@@ -196,13 +190,16 @@ export namespace AutoMovieEngineConstructionPortCurve {
         );
       });
       return { centre, normal: unit(area) };
-    };
-    const rim: { centre: Vec3; normal: Vec3 | null } = newell(
-      ring.slice(0, samples),
-    );
-    const lap: { centre: Vec3; normal: Vec3 | null } = newell(loop);
-    if (rim.normal === null) return "the child's rail ring encloses no area";
-    if (lap.normal === null) return "the loop encloses no area";
+    }
+    const rim: ILengthsRim = newell(ring.slice(0, samples));
+    const lap: ILengthsLap = newell(loop);
+    if (rim.normal === null)
+      return {
+        success: false,
+        reason: "the child's rail ring encloses no area",
+      };
+    if (lap.normal === null)
+      return { success: false, reason: "the loop encloses no area" };
     const sense: 1 | -1 = dot(rim.normal, lap.normal) > 0 ? 1 : -1;
     // Cumulative arclength round the ring at its samples, and round the loop at its columns.
     const along: number[] = [0];
@@ -215,10 +212,13 @@ export namespace AutoMovieEngineConstructionPortCurve {
         lapAlong[k - 1]! + norm(sub(loop[k % loop.length]!, loop[k - 1]!)),
       );
     const lapTotal: number = lapAlong[loop.length]!;
-    if (!(total > 0 && lapTotal > 0))
-      return "the child's rail ring or the loop has no length";
+    if (total <= 0 || lapTotal <= 0)
+      return {
+        success: false,
+        reason: "the child's rail ring or the loop has no length",
+      };
     // The sample at an arclength round the ring: the last whose arclength does not pass it, by bisection.
-    const below: (x: number) => number = (x: number): number => {
+    function below(x: number): number {
       let lo: number = 0;
       let hi: number = samples - 1;
       while (lo < hi) {
@@ -227,21 +227,21 @@ export namespace AutoMovieEngineConstructionPortCurve {
         else hi = mid - 1;
       }
       return lo;
-    };
+    }
     // The phase and the point at an arclength round the ring, read linearly between its samples.
-    const phaseAt: (length: number) => number = (length: number): number => {
+    function phaseAt(length: number): number {
       const x: number = ((length % total) + total) % total;
       const j: number = below(x);
       const span: number = along[j + 1]! - along[j]!;
       return (turn * (j + (span > 0 ? (x - along[j]!) / span : 0))) / samples;
-    };
-    const pointAt: (length: number) => Vec3 = (length: number): Vec3 => {
+    }
+    function pointAt(length: number): Vec3 {
       const x: number = ((length % total) + total) % total;
       const j: number = below(x);
       const span: number = along[j + 1]! - along[j]!;
       const f: number = span > 0 ? (x - along[j]!) / span : 0;
       return add(scale(ring[j]!, 1 - f), scale(ring[j + 1]!, f));
-    };
+    }
     // Where round the ring the loop's first column lands: of every sample, the one at which the loop's points and the ring's points taken
     // at the same shares of their lengths stand closest about their own centroids (the least sum of squared distances), the start a loft
     // between two closed curves takes so that the band does not twist. Read by the angle of the loop's first point about the ring's
@@ -275,10 +275,13 @@ export namespace AutoMovieEngineConstructionPortCurve {
       const step: number =
         sense * ((((sense * (psi - out[k - 1]!)) % turn) + turn) % turn);
       if (!(step !== 0))
-        return `the child's rail phase does not advance at column ${k}`;
+        return {
+          success: false,
+          reason: `the child's rail phase does not advance at column ${k}`,
+        };
       out.push(out[k - 1]! + step);
     }
-    return out;
+    return { success: true, value: out };
   }
 
   /*
@@ -286,13 +289,18 @@ export namespace AutoMovieEngineConstructionPortCurve {
    * stands at the loop point's angle about the rail ring's centroid, in the
    * ring's Newell plane; or why none is admitted.
    */
-  function phases(child: ISide, loop: readonly Vec3[]): number[] | string {
+  function phases(
+    child: ISide,
+    loop: readonly Vec3[],
+  ): IAutoMovieResult<number[]> {
     const turn: number = 2 * Math.PI;
     const samples: number = 8 * loop.length;
-    const at: (psi: number) => Vec3 = (psi: number): Vec3 => [
-      ...(child.surface.point?.(railAt(child, psi), psi) ??
-        child.surface.jet(railAt(child, psi), psi).p),
-    ];
+    function at(psi: number): Vec3 {
+      return [
+        ...(child.surface.point?.(railAt(child, psi), psi) ??
+          child.surface.jet(railAt(child, psi), psi).p),
+      ];
+    }
     const ring: Vec3[] = Array.from(
       { length: samples },
       (_: unknown, j: number): Vec3 => at((turn * j) / samples),
@@ -309,26 +317,34 @@ export namespace AutoMovieEngineConstructionPortCurve {
       );
     });
     const normal: Vec3 | null = unit(area);
-    if (normal === null) return "the child's rail ring encloses no area";
+    if (normal === null)
+      return {
+        success: false,
+        reason: "the child's rail ring encloses no area",
+      };
     const d0: Vec3 = sub(ring[0]!, centre);
-    const e1: Vec3 | null = unit(sub(d0, scale(normal, dot(d0, normal))));
-    if (e1 === null) return "the child's rail ring starts at its centroid";
+    const axis: Vec3 | null = unit(sub(d0, scale(normal, dot(d0, normal))));
+    if (axis === null)
+      return {
+        success: false,
+        reason: "the child's rail ring starts at its centroid",
+      };
+    // Bound after the refusal, so the hoisted readers below see a present axis.
+    const e1: Vec3 = axis;
     const e2: Vec3 = cross(normal, e1);
-    const angle: (p: Vec3) => number = (p: Vec3): number => {
+    function angle(p: Vec3): number {
       const d: Vec3 = sub(p, centre);
       return Math.atan2(dot(d, e2), dot(d, e1));
-    };
-    const wrap: (x: number) => number = (x: number): number =>
-      x - turn * Math.round(x / turn);
+    }
+    function wrap(x: number): number {
+      return x - turn * Math.round(x / turn);
+    }
 
     // Both curves must turn once, strictly monotonically, round the centroid.
-    const unwrap: (
+    function unwrap(
       values: number[],
       what: string,
-    ) => { angles: number[]; sense: 1 | -1 } | string = (
-      values: number[],
-      what: string,
-    ): { angles: number[]; sense: 1 | -1 } | string => {
+    ): IAutoMovieResult<IUnwrapped> {
       const angles: number[] = [values[0]!];
       for (let j: number = 1; j <= values.length; ++j)
         angles.push(
@@ -336,23 +352,31 @@ export namespace AutoMovieEngineConstructionPortCurve {
         );
       const total: number = angles[values.length]! - angles[0]!;
       const sense: 1 | -1 = total > 0 ? 1 : -1;
-      if (!(Math.abs(Math.abs(total) - turn) < 1e-6))
-        return `the ${what} turns ${total.toFixed(6)} rad round the child's rail centroid, not once`;
+      if (Math.abs(Math.abs(total) - turn) >= 1e-6)
+        return {
+          success: false,
+          reason: `the ${what} turns ${total.toFixed(6)} rad round the child's rail centroid, not once`,
+        };
       for (let j: number = 1; j < angles.length; ++j)
-        if (!(sense * (angles[j]! - angles[j - 1]!) > 0))
-          return `the ${what}'s angle round the child's rail centroid is not monotone at ${j - 1}`;
-      return { angles, sense };
-    };
-    const rim: { angles: number[]; sense: 1 | -1 } | string = unwrap(
+        if (sense * (angles[j]! - angles[j - 1]!) <= 0)
+          return {
+            success: false,
+            reason: `the ${what}'s angle round the child's rail centroid is not monotone at ${j - 1}`,
+          };
+      return { success: true, value: { angles, sense } };
+    }
+    const rimResult: IAutoMovieResult<IUnwrapped> = unwrap(
       ring.map(angle),
       "child's rail ring",
     );
-    if (typeof rim === "string") return rim;
-    const lap: { angles: number[]; sense: 1 | -1 } | string = unwrap(
+    if (!rimResult.success) return rimResult;
+    const lapResult: IAutoMovieResult<IUnwrapped> = unwrap(
       loop.map(angle),
       "loop",
     );
-    if (typeof lap === "string") return lap;
+    if (!lapResult.success) return lapResult;
+    const rim: IUnwrapped = rimResult.value;
+    const lap: IUnwrapped = lapResult.value;
 
     // Invert the ring's unwrapped angle at each loop angle: bracket by the samples, then bisect.
     const found: number[] = lap.angles
@@ -366,8 +390,9 @@ export namespace AutoMovieEngineConstructionPortCurve {
         while (j < samples - 1 && rim.sense * (rim.angles[j + 1]! - x) < 0) ++j;
         let lo: number = (turn * j) / samples;
         let hi: number = (turn * (j + 1)) / samples;
-        const reading: (psi: number) => number = (psi: number): number =>
-          rim.angles[j]! + wrap(angle(at(psi)) - rim.angles[j]!);
+        function reading(psi: number): number {
+          return rim.angles[j]! + wrap(angle(at(psi)) - rim.angles[j]!);
+        }
         for (let step: number = 0; step < 48; ++step) {
           const mid: number = (lo + hi) / 2;
           if (rim.sense * (reading(mid) - x) < 0) lo = mid;
@@ -384,10 +409,45 @@ export namespace AutoMovieEngineConstructionPortCurve {
         direction *
         ((((direction * (found[k]! - out[k - 1]!)) % turn) + turn) % turn);
       if (!(step !== 0))
-        return `the child's rail phase does not advance at column ${k}`;
+        return {
+          success: false,
+          reason: `the child's rail phase does not advance at column ${k}`,
+        };
       out.push(out[k - 1]! + step);
     }
-    return out;
+    return { success: true, value: out };
+  }
+
+  interface ICurveColumns {
+    addresses: [number, number][];
+    inward: [number, number][];
+  }
+
+  interface ICurveAtResult {
+    point: [number, number];
+    first: [number, number];
+    second: [number, number];
+  }
+
+  interface ICurveDirectionResult {
+    d: [number, number];
+    first: [number, number];
+    second: [number, number];
+  }
+
+  interface ILengthsNewellResult {
+    centre: Vec3;
+    normal: Vec3 | null;
+  }
+
+  interface ILengthsRim {
+    centre: Vec3;
+    normal: Vec3 | null;
+  }
+
+  interface ILengthsLap {
+    centre: Vec3;
+    normal: Vec3 | null;
   }
 }
 
@@ -397,3 +457,8 @@ type Vec3 = AutoMovieVector3Tuple;
 
 /** Existing rail-side definition; no new source or surface ownership. */
 type ISide = IAutoMovieConstructionSplitBand.ISide;
+
+interface IUnwrapped {
+  angles: number[];
+  sense: 1 | -1;
+}

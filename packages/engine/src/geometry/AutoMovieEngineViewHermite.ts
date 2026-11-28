@@ -1,10 +1,12 @@
 import type {
   IAutoMovieConstructionOutlineRange,
   IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
 import { rootsViewPolynomial } from "./construction/internal/rootsViewPolynomial";
 
@@ -21,21 +23,27 @@ export namespace AutoMovieEngineViewHermite {
     spline: IAutoMovieNaturalCubicSpline,
     knots: readonly IAutoMovieViewPart.IKnot[],
     range: IAutoMovieConstructionOutlineRange | undefined,
-  ): IAutoMovieViewHermite.ICurve | string {
+  ): IAutoMovieResult<IAutoMovieViewHermite.ICurve> {
     const { xs, ys, curvatures }: IAutoMovieNaturalCubicSpline = spline;
     const n: number = xs.length;
     const span: number = xs[n - 1]! - xs[0]!;
     const first: number[] = [];
     const second: number[] = [];
-    if (!(span > 0))
-      return "normalized source jets need a positive whole parameter span";
+    if (span <= 0)
+      return {
+        success: false,
+        reason: "normalized source jets need a positive whole parameter span",
+      };
     if (
       range !== undefined &&
       range.minimum !== null &&
       range.maximum !== null &&
       range.minimum > range.maximum
     )
-      return "source range needs ordered bounds or null unbounded sides";
+      return {
+        success: false,
+        reason: "source range needs ordered bounds or null unbounded sides",
+      };
     const minimum: number = range?.minimum ?? -Infinity;
     const maximum: number = range?.maximum ?? Infinity;
     const allowance: number =
@@ -48,7 +56,10 @@ export namespace AutoMovieEngineViewHermite {
       );
     for (let i: number = 0; i < n; i++) {
       if (ys[i]! < minimum - allowance || ys[i]! > maximum + allowance)
-        return `source knot ${knots[i]!.site}=${ys[i]} is outside its declared range [${minimum}, ${maximum}]`;
+        return {
+          success: false,
+          reason: `source knot ${knots[i]!.site}=${ys[i]} is outside its declared range [${minimum}, ${maximum}]`,
+        };
       const k: number = i + 1 < n ? i : i - 1;
       const h: number = xs[k + 1]! - xs[k]!;
       const natural: number =
@@ -88,11 +99,14 @@ export namespace AutoMovieEngineViewHermite {
           d > 0 ? (maximum - ys[i]!) / d : d < 0 ? (minimum - ys[i]!) / d : 1,
         );
       if (authored && factor < 1)
-        return `source knot ${knots[i]!.site}: authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation`;
+        return {
+          success: false,
+          reason: `source knot ${knots[i]!.site}: authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation`,
+        };
 
       // The parameter jets are multiplied before the control arithmetic;
       // recheck that actual arithmetic rather than assuming associativity.
-      const inside: (f: number) => boolean = (f: number): boolean => {
+      function inside(f: number): boolean {
         for (const sign of [-1, 1]) {
           const neighbour: number = i + sign;
           if (neighbour < 0 || neighbour >= n) continue;
@@ -111,7 +125,7 @@ export namespace AutoMovieEngineViewHermite {
             return false;
         }
         return true;
-      };
+      }
       for (
         let step: number = 0;
         !authored && !inside(factor) && step < 64;
@@ -119,7 +133,10 @@ export namespace AutoMovieEngineViewHermite {
       )
         factor = lower(factor);
       if (!inside(factor))
-        return `source knot ${knots[i]!.site}: parameter jets have no representable in-range control hull within 64 inward binary64 steps`;
+        return {
+          success: false,
+          reason: `source knot ${knots[i]!.site}: parameter jets have no representable in-range control hull within 64 inward binary64 steps`,
+        };
       first[i] = first[i]! * factor;
       second[i] = second[i]! * factor;
     }
@@ -140,7 +157,10 @@ export namespace AutoMovieEngineViewHermite {
       ];
       coefficients.push(polynomial);
     }
-    return { xs, ys, first, second, coefficients };
+    return {
+      success: true,
+      value: { xs, ys, first, second, coefficients },
+    };
   }
 
   /** Scalar value, with the endpoint tangent beyond the closed source knot span. */
@@ -252,14 +272,10 @@ export namespace AutoMovieEngineViewHermite {
   }
 
   /*
-   * The adjacent smaller nonnegative binary64 factor; an eight-byte local view
-   * is released immediately and no scalar ordinate is changed.
+   * The adjacent smaller nonnegative binary64 factor; no scalar ordinate is
+   * changed.
    */
   function lower(factor: number): number {
-    if (factor === 0) return 0;
-    const bits: DataView = new DataView(new ArrayBuffer(8));
-    bits.setFloat64(0, factor, false);
-    bits.setBigUint64(0, bits.getBigUint64(0, false) - 1n, false);
-    return bits.getFloat64(0, false);
+    return factor === 0 ? 0 : adjacentFloat64(factor, false);
   }
 }

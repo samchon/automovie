@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
@@ -79,12 +80,15 @@ export function constructionContinuationRealize(
         return inherited;
       }
       if (previous !== undefined) previous.applied = true;
-      return AutoMovieEngineConstructionContinuation.apply(
-        hostChain,
-        node.hostEnd,
-        inherited,
-        node.partEnd,
-      );
+      // The override contract still carries a refusal as its reason text.
+      const continued: IAutoMovieResult<IAutoMovieLoftChain> =
+        AutoMovieEngineConstructionContinuation.apply(
+          hostChain,
+          node.hostEnd,
+          inherited,
+          node.partEnd,
+        );
+      return continued.success ? continued.value : continued.reason;
     },
     applied: false,
     error: null,

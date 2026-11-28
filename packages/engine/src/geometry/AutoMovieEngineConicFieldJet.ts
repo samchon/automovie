@@ -6,8 +6,8 @@ import type { IAutoMovieConicFieldJet } from "@automovie/interface";
  *
  * The two coordinates are source parameters s and p, never a native curve
  * clock. Entries are derivatives rather than Taylor coefficients. Geometry
- * owners admit inputs and finite outputs; these operations propagate IEEE
- * nonfinite arithmetic.
+ * owners admit inputs and outputs; these operations propagate IEEE nonfinite
+ * arithmetic.
  */
 export namespace AutoMovieEngineConicFieldJet {
   /**

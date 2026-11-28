@@ -4,6 +4,7 @@ import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftSectionFrame,
   IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewJointedCourse,
@@ -16,11 +17,12 @@ import { AutoMovieEngineViewAxisJet } from "./AutoMovieEngineViewAxisJet";
 import { AutoMovieEngineViewJointedCourse } from "./AutoMovieEngineViewJointedCourse";
 
 /**
- * Source section planes of the view-to-section operator (`AutoMovieEngineViewLoft`).
- * Straight/horizontal axes have fixed chart directions; level planes remain
- * horizontal while their origins drift. Jointed planes follow their course's
- * quintic-angle turns. Each analytic owner provides derivatives of that same
- * frame in station or an explicitly selected pole coordinate.
+ * Source section planes of the view-to-section operator
+ * (`AutoMovieEngineViewLoft`). Straight/horizontal axes have fixed chart
+ * directions; level planes remain horizontal while their origins drift. Jointed
+ * planes follow their course's quintic-angle turns. Each analytic owner
+ * provides derivatives of that same frame in station or an explicitly selected
+ * pole coordinate.
  *
  * A section lies square to the part's axis: its origin on the axis, its chart
  * axes `u` and `v` orthonormal in the plane, and the axis direction their frame
@@ -51,13 +53,13 @@ export namespace AutoMovieEngineViewAxis {
     v: AutoMovieVector3Tuple,
   ): IAutoMovieViewAxis.IAxis {
     const w: AutoMovieVector3Tuple = cross(v, u);
-    const at: (station: number) => IAutoMovieLoftSectionFrame = (
-      station: number,
-    ): IAutoMovieLoftSectionFrame => ({
-      origin: add(origin, scale(w, station)),
-      u: [...u],
-      v: [...v],
-    });
+    function at(station: number): IAutoMovieLoftSectionFrame {
+      return {
+        origin: add(origin, scale(w, station)),
+        u: [...u],
+        v: [...v],
+      };
+    }
     return {
       at,
       jet: (
@@ -96,28 +98,27 @@ export namespace AutoMovieEngineViewAxis {
     x: readonly IAutoMovieViewAxis.IAxisKnot1[],
     z: readonly IAutoMovieViewAxis.IAxisKnot1[],
   ): IAutoMovieViewAxis.IAxis {
-    const spline: (
+    function spline(
       knots: readonly IAutoMovieViewAxis.IAxisKnot1[],
-    ) => IAutoMovieNaturalCubicSpline = (
-      knots: readonly IAutoMovieViewAxis.IAxisKnot1[],
-    ): IAutoMovieNaturalCubicSpline =>
-      AutoMovieEngineNaturalSpline.create(
+    ): IAutoMovieNaturalCubicSpline {
+      return AutoMovieEngineNaturalSpline.create(
         knots.map((k: IAutoMovieViewAxis.IAxisKnot1): number => k.station),
         knots.map((k: IAutoMovieViewAxis.IAxisKnot1): number => k.value),
       );
+    }
     const sx: IAutoMovieNaturalCubicSpline = spline(x);
     const sz: IAutoMovieNaturalCubicSpline = spline(z);
-    const at: (station: number) => IAutoMovieLoftSectionFrame = (
-      station: number,
-    ): IAutoMovieLoftSectionFrame => ({
-      origin: [
-        AutoMovieEngineNaturalSpline.evaluate(sx, station),
-        station,
-        AutoMovieEngineNaturalSpline.evaluate(sz, station),
-      ],
-      u: [1, 0, 0],
-      v: [0, 0, 1],
-    });
+    function at(station: number): IAutoMovieLoftSectionFrame {
+      return {
+        origin: [
+          AutoMovieEngineNaturalSpline.evaluate(sx, station),
+          station,
+          AutoMovieEngineNaturalSpline.evaluate(sz, station),
+        ],
+        u: [1, 0, 0],
+        v: [0, 0, 1],
+      };
+    }
     return {
       at,
       jet: (
@@ -175,28 +176,36 @@ export namespace AutoMovieEngineViewAxis {
     centres: readonly AutoMovieVector3Tuple[],
     halves: readonly number[],
     up: AutoMovieVector3Tuple,
-  ): IAutoMovieViewAxis.IAxis | string {
-    const c: IAutoMovieViewJointedCourse.ICourse | string =
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
+    const course: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
       AutoMovieEngineViewJointedCourse.prepare(centres, halves);
-    if (typeof c === "string") return c;
-    const { directions, turns }: IAutoMovieViewJointedCourse.ICourse = c;
+    if (!course.success) return course;
+    const { directions, turns }: IAutoMovieViewJointedCourse.ICourse =
+      course.value;
     const upNorm: number = Math.hypot(...up);
-    if (!(upNorm > 0)) return "up is not a finite nonzero direction";
+    if (upNorm <= 0)
+      return { success: false, reason: "up is not a nonzero direction" };
     const projected: IAutoMovieAxisDirection.IProjection =
       AutoMovieEngineAxisDirection.project(up, directions[0]!, upNorm);
-    if (!(projected.normalNorm > 1e-9 * projected.targetNorm))
-      return `up relative normal projection ${projected.normalNorm / projected.targetNorm} must exceed 1e-9 for direction conditioning`;
+    if (projected.normalNorm <= 1e-9 * projected.targetNorm)
+      return {
+        success: false,
+        reason: `up relative normal projection ${projected.normalNorm / projected.targetNorm} must exceed 1e-9 for direction conditioning`,
+      };
     const first: AutoMovieVector3Tuple = AutoMovieEngineAxisDirection.unit(
       projected.vector,
       projected.normalNorm,
     );
 
-    return AutoMovieEngineViewJointedCourse.create(
-      centres[0]!,
-      directions[0]!,
-      first,
-      turns,
-    );
+    return {
+      success: true,
+      value: AutoMovieEngineViewJointedCourse.create(
+        centres[0]!,
+        directions[0]!,
+        first,
+        turns,
+      ),
+    };
   }
 
   /**
@@ -212,16 +221,18 @@ export namespace AutoMovieEngineViewAxis {
   export function runs(
     centres: readonly AutoMovieVector3Tuple[],
     halves: readonly number[],
-  ): IAutoMovieViewAxis.IRun[] | string {
-    const c: IAutoMovieViewJointedCourse.ICourse | string =
+  ): IAutoMovieResult<IAutoMovieViewAxis.IRun[]> {
+    const course: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
       AutoMovieEngineViewJointedCourse.prepare(centres, halves);
-    if (typeof c === "string") return c;
-    return c.lengths.map(
+    if (!course.success) return course;
+    const { lengths, turns }: IAutoMovieViewJointedCourse.ICourse =
+      course.value;
+    const value: IAutoMovieViewAxis.IRun[] = lengths.map(
       (length: number, i: number): IAutoMovieViewAxis.IRun => {
-        const before: number = i >= 1 ? c.turns[i - 1]!.setback : 0;
-        const after: number = i < c.turns.length ? c.turns[i]!.setback : 0;
+        const before: number = i >= 1 ? turns[i - 1]!.setback : 0;
+        const after: number = i < turns.length ? turns[i]!.setback : 0;
         const start: number =
-          i === 0 ? 0 : c.turns[i - 1]!.start + 2 * c.turns[i - 1]!.half;
+          i === 0 ? 0 : turns[i - 1]!.start + 2 * turns[i - 1]!.half;
         return {
           from: before,
           to: length - after,
@@ -230,6 +241,7 @@ export namespace AutoMovieEngineViewAxis {
         };
       },
     );
+    return { success: true, value };
   }
 
   /**
@@ -259,21 +271,19 @@ export namespace AutoMovieEngineViewAxis {
           knots.map((k: IAutoMovieViewAxis.IAxisKnot): number => k.point[c]!),
         ),
     );
-    const point: (s: number) => AutoMovieVector3Tuple = (
-      s: number,
-    ): AutoMovieVector3Tuple =>
-      splines.map((p: IAutoMovieNaturalCubicSpline): number =>
+    function point(s: number): AutoMovieVector3Tuple {
+      return splines.map((p: IAutoMovieNaturalCubicSpline): number =>
         AutoMovieEngineNaturalSpline.evaluate(p, s),
       ) as AutoMovieVector3Tuple;
-    const tangent: (s: number) => AutoMovieVector3Tuple = (
-      s: number,
-    ): AutoMovieVector3Tuple =>
-      unit(
+    }
+    function tangent(s: number): AutoMovieVector3Tuple {
+      return unit(
         splines.map(
           (p: IAutoMovieNaturalCubicSpline): number =>
             AutoMovieEngineNaturalSpline.derivative(p, s)[0],
         ) as AutoMovieVector3Tuple,
       );
+    }
 
     // The frame at the first knot: u square to the tangent there.
     const s0: number = stations[0]!;
@@ -282,15 +292,11 @@ export namespace AutoMovieEngineViewAxis {
 
     // Double reflection from (s, r) to s + h: reflect by the chord, then by
     // the difference of the reflected tangent and the new one.
-    const reflect: (
+    function reflect(
       s: number,
       r: AutoMovieVector3Tuple,
       h: number,
-    ) => AutoMovieVector3Tuple = (
-      s: number,
-      r: AutoMovieVector3Tuple,
-      h: number,
-    ): AutoMovieVector3Tuple => {
+    ): AutoMovieVector3Tuple {
       const x0: AutoMovieVector3Tuple = point(s);
       const x1: AutoMovieVector3Tuple = point(s + h);
       const t: AutoMovieVector3Tuple = tangent(s);
@@ -312,11 +318,9 @@ export namespace AutoMovieEngineViewAxis {
       const v2: AutoMovieVector3Tuple = sub(t1, tL);
       const c2: number = dot(v2, v2);
       return AutoMovieEngineAxisDirection.reflect(rL, v2, c2);
-    };
+    }
 
-    const at: (station: number) => IAutoMovieLoftSectionFrame = (
-      station: number,
-    ): IAutoMovieLoftSectionFrame => {
+    function at(station: number): IAutoMovieLoftSectionFrame {
       // March from the first knot in equal steps no longer than `step`,
       // so a station's frame depends on the station alone.
       const span: number = station - s0;
@@ -327,7 +331,7 @@ export namespace AutoMovieEngineViewAxis {
       const t: AutoMovieVector3Tuple = tangent(station);
       const ru: AutoMovieVector3Tuple = projectUnitDirection(r, t);
       return { origin: point(station), u: ru, v: cross(ru, t) };
-    };
+    }
     return { at };
   }
 
@@ -368,5 +372,8 @@ function projectUnitDirection(
 ): AutoMovieVector3Tuple {
   const projected: IAutoMovieAxisDirection.IProjection =
     AutoMovieEngineAxisDirection.project(a, tangent);
-  return AutoMovieEngineAxisDirection.unit(projected.vector, projected.normalNorm);
+  return AutoMovieEngineAxisDirection.unit(
+    projected.vector,
+    projected.normalNorm,
+  );
 }

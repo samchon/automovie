@@ -13,6 +13,7 @@ import type {
   IAutoMovieConstructionWidths,
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
@@ -169,16 +170,15 @@ export function realizeConstruction(
     node: IAutoMovieConstructionView | IAutoMovieConstructionSource,
   ): void {
     try {
-      const part: IAutoMovieViewPart | string = AutoMovieEngineConstructionViews.part(
-        node,
-        props.sources,
-      );
-      if (typeof part === "string")
+      const partResult: IAutoMovieResult<IAutoMovieViewPart> =
+        AutoMovieEngineConstructionViews.part(node, props.sources);
+      if (!partResult.success)
         return report(
           node.name,
           node.type === "source" ? "source" : "axis",
-          part,
+          partResult.reason,
         );
+      const part: IAutoMovieViewPart = partResult.value;
       const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(part);
       absorb(node.name, loft.diagnostics);
       if (loft.chain === null) return;

@@ -2,6 +2,7 @@ import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionSharedLoop,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
@@ -69,14 +70,15 @@ export namespace AutoMovieEngineConstructionSharedLoop {
         contract: "shared loop",
         detail: `the count ${node.count} is not a multiple of 4 of at least 8`,
       };
-    const curve: IAutoMovieConstructionPortCurve.ICurve | string =
+    const curveResult: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve> =
       AutoMovieEngineConstructionPortCurve.curve(
         loop,
         node.count,
         host.faces[face]!.period,
       );
-    if (typeof curve === "string")
-      return { contract: "shared loop", detail: curve };
+    if (!curveResult.success)
+      return { contract: "shared loop", detail: curveResult.reason };
+    const curve: IAutoMovieConstructionPortCurve.ICurve = curveResult.value;
 
     // The contact: the loop through the host, its foot on the part from the seed's part point when the seed states one.
     const start: [number, number] | undefined =
