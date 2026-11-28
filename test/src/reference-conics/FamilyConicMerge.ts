@@ -3,8 +3,10 @@ import {
   AutoMovieEngineViewLoft as AutoMovieViewLoft,
   AutoMovieEngineConstruction,
 } from "@automovie/engine";
-import { AutoMovieHumanConicLoft } from "@automovie/human";
-import { AutoMovieHumanF1 } from "@automovie/human";
+import {
+  AutoMovieHumanConicLoft,
+  AutoMovieHumanF1,
+} from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,

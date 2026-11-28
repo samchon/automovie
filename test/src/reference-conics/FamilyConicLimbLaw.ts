@@ -8,8 +8,6 @@ import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
   AutoMovieHumanSegmentFrame as SF,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Placing as T,
 } from "@automovie/human";

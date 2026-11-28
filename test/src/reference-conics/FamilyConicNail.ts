@@ -9,8 +9,6 @@ import {
   AutoMovieHumanNail,
   AutoMovieHumanNailLoop,
   AutoMovieHumanTipDome,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Frames,
   AutoMovieHumanF1Nails,

@@ -2,8 +2,8 @@ import { AutoMovieEngineLoftRelief, AutoMovieEngineViewChain } from "@automovie/
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection,
+  AutoMovieHumanF1,
 } from "@automovie/human";
-import { AutoMovieHumanF1 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,

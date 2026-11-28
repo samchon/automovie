@@ -1,10 +1,13 @@
-import { AutoMovieEngineViewLoft as AutoMovieViewLoft } from "@automovie/engine";
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewLoft } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineViewLoft,
+  AutoMovieEngineViewLoft as AutoMovieViewLoft,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection,
+  AutoMovieHumanF1,
 } from "@automovie/human";
-import { AutoMovieHumanF1 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,

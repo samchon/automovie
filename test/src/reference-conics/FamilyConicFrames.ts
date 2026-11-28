@@ -1,5 +1,5 @@
-import { AutoMovieHumanSegmentFrame as F } from "@automovie/human";
 import {
+  AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1Frames,
   AutoMovieHumanF1Joints as J,
 } from "@automovie/human";

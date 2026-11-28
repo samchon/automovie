@@ -10,8 +10,6 @@ import {
   AutoMovieHumanConicLoft as Loft,
   AutoMovieHumanNativeCalipers as Calipers,
   AutoMovieHumanSegmentFrame as Frame,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1 as Figure,
   AutoMovieHumanF1Engineering as Engineering,
   AutoMovieHumanF1NativeLaw as Law,

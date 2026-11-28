@@ -4,8 +4,8 @@ import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineConstruction,
 } from "@automovie/engine";
-import { AutoMovieHumanConicLoft } from "@automovie/human";
 import {
+  AutoMovieHumanConicLoft,
   AutoMovieHumanF1,
   AutoMovieHumanF1Joints,
 } from "@automovie/human";

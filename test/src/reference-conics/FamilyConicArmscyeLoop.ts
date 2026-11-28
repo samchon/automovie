@@ -7,8 +7,6 @@ import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanSegmentFrame as SF,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Joints as J,
   AutoMovieHumanF1Placement,

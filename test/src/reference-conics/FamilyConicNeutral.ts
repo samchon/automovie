@@ -2,8 +2,6 @@ import { AutoMovieEngineLoftChain, AutoMovieEngineViewJointedCourse, AutoMovieEn
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicPose as Q,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Bind,
   AutoMovieHumanF1Placement as P,

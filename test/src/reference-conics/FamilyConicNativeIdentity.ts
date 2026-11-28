@@ -1,6 +1,6 @@
 import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
-import { AutoMovieHumanConicLoft as H } from "@automovie/human";
 import {
+  AutoMovieHumanConicLoft as H,
   AutoMovieHumanF1,
   AutoMovieHumanF1NativeLaw,
 } from "@automovie/human";

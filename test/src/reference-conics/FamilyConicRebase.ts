@@ -1,8 +1,6 @@
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanSegmentFrame as F,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Frames,
   AutoMovieHumanF1Joints,

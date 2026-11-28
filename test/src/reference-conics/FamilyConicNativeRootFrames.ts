@@ -8,8 +8,6 @@ import {
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanHipSupportPlacement,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1 as Figure,
   AutoMovieHumanF1NativeLaw as Law,
   AutoMovieHumanF1Placing as Placing,

@@ -1,7 +1,7 @@
 import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
 import { AutoMovieEngineLoftViewSource, AutoMovieEngineViewLoft as AutoMovieViewLoft } from "@automovie/engine";
-import { AutoMovieHumanConicLoft as Loft } from "@automovie/human";
 import {
+  AutoMovieHumanConicLoft as Loft,
   AutoMovieHumanF1 as Figure,
   AutoMovieHumanF1NativeLaw as Law,
 } from "@automovie/human";

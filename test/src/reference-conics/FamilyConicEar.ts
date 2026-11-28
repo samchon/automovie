@@ -1,7 +1,9 @@
 import path from "node:path";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
-import { AutoMovieHumanConicLoft } from "@automovie/human";
-import { AutoMovieHumanF1 } from "@automovie/human";
+import {
+  AutoMovieHumanConicLoft,
+  AutoMovieHumanF1,
+} from "@automovie/human";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 
 /**

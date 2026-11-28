@@ -6,8 +6,6 @@ import {
   AutoMovieHumanConicReliefRecentre as Nets,
   AutoMovieHumanConicSection as S,
   AutoMovieHumanSegmentFrame as F,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1CourseLaw as Law,
   AutoMovieHumanF1Placement as Placement,

@@ -6,8 +6,8 @@ import {
 import {
   AutoMovieHumanBodyLaw,
   AutoMovieHumanConicLoft,
+  AutoMovieHumanF1 as Figure,
 } from "@automovie/human";
-import { AutoMovieHumanF1 as Figure } from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,

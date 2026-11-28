@@ -7,8 +7,8 @@ import {
   AutoMovieHumanConicRelief,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
+  AutoMovieHumanF1,
 } from "@automovie/human";
-import { AutoMovieHumanF1 } from "@automovie/human";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,

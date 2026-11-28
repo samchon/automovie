@@ -4,8 +4,6 @@ import { AutoMovieEngineLoftChain, AutoMovieEngineMeshExtract as M, AutoMovieEng
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Frames,
 } from "@automovie/human";

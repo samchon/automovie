@@ -7,8 +7,6 @@ import { AutoMovieEngineLoftViewFullSource as Full, AutoMovieEngineViewChain, Au
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Armscye as Armscye,
   AutoMovieHumanF1Joints,

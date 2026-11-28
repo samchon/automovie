@@ -4,8 +4,8 @@ import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
-import { AutoMovieHumanConicLoft as H } from "@automovie/human";
 import {
+  AutoMovieHumanConicLoft as H,
   AutoMovieHumanF1,
   AutoMovieHumanF1FaceCentres as C,
   AutoMovieHumanF1Landmarks as L,

@@ -2,8 +2,6 @@ import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicRelief,
   AutoMovieHumanConicSection as S,
-} from "@automovie/human";
-import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Placement,
   AutoMovieHumanF1Placing as T,

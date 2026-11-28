@@ -7,8 +7,8 @@ import {
   AutoMovieEngineSolidVector as V,
   AutoMovieEngineViewLoft,
 } from "@automovie/engine";
-import { AutoMovieHumanSegmentFrame as F } from "@automovie/human";
 import {
+  AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1 as H,
   AutoMovieHumanF1Placing as T,
 } from "@automovie/human";
