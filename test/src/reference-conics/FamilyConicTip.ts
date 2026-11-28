@@ -1,9 +1,10 @@
-import { AutoMovieLoftChain, AutoMovieViewLoft } from "@automovie/engine";
+import { AutoMovieEngineViewLoft as AutoMovieViewLoft } from "@automovie/engine";
+import { AutoMovieEngineLoftChain, AutoMovieEngineViewLoft } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection,
 } from "@automovie/human";
-import { AutoMovieHumanF1 } from "@automovie/human/capture";
+import { AutoMovieHumanF1 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
@@ -96,7 +97,7 @@ namespace FamilyConicTip {
         { ...family, tips: undefined },
         coarse,
       );
-      const engine: string[] = AutoMovieViewLoft.create({
+      const engine: string[] = AutoMovieEngineViewLoft.create({
         ...part,
         stations: [...new Set([...fine, ...part.stations])].sort(
           (p: number, q: number): number => p - q,
@@ -161,7 +162,7 @@ namespace FamilyConicTip {
     const positions: number[] = [];
     const indices: number[] = [];
     for (const s of layers) {
-      const at = AutoMovieLoftChain.sampler(chain, s);
+      const at = AutoMovieEngineLoftChain.sampler(chain, s);
       for (let j: number = 0; j < phases; ++j)
         positions.push(
           ...at((2 * Math.PI * j) / phases).map(

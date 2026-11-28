@@ -1,5 +1,5 @@
 import { AutoMovieHumanLandmarkSurface } from "@automovie/human";
-import { AutoMovieHumanF1Divide } from "@automovie/human/capture";
+import { AutoMovieHumanF1Divide } from "@automovie/human";
 
 import { FamilyConicLoop } from "./FamilyConicLoop";
 import type { FamilyConicSource as R } from "./FamilyConicSource";

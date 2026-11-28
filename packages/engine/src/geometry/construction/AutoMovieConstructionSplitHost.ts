@@ -9,11 +9,11 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieConstructionSkinCut as SkinCut } from "./AutoMovieConstructionSkinCut";
-import { AutoMovieConstructionSplitCompose as Compose } from "./AutoMovieConstructionSplitCompose";
-import { AutoMovieLoftAdmissionError } from "./AutoMovieLoftAdmissionError";
-import { AutoMovieSolidCycle } from "./AutoMovieSolidCycle";
-import { AutoMovieSolidVector as Vector } from "./AutoMovieSolidVector";
+import { AutoMovieEngineConstructionSkinCut as SkinCut } from "../AutoMovieEngineConstructionSkinCut";
+import { AutoMovieEngineConstructionSplitCompose as Compose } from "../AutoMovieEngineConstructionSplitCompose";
+import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
+import { AutoMovieEngineSolidCycle } from "../AutoMovieEngineSolidCycle";
+import { AutoMovieEngineSolidVector as Vector } from "../AutoMovieEngineSolidVector";
 
 /** A split's plane cut and its maps to both faces' original charts. */
 export namespace AutoMovieConstructionSplitHost {
@@ -73,7 +73,7 @@ export namespace AutoMovieConstructionSplitHost {
     const lo: number = stations[0]!;
     const hi: number = stations.at(-1)!;
     const cycles: IAutoMovieSolidCycle.ICycle[] = face.cycles.map(
-      AutoMovieSolidCycle.copy,
+      AutoMovieEngineSolidCycle.copy,
     );
     const source: IAutoMovieSolidBody.IFace["sourceAtlas"] = face.sourceAtlas;
 
@@ -86,10 +86,10 @@ export namespace AutoMovieConstructionSplitHost {
         !result.every(Number.isFinite) ||
         (source !== undefined && !source.atlas.kept(source.face, s, phase)) ||
         !cycles.every((cycle: IAutoMovieSolidCycle.ICycle): boolean =>
-          AutoMovieSolidCycle.held(cycle, s, phase, host.period),
+          AutoMovieEngineSolidCycle.held(cycle, s, phase, host.period),
         )
       )
-        throw new AutoMovieLoftAdmissionError(
+        throw new AutoMovieEngineLoftAdmissionError(
           `the host cut at station ${s} mm, phase ${phase} rad leaves the retained regular host`,
         );
       return result;
@@ -111,7 +111,7 @@ export namespace AutoMovieConstructionSplitHost {
           const [rho, d, dd]: [number, number, number] = at(phase);
           const u: number = s + rho;
           if (!(u >= lo && u <= hi))
-            throw new AutoMovieLoftAdmissionError(
+            throw new AutoMovieEngineLoftAdmissionError(
               `the host cut chart at station ${u} mm leaves [${lo}, ${hi}] mm`,
             );
           const j: IAutoMovieSolidSurface.IJet = host.jet(u, phase);
@@ -197,7 +197,7 @@ export namespace AutoMovieConstructionSplitHost {
         across: (
           u: number,
           v: number,
-          p: IAutoMovieSolidCycle.IFoot = AutoMovieSolidCycle.foot(
+          p: IAutoMovieSolidCycle.IFoot = AutoMovieEngineSolidCycle.foot(
             cycle,
             u,
             v,

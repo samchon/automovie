@@ -2,7 +2,7 @@ import { AutoMovieHumanSegmentFrame as F } from "@automovie/human";
 import {
   AutoMovieHumanF1Frames,
   AutoMovieHumanF1Joints as J,
-} from "@automovie/human/capture";
+} from "@automovie/human";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,

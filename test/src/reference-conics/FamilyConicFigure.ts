@@ -1,4 +1,4 @@
-import { HUMAN_CAPTURE_PEOPLE } from "@automovie/human/capture";
+import { HUMAN_CAPTURE_PEOPLE } from "../../../packages/human/src/capture/HUMAN_CAPTURE_PEOPLE";
 import path from "node:path";
 
 import { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";

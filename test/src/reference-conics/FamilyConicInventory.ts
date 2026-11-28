@@ -7,7 +7,7 @@ import {
   AutoMovieHumanF1,
   AutoMovieHumanF1Placement,
   AutoMovieHumanF1Placing as T,
-} from "@automovie/human/capture";
+} from "@automovie/human";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -254,9 +254,9 @@ namespace FamilyConicInventory {
           family: family.name,
           field: relief.name + (known === undefined ? "" : " [" + known.kind + ": " + known.feature + "]"),
           unit: "mm",
-          frame: `${relief.rows} x ${relief.columns} over stations, phases ${relief.phases.map((x: number): string => x.toFixed(2)).join(" .. ")} rad`,
+          frame: `${relief.rows} x ${relief.columns} over stations, phases ${[relief.phases.start, relief.phases.end].map((x: number): string => x.toFixed(2)).join(" .. ")} rad`,
           segment: placed?.frame ?? "?",
-          stations: `${relief.stations[0]} .. ${relief.stations[1]}`,
+          stations: `${relief.stations.start} .. ${relief.stations.end}`,
           count: AutoMovieHumanConicRelief.stored(relief),
           role: known?.kind === "feature" ? "net feature" : "net volume",
           anatomy: known?.carries ?? "not classified",

@@ -2,7 +2,7 @@ import {
   AutoMovieHumanConicSection as Section,
   AutoMovieHumanSegmentFrame as F,
 } from "@automovie/human";
-import { AutoMovieHumanF1Placing as T } from "@automovie/human/capture";
+import { AutoMovieHumanF1Placing as T } from "@automovie/human";
 import type { IAutoMovieHumanF1 } from "@automovie/interface";
 
 /** Existing inventory metadata and actual signed control receipts, without generating geometry. */

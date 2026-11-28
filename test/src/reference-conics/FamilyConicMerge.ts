@@ -1,10 +1,10 @@
 import {
-  AutoMovieLoftChain,
-  AutoMovieViewLoft,
-  realizeAutoMovieConstruction,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineViewLoft as AutoMovieViewLoft,
+  AutoMovieEngineConstruction,
 } from "@automovie/engine";
 import { AutoMovieHumanConicLoft } from "@automovie/human";
-import { AutoMovieHumanF1 } from "@automovie/human/capture";
+import { AutoMovieHumanF1 } from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
@@ -115,7 +115,7 @@ namespace FamilyConicMerge {
       ) {
         const cells: string[] = [];
         for (let k: number = 0; k < 8; ++k) {
-          const p: number[] = AutoMovieLoftChain.point(
+          const p: number[] = AutoMovieEngineLoftChain.point(
             partLoft.chain,
             s,
             (k * Math.PI) / 4,
@@ -147,7 +147,7 @@ namespace FamilyConicMerge {
             d[0]! * frame.u[0] + d[1]! * frame.u[1] + d[2]! * frame.u[2];
           const v: number =
             d[0]! * frame.v[0] + d[1]! * frame.v[1] + d[2]! * frame.v[2];
-          const q: number[] = AutoMovieLoftChain.point(
+          const q: number[] = AutoMovieEngineLoftChain.point(
             hostLoft.chain,
             at,
             Math.atan2(v, u),
@@ -211,7 +211,7 @@ namespace FamilyConicMerge {
         const trial: Pick<
           IAutoMovieConstructionRealization.IRealization,
           "diagnostics"
-        > = realizeAutoMovieConstruction(
+        > = AutoMovieEngineConstruction.realize(
           { name: "f1.merge", root: candidate },
           { chord: 0.002, sources, skin: false },
         );
@@ -245,7 +245,7 @@ namespace FamilyConicMerge {
     );
     const started: number = performance.now();
     const real: IAutoMovieConstructionRealization.IRealization =
-      realizeAutoMovieConstruction(
+      AutoMovieEngineConstruction.realize(
         { name: "f1.merge", root },
         { chord: 0.0005, sources },
       );

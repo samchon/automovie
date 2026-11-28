@@ -1,9 +1,8 @@
 import {
-  AutoMovieLoftChain,
-  AutoMovieSolidVector,
-  createAutoMovieMeshWindingQuery,
-  measureAutoMovieMeshPieces,
-  realizeAutoMovieConstruction,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineGeometry,
+  AutoMovieEngineConstruction,
 } from "@automovie/engine";
 import { AutoMovieHumanConicLoft } from "@automovie/human";
 import type {
@@ -137,7 +136,7 @@ async function capture(
   };
   const begin = performance.now();
   if (operatorsOnly) {
-    const result = realizeAutoMovieConstruction(declaration, {
+    const result = AutoMovieEngineConstruction.realize(declaration, {
       chord: 0.001,
       sources,
       skin: false,
@@ -156,7 +155,7 @@ async function capture(
     console.log(JSON.stringify(observation));
     return;
   }
-  const result = realizeAutoMovieConstruction(declaration, {
+  const result = AutoMovieEngineConstruction.realize(declaration, {
     chord: 0.001,
     sources,
   });
@@ -207,7 +206,7 @@ async function capture(
       const last = chain.layers.at(-1)!.y;
       const phases = [0, Math.PI / 2];
       const rows = Array.from({ length: 32 }, (_, i) => {
-        const at = AutoMovieLoftChain.sampler(
+        const at = AutoMovieEngineLoftChain.sampler(
           chain,
           first + ((last - first) * i) / 31,
         );
@@ -310,8 +309,8 @@ function observeForm(
     uvs: null,
     skin: null,
   };
-  const pieces = measureAutoMovieMeshPieces(mesh);
-  const winding = createAutoMovieMeshWindingQuery(mesh);
+  const pieces = AutoMovieEngineGeometry.measureMeshPieces(mesh);
+  const winding = AutoMovieEngineGeometry.createMeshWindingQuery(mesh);
   return {
     pieces,
     points: Object.entries(points).map(([name, point]) => ({
@@ -368,7 +367,7 @@ function shoulderRadialReadings(
 ) {
   const band = result.surfaces.find(({ name }) => name === port.band);
   if (band === undefined) return null;
-  const { add, cross, dot, scale, sub, unit } = AutoMovieSolidVector;
+  const { add, cross, dot, scale, sub, unit } = AutoMovieEngineSolidVector;
   const reach =
     arm.stations[0]! + 1000 * Math.max(...(port.rails ?? [port.rail]));
   const planes = [

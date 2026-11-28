@@ -20,7 +20,7 @@ In the rule record, connect each changed behavior and each new curve, coefficien
 
 Remove unsupported changes from the candidate and return to research on the original cause. Keep the existing supported rule when evidence for replacement is missing. A diagnostic comparison can isolate an existing rule on preserved inputs. Any replacement trial requires its own source basis. Fixes for one case, widened admission limits and additional shaping bands require the same cause and source evidence as any other change.
 
-## Every ten minutes
+## Audit schedule
 
 Read the actual diff and live process state. Open new matched images, read measurements and logs, and verify which revision, case and files produced them. Check who is editing each shared source and how long each fit has run. Record changes in working method and compare them with the user's instructions, even when no new build or render exists. Record verified, violated or pending evidence for each applicable check.
 

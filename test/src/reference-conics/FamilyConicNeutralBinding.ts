@@ -6,7 +6,7 @@ import {
   AutoMovieHumanNeutral,
   AutoMovieHumanSkeleton,
 } from "@automovie/human";
-import { f1 } from "@automovie/motions/executable/internal";
+import { f1 } from "../../../packages/motions/src/executable/population/human-parameters/internal/f1";
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 

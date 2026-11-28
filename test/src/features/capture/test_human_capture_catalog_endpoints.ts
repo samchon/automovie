@@ -1,4 +1,4 @@
-import { AutoMovieSolidChain, AutoMovieSplineCurve } from "@automovie/engine";
+import { AutoMovieEngineSolidChain, AutoMovieEngineSplineCurve as AutoMovieSplineCurve } from "@automovie/engine";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieSolidSurface,
@@ -39,7 +39,7 @@ export function test_human_capture_catalog_endpoints(): void {
   for (const [lo, hi] of intervals) {
     const chain: IAutoMovieLoftChain = tube(lo, hi);
     const surface: IAutoMovieSolidSurface | null =
-      AutoMovieSolidChain.surface(chain);
+      AutoMovieEngineSolidChain.surface(chain);
     if (
       surface === null ||
       surface.point === undefined ||

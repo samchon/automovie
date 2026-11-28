@@ -3,8 +3,8 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanEmptyProbes } from "../conic/AutoMovieHumanEmptyProbes";
-import { AutoMovieHumanF1 } from "./AutoMovieHumanF1";
+import type { AutoMovieHumanEmptyProbes } from "../AutoMovieHumanEmptyProbes";
+import { AutoMovieHumanF1 } from "../AutoMovieHumanF1";
 
 /**
  * The four fingers in order across the hand, from the index finger, each

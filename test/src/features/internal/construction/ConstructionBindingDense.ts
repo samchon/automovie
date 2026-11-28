@@ -1,4 +1,4 @@
-import { AutoMovieLoftSectionSource as Source } from "@automovie/engine";
+import { AutoMovieEngineLoftSectionSource as Source } from "@automovie/engine";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionSource,

@@ -7,8 +7,10 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRecoveryConicApproximation as C,
-  approximateAutoMovieRecoveryConicsAhn as approximate,
+  AutoMovieRecoveryConicApproximation,
 } from "@automovie/recovery";
+
+const approximate = AutoMovieRecoveryConicApproximation.approximateAhn;
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -69,7 +71,7 @@ export function test_recovery_conics_critical(): void {
     width: number,
     height: number,
   ): IAutoMoviePlanarCurveSource => ({
-    domain: [origin, origin + width],
+    domain: { start: origin, end: origin + width },
     breaks: critical.zeroCurvature.map(
       (u: number): number => origin + width * u,
     ),

@@ -1,20 +1,20 @@
 import {
-  AutoMovieLoftChain,
-  AutoMovieSolidVector as V,
-  realizeAutoMovieConstruction,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineSolidVector as V,
+  AutoMovieEngineConstruction,
 } from "@automovie/engine";
 import {
   AutoMovieHumanBodyLaw,
   AutoMovieHumanConicLoft,
 } from "@automovie/human";
-import { AutoMovieHumanF1 as Figure } from "@automovie/human/capture";
+import { AutoMovieHumanF1 as Figure } from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,
   IAutoMovieLoftChain,
   AutoMovieVector3Tuple as P3,
 } from "@automovie/interface";
-import { f1 } from "@automovie/motions/executable/internal";
+import { f1 } from "../../../packages/motions/src/executable/population/human-parameters/internal/f1";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -60,7 +60,7 @@ async function main(output: string): Promise<void> {
       { length: Math.ceil((terminal - begin) / pitch) + 1 },
       (_, i) => {
         const station = Math.min(terminal, begin + i * pitch);
-        const at = AutoMovieLoftChain.sampler(loft.chain!, station);
+        const at = AutoMovieEngineLoftChain.sampler(loft.chain!, station);
         return { station, points: phases.map(at) };
       },
     );
@@ -161,7 +161,7 @@ function plantar(points: Section[]) {
 /** Follow the carried phase-zero sagittal guide in its world x/y projection. */
 function sagittal(chain: IAutoMovieLoftChain, stations: Row[]) {
   const points = stations.map(({ station }) =>
-    AutoMovieLoftChain.sampler(chain, station)(0),
+    AutoMovieEngineLoftChain.sampler(chain, station)(0),
   );
   return points.slice(1, -1).map((p, i) => {
     const a = V.sub(p, points[i]!);
@@ -197,7 +197,7 @@ function foot(
 /** Observe the original proximal opening and both orientations of each toe. */
 function incidence(
   root: IAutoMovieConstructionSplit,
-  mesh: ReturnType<typeof realizeAutoMovieConstruction>["mesh"],
+  mesh: ReturnType<typeof AutoMovieEngineConstruction.realize>["mesh"],
   clipX: number,
 ) {
   if (mesh === null) throw new Error("The native foot emitted no skin");
@@ -277,7 +277,7 @@ async function tips(
       await readFile(input + `/${side}.construction.json`, "utf8"),
     );
     const started = performance.now();
-    const result = realizeAutoMovieConstruction(
+    const result = AutoMovieEngineConstruction.realize(
       { name, root: local },
       { chord: 0.001, sources },
     );
@@ -334,7 +334,7 @@ async function parameterized(output: string): Promise<void> {
     const name = names[i]!;
     if (original?.view === null || original?.view === undefined)
       return { name, diagnostics: original?.diagnostics ?? [] };
-    const made = realizeAutoMovieConstruction(
+    const made = AutoMovieEngineConstruction.realize(
       { name, root: original.view },
       { chord: 0.001 },
     );
