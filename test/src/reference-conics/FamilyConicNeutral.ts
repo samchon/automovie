@@ -16,7 +16,6 @@ import type {
   IAutoMovieHumanConicPose,
   IAutoMovieHumanF1,
   IAutoMovieHumanF1Placement,
-  IAutoMovieViewJointedCourse,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 import { createHash } from "node:crypto";

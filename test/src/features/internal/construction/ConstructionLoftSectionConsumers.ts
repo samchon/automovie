@@ -12,6 +12,7 @@ import type {
   IAutoMovieLoftSectionSource,
   IAutoMovieLoftSurfaceJet,
   IAutoMovieLoftViewRead,
+  IAutoMovieResult,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -54,24 +55,24 @@ export namespace ConstructionLoftSectionConsumers {
  * native lifting.
  */
 function original(failures: string[], input: IAutoMovieViewPart): void {
-  const outline: (sign: number) => IAutoMovieViewPart.IOutline = (
-    sign: number,
-  ): IAutoMovieViewPart.IOutline => ({
-    knots: [
-      {
-        site: "start",
-        station: 0,
-        value: sign,
-        jet: { first: 0, second: 2 * sign },
-      },
-      {
-        site: "end",
-        station: 1,
-        value: 2 * sign,
-        jet: { first: 2 * sign, second: 2 * sign },
-      },
-    ],
-  });
+  function outline(sign: number): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [
+        {
+          site: "start",
+          station: 0,
+          value: sign,
+          jet: { first: 0, second: 2 * sign },
+        },
+        {
+          site: "end",
+          station: 1,
+          value: 2 * sign,
+          jet: { first: 2 * sign, second: 2 * sign },
+        },
+      ],
+    };
+  }
   const chain: IAutoMovieLoftChain = made({
     ...input,
     front: { positive: outline(1), negative: outline(-1) },
@@ -83,12 +84,16 @@ function original(failures: string[], input: IAutoMovieViewPart): void {
         [2, 0, 0],
         phi,
       );
-      const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(chain, s, phi);
+      const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
+        chain,
+        s,
+        phi,
+      );
       const c: number = Math.cos(phi);
       const t: number = Math.sin(phi);
-      const radial: (row: readonly number[]) => number = (
-        row: readonly number[],
-      ): number => row[0]! * c + row[2]! * t;
+      function radial(row: readonly number[]): number {
+        return row[0]! * c + row[2]! * t;
+      }
       const actual: number[] = [
         radial(jet.p),
         radial(jet.s),
@@ -128,10 +133,15 @@ function continuation(failures: string[], input: IAutoMovieViewPart): void {
   });
   for (const hostEnd of ["bottom", "top"] as const)
     for (const partEnd of ["bottom", "top"] as const) {
-      const result: IAutoMovieLoftChain | string =
-        AutoMovieEngineConstructionContinuation.apply(host, hostEnd, child, partEnd);
-      if (typeof result === "string") {
-        failures.push(result);
+      const result: IAutoMovieResult<IAutoMovieLoftChain> =
+        AutoMovieEngineConstructionContinuation.apply(
+          host,
+          hostEnd,
+          child,
+          partEnd,
+        );
+      if (!result.success) {
+        failures.push(result.reason);
         continue;
       }
       const sign: number = hostEnd === partEnd ? -1 : 1;
@@ -144,7 +154,7 @@ function continuation(failures: string[], input: IAutoMovieViewPart): void {
           sign * phi,
         );
         const b: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
-          result,
+          result.value,
           ps,
           phi,
         );
@@ -159,7 +169,7 @@ function continuation(failures: string[], input: IAutoMovieViewPart): void {
           );
         }
         const near: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
-          result,
+          result.value,
           ps + (partEnd === "bottom" ? 1 : -1) * 2 ** -24,
           phi,
         );
@@ -208,7 +218,11 @@ function mixed(failures: string[]): void {
   const first: number = 30 * u ** 2 - 60 * u ** 3 + 30 * u ** 4;
   const second: number = 60 * u - 180 * u ** 2 + 120 * u ** 3;
   const expected: number = 1 + q * (1e16 - 1);
-  const point: [number, number, number] = AutoMovieEngineLoftChain.point(chain, u, 0);
+  const point: [number, number, number] = AutoMovieEngineLoftChain.point(
+    chain,
+    u,
+    0,
+  );
   const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(chain, u, 0);
   close(
     [point[0], jet.p[0], jet.s[0], jet.ss[0]],
@@ -218,7 +232,11 @@ function mixed(failures: string[]): void {
     failures,
   );
   for (const s of [0, 1]) {
-    const result: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(chain, s, 0);
+    const result: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
+      chain,
+      s,
+      0,
+    );
     close(
       [result.p[0], result.s[0], result.ss[0]],
       [s === 0 ? 1 : 1e16, 0, 0],
@@ -234,15 +252,15 @@ function mixed(failures: string[]): void {
  * unavailable.
  */
 function availability(failures: string[], input: IAutoMovieViewPart): void {
-  const root: (sign: number) => IAutoMovieViewPart.IOutline = (
-    sign: number,
-  ): IAutoMovieViewPart.IOutline => ({
-    parameter: { type: "root", end: "bottom", pole: 0 },
-    knots: [
-      { site: "start", station: 0, value: sign },
-      { site: "end", station: 1, value: 2 * sign },
-    ],
-  });
+  function root(sign: number): IAutoMovieViewPart.IOutline {
+    return {
+      parameter: { type: "root", end: "bottom", pole: 0 },
+      knots: [
+        { site: "start", station: 0, value: sign },
+        { site: "end", station: 1, value: 2 * sign },
+      ],
+    };
+  }
   const result: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create({
     ...input,
     front: { positive: root(1), negative: root(-1) },
@@ -327,7 +345,8 @@ function copies(failures: string[], input: IAutoMovieViewPart): void {
 
 /** The actual producer, with its diagnostic result preserved on failure. */
 function made(input: IAutoMovieViewPart): IAutoMovieLoftChain {
-  const result: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(input);
+  const result: IAutoMovieViewLoft.IResult =
+    AutoMovieEngineViewLoft.create(input);
   if (result.chain === null)
     throw new Error(JSON.stringify(result.diagnostics));
   return result.chain;

@@ -10,6 +10,7 @@ import type {
   IAutoMovieConicHermite,
   IAutoMovieConicHermiteField,
   IAutoMoviePolarSector,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -31,23 +32,27 @@ import { ConstructionConicOracle } from "../../internal/construction/Constructio
  *    near both ends and at 33 interior shares equal the independent implicit
  *    ellipse's within 2e-9 (the oracle's comparison); a made 0.01 slope error
  *    is rejected by the same comparison.
- * 2. G2 preparations (`AutoMovieEngineConicHermite.create(1, 1, sqrt 2 - 1, tau)`) with
- *    tau from 1e-12 to 1e-240 give a circle: the radius within 1e-7 of 1, and
- *    the polar curvature numerator nonnegative to 256 epsilon of its size, at
- *    seven shares of the arc.
- * 3. The projective readings (`AutoMovieEngineConicHermiteField.projective`) of a patch
- *    at clocks -700, 0 and 700 in the plain and the source-Hessian algebras:
- *    the clocked logarithms equal log w_i + i clock (plus log 3 on the two
- *    inner controls) minus the logarithm of the sum of their exponentials,
- *    computed independently with the largest subtracted, within 1e-9 of their
- *    size; at most four primal reads are spent; two queries share no result
- *    array.
- * 4. Raw rays (`AutoMovieEngineConicArc.locate`) at aspects and scales 0.001, 1 and
- *    1000, shoulders 1e-12 to 1 - epsilon and six phases are found with a
+ * 2. G2 preparations (`AutoMovieEngineConicHermite.create(1, 1, sqrt 2 - 1, tau)`)
+ *    with tau from 1e-12 to 1e-240 give a circle: the radius within 1e-7 of 1,
+ *    and the polar curvature numerator nonnegative to 256 epsilon of its size,
+ *    at seven shares of the arc.
+ * 3. The projective readings (`AutoMovieEngineConicHermiteField.projective`) of a
+ *    patch at clocks -700, 0 and 700 in the plain and the source-Hessian
+ *    algebras: the clocked logarithms equal log w_i + i clock (plus log 3 on
+ *    the two inner controls) minus the logarithm of the sum of their
+ *    exponentials, computed independently with the largest subtracted, within
+ *    1e-9 of their size; at most four primal reads are spent; two queries share
+ *    no result array.
+ * 4. Raw rays (`AutoMovieEngineConicArc.locate`) at aspects and scales 0.001, 1
+ *    and 1000, shoulders 1e-12 to 1 - epsilon and six phases are found with a
  *    native parameter; at shoulder sqrt 2 - 1 (the exact ellipse) the point,
  *    the unit tangent and the radial jet equal the implicit ellipse's within
  *    2e-9 of the larger of the scale and the value; two queries share no result
  *    array.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States the rational clock fixtures, extreme scales, angular derivatives, normalized log weights and freshness checks.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries the public Hermite and arc owners at extreme positive and negative clocks, observing radial jets, ray results, log weights and output ownership.
+ * @evidence contracts/development/testing.md#independent-expectations Multiplying control weight i by k to power i reparametrizes the same conic. The implicit ellipse yields its point, tangent and radial jet. Independent log-sum-exp gives normalized weights.
  */
 export function test_engine_geometry_conic_projective(): void {
   const w: number = Math.SQRT1_2;
@@ -127,10 +132,12 @@ export function test_engine_geometry_conic_projective(): void {
   // 2.
   const E: number = Math.SQRT2 - 1;
   for (const tau of [1e-12, 1e-30, 1e-60, 1e-120, 1e-240]) {
-    const prepared: IAutoMovieConicHermite.IPatch | string | null =
+    const result: IAutoMovieResult<IAutoMovieConicHermite.IPatch | null> =
       AutoMovieEngineConicHermite.create(1, 1, E, tau);
-    if (prepared === null || typeof prepared === "string")
-      throw new Error(`G2 fixture ${tau}: ${prepared}`);
+    if (!result.success) throw new Error(`G2 fixture ${tau}: ${result.reason}`);
+    const prepared: IAutoMovieConicHermite.IPatch | null = result.value;
+    if (prepared === null)
+      throw new Error(`G2 fixture ${tau}: no replacement patch`);
     for (const share of [0, 0.01, 0.1, 0.5, 0.9, 0.99, 1]) {
       const jet: IAutoMoviePolarSector.Jet = AutoMovieEngineConicHermite.radius(
         prepared,
@@ -150,10 +157,10 @@ export function test_engine_geometry_conic_projective(): void {
   }
 
   // 3.
-  const independentLogs = (
+  function independentLogs(
     patch: IAutoMovieConicHermite.IPatch,
     clock: number,
-  ): number[] => {
+  ): number[] {
     const raw: number[] = patch.weights.map(
       (weight: number, i: number): number =>
         Math.log(weight) + (i === 1 || i === 2 ? Math.log(3) : 0) + i * clock,
@@ -168,15 +175,15 @@ export function test_engine_geometry_conic_projective(): void {
         ),
       );
     return raw.map((value: number): number => value - normalizer);
-  };
-  const projective = <T>(
+  }
+  function projective<T>(
     ops: IAutoMovieConicFieldJet.IAlgebra<T>,
     patch: IAutoMovieConicHermite.IPatch<T>,
     first: IAutoMovieConicHermite.IPatch,
     clock: number,
     leading: (value: T) => number,
     label: string,
-  ): void => {
+  ): void {
     let reads: number = 0;
     const counted: IAutoMovieConicFieldJet.IAlgebra<T> = {
       ...ops,
@@ -187,7 +194,12 @@ export function test_engine_geometry_conic_projective(): void {
     };
     const weights: T[] = patch.weights.map((value: T): T => ops.log(value));
     const actual: IAutoMovieConicHermiteField.IProjective<T> =
-      AutoMovieEngineConicHermiteField.projective(counted, patch, weights, clock);
+      AutoMovieEngineConicHermiteField.projective(
+        counted,
+        patch,
+        weights,
+        clock,
+      );
     TestValidator.predicate(`${label} primal reads`, reads <= 4);
     const logs: number[] = independentLogs(first, clock);
     logs.forEach((expectedLog: number, i: number): void => {
@@ -207,7 +219,7 @@ export function test_engine_geometry_conic_projective(): void {
       `${label} separate log arrays`,
       actual.logs !== next.logs,
     );
-  };
+  }
   for (const [k, patch] of patches) {
     const ops: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
       AutoMovieEngineConicFieldJet.AD;
@@ -271,23 +283,15 @@ export function test_engine_geometry_conic_projective(): void {
           Math.PI / 2,
         ]) {
           const a: number = aspect * scale;
-          const ray: IAutoMovieConicArc.IRay | null = AutoMovieEngineConicArc.locate(
-            a,
-            scale,
-            r,
-            phi,
-          );
+          const ray: IAutoMovieConicArc.IRay | null =
+            AutoMovieEngineConicArc.locate(a, scale, r, phi);
           const label: string = `ray ${a}/${scale}/${r}/${phi}`;
           TestValidator.predicate(
             `${label} found`,
             ray !== null && ray.native !== null,
           );
-          const next: IAutoMovieConicArc.IRay | null = AutoMovieEngineConicArc.locate(
-            a,
-            scale,
-            r,
-            phi,
-          );
+          const next: IAutoMovieConicArc.IRay | null =
+            AutoMovieEngineConicArc.locate(a, scale, r, phi);
           if (ray === null || next === null) continue;
           if (r === Math.SQRT2 - 1) {
             // The ellipse's own ray: point, unit tangent and radial jet.

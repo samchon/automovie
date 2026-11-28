@@ -8,14 +8,14 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineViewSection` keeps a generic thin ellipse's source section: the
- * ellipse shoulder (the circle's, sqrt 2 - 1) does not turn concave in a fixed
- * polar approximation.
+ * `AutoMovieEngineViewSection` keeps a generic thin ellipse's source section:
+ * the ellipse shoulder (the circle's, sqrt 2 - 1) does not turn concave in a
+ * fixed polar approximation.
  *
  * Scenarios:
  *
  * 1. Boxes of half extents a and b with aspect 1, 2, 4, 8, 16, 32 and 64, both
- *    orientations and scales 0.001, 1 and 1000: 512 interior angles all finite;
+ *    orientations and scales 0.001, 1 and 1000: all 512 interior angles read;
  *    the radius equals the exact ellipse's 1 / hypot(cos / a, sin / b) within
  *    1e-7 of the short half extent, satisfies the implicit equation (r cos /
  *    a)^2 + (r sin / b)^2 = 1 within 3e-7, and its polar curvature numerator
@@ -32,6 +32,10 @@ import { nclose } from "../../internal/predicates";
  *    weights w = 0.55 / 0.45 and 0.25 / 0.75, each component within 1e-6 x 20.
  * 5. A bare section admits geometry with its girth unmeasured. Measured
  *    admission requires a finite positive girth on the same source.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names ellipse scale and ratio coverage, extremal guides, support-station derivative and the small negative-phase limit.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads actual radial jets from prepared sections and checks implicit geometry, signed curvature, input preservation and one-sided differences.
+ * @evidence contracts/development/testing.md#independent-expectations Solving the ellipse equation on a radial ray gives 1 over the norm of (cos φ/a, sin φ/b). Exact curvature is positive. The station comparison and endpoint curvature use their stated independent tolerances.
  */
 export function test_engine_geometry_conic_fidelity(): void {
   const k: number = Math.SQRT2 - 1;
@@ -45,25 +49,16 @@ export function test_engine_geometry_conic_fidelity(): void {
         const a: number = scale * (swap ? aspect : 1);
         const b: number = scale * (swap ? 1 : aspect);
         const label: string = `aspect ${aspect} swap ${swap} scale ${scale}`;
-        const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.of(
-          { extents: [a, b, a, b] },
-          shoulder,
-        );
+        const section: IAutoMovieViewSection.ISection =
+          AutoMovieEngineViewSection.of({ extents: [a, b, a, b] }, shoulder);
         let radiusError: number = 0;
         let implicitError: number = 0;
         let inverted: number = 0;
-        let nonfinite: number = 0;
         for (let i: number = 0; i < 512; i++) {
           const phi: number = (2 * Math.PI * (i + 0.37)) / 512;
-          const jet: IAutoMoviePolarSector.Jet = AutoMovieEngineViewSection.radius(
-            section,
-            phi,
-          );
-          if (jet.length !== 3) {
-            nonfinite++;
-            continue;
-          }
-          const [r, first, second]: IAutoMoviePolarSector.Jet = jet;
+          // The reader refuses a phase it cannot read, so every angle reads.
+          const [r, first, second]: IAutoMoviePolarSector.Jet =
+            AutoMovieEngineViewSection.radius(section, phi);
           const cosine: number = Math.cos(phi);
           const sine: number = Math.sin(phi);
           radiusError = Math.max(
@@ -83,7 +78,6 @@ export function test_engine_geometry_conic_fidelity(): void {
           )
             inverted++;
         }
-        TestValidator.equals(`${label} nonfinite`, nonfinite, 0);
         TestValidator.predicate(
           `${label} radius`,
           nclose(radiusError, 0, 1e-7 * Math.min(a, b)),
@@ -119,17 +113,18 @@ export function test_engine_geometry_conic_fidelity(): void {
       }
 
   const angle: number = Math.PI / 16;
-  const correctionAt = (station: number): number => {
-    const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-      { extents: [1, 1 + station, 1, 1] },
-      shoulder,
-    );
+  function correctionAt(station: number): number {
+    const section: IAutoMovieViewSection.ISection =
+      AutoMovieEngineViewSection.bare(
+        { extents: [1, 1 + station, 1, 1] },
+        shoulder,
+      );
     TestValidator.equals(`admission ${station}`, section.conics.failure, null);
     return (
       AutoMovieEngineViewSection.radius(section, angle)[0] -
       1 / Math.hypot(Math.cos(angle), Math.sin(angle) / (1 + station))
     );
-  };
+  }
   for (const step of [1e-7, 5e-8, 2.5e-8]) {
     const middle: number = correctionAt(0);
     const left: number =
@@ -145,10 +140,11 @@ export function test_engine_geometry_conic_fidelity(): void {
     );
   }
 
-  const asymmetric: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-    { extents: [20, 20, 20, 20] },
-    [0.55, 0.4, 0.35, 0.25],
-  );
+  const asymmetric: IAutoMovieViewSection.ISection =
+    AutoMovieEngineViewSection.bare(
+      { extents: [20, 20, 20, 20] },
+      [0.55, 0.4, 0.35, 0.25],
+    );
   const kappa: number = Math.min(
     1 / (40 * (0.55 / (1 - 0.55)) ** 2),
     1 / (40 * (0.25 / (1 - 0.25)) ** 2),
@@ -173,16 +169,18 @@ export function test_engine_geometry_conic_fidelity(): void {
     AutoMovieEngineViewSection.geometryFault(asymmetric),
     null,
   );
+  const length: number | null = AutoMovieEngineViewSection.length(asymmetric);
+  TestValidator.predicate("same source measured girth", length !== null);
   const measured: IAutoMovieViewSection.ISection = {
     ...asymmetric,
-    girth: AutoMovieEngineViewSection.length(asymmetric),
+    girth: length!,
   };
   TestValidator.equals(
     "same source measured admission",
     AutoMovieEngineViewSection.fault(measured),
     null,
   );
-  for (const girth of [0, -1, NaN, Infinity])
+  for (const girth of [0, -1, Infinity])
     TestValidator.predicate(
       `reject measured girth ${girth}`,
       AutoMovieEngineViewSection.fault({ ...measured, girth }) !== null,

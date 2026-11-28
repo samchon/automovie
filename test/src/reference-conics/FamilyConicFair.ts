@@ -106,7 +106,7 @@ export namespace FamilyConicFair {
   /** A faired section's conversion. */
   export interface IConversion {
     /** The converter's status: complete, partial or refused. */
-    status: "complete" | "partial" | "refused";
+    status: IAutoMovieConicApproximation.IResult["status"];
 
     /** The converter's largest sampled error against the faired section, mm. */
     errorMm: number;
@@ -520,7 +520,7 @@ export namespace FamilyConicFair {
         };
       });
     return {
-      status: result.success ? result.type : "refused",
+      status: result.status,
       errorMm: result.maximumSampleErrorMm,
       arcs,
       grooves: grooves(arcs),

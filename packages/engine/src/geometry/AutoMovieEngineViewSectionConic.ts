@@ -178,9 +178,10 @@ export namespace AutoMovieEngineViewSectionConic {
   }
 
   /**
-   * Actual finite-source, curvature or support diagnostic, otherwise null. A
-   * measured section is also refused when its quadrature admitted no finite
-   * girth; a bare section's unmeasured zero girth is not judged.
+   * Actual geometry and measured-girth diagnostic, otherwise null. A measured
+   * section is refused when its quadrature admitted no finite girth or its
+   * girth is not positive. Judge a bare section, whose girth is unmeasured,
+   * with {@link geometryFault}.
    */
   export function fault(
     section: Pick<IAutoMovieViewSection.ISection, "conics" | "box" | "girth">,
@@ -188,10 +189,9 @@ export namespace AutoMovieEngineViewSectionConic {
     if (section.conics.failure !== null) return section.conics.failure;
 
     // A measured girth is a positive length, and Infinity where the quadrature
-    // admitted no finite one. A bare section's zero girth is unmeasured, so
-    // only its source premises are judged.
-    if (section.girth === Infinity)
-      return "the actual native arclength has no admitted quadrature";
+    // admitted no finite one.
+    if (section.girth === Infinity || section.girth <= 0)
+      return "the actual native arclength has no admitted finite quadrature";
     return geometryFault(section);
   }
 

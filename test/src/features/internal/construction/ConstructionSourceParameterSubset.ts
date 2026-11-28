@@ -1,10 +1,22 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineLoftJet, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineViewAxis, AutoMovieEngineViewCurves, AutoMovieEngineViewLoft, AutoMovieEngineViewOutline, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftJet,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewCurves,
+  AutoMovieEngineViewLoft,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftChain,
   IAutoMovieLoftSurfaceJet,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
   IAutoMovieViewCurves,
   IAutoMovieViewLoft,
   IAutoMovieViewOutline,
@@ -16,35 +28,42 @@ import { nclose } from "../nclose";
 /** Value and two derivatives in the coordinate stated by their producer. */
 type Scalar = readonly [number, number, number];
 
-/** Original scalar sites; changing a retained interval never removes these controls. */
+/**
+ * Original scalar sites; changing a retained interval never removes these
+ * controls.
+ */
 const SITES: readonly number[] = [0, 1.5, 2.5, 4];
 
 /** Distinct authored support amplitudes, in millimetres. */
 const AMPLITUDES: readonly number[] = [3, 4, 5, 6];
 
-/** Distinct dimensionless cubic coefficients, independent of any emitted geometry. */
+/**
+ * Distinct dimensionless cubic coefficients, independent of any emitted
+ * geometry.
+ */
 const ASYMMETRIES: readonly number[] = [0.2, -0.1, 0.3, -0.2];
 
 /**
  * Original angle-coordinate cubics survive one-pole and regular subdomains.
  *
  * Scenarios:
+ *
  * 1. Full, bottom-only, top-only and regular middle domains preserve original
  *    controls and independently derived scalar2, cap2 and guide world2.
  * 2. Actual curves, direct sources and lofts keep real pole Point0 and absent
  *    singular station2, while removed endpoints stay outside the final chain.
- * 3. Wrong zero, pole, singular endpoint, inward side and parameter domain
- *    retain their original named refusal categories.
+ * 3. Wrong zero, pole, singular endpoint, inward side and parameter domain retain
+ *    their original named refusal categories.
  *
- * Four different supports are A*t*(1-t)*(1+B*t), t=theta/pi. Authored value
- * and normalized2 reproduce those cubics exactly. Elementary differentiation
+ * Four different supports are A_t_(1-t)_(1+B_t), t=theta/pi. Authored value and
+ * normalized2 reproduce those cubics exactly. Elementary differentiation
  * supplies physical2; the original cap is the stated quintic on spans of 1.5.
  * Cuts meet removed caps only at their zero2 support boundaries; their effects
- * vanish on the retained interval. Guide world2 uses the rational
- * quadratic endpoint curvature a/(2*w^2*b^2) and the smaller adjacent value.
- * Absolute 3e-9 per mm/station/radian component covers binary64 evaluation.
- * Every subset and every refusal runs before the owning CPU test reports;
- * no process, viewer, external fixture or implementation-derived oracle runs.
+ * vanish on the retained interval. Guide world2 uses the rational quadratic
+ * endpoint curvature a/(2_w^2_b^2) and the smaller adjacent value. Absolute
+ * 3e-9 per mm/station/radian component covers binary64 evaluation. Every subset
+ * and every refusal runs before the owning CPU test reports; no process,
+ * viewer, external fixture or implementation-derived oracle runs.
  */
 export function ConstructionSourceParameterSubset(failures: string[]): void {
   for (const [first, last, pole] of [
@@ -66,24 +85,24 @@ export function ConstructionSourceParameterSubset(failures: string[]): void {
 
 /** Full original controls and their exact whole-parameter jets precede any loft. */
 function original(): IAutoMovieViewPart {
-  const edge: (q: number) => IAutoMovieViewPart.IOutline = (
-    q: number,
-  ): IAutoMovieViewPart.IOutline => ({
-    parameter: { type: "angle", bottom: 0, top: 4 },
-    knots: SITES.map((station: number): IAutoMovieViewPart.IKnot => {
-      const at: Scalar = polynomial(
-        q,
-        (2 * Math.asin(Math.sqrt(station / 4))) / Math.PI,
-      );
-      const sign: number = q < 2 ? 1 : -1;
-      return {
-        site: `original ${q}/${station}`,
-        station,
-        value: sign * at[0],
-        jet: { first: sign * at[1], second: sign * at[2] },
-      };
-    }),
-  });
+  function edge(q: number): IAutoMovieViewPart.IOutline {
+    return {
+      parameter: { type: "angle", bottom: 0, top: 4 },
+      knots: SITES.map((station: number): IAutoMovieViewPart.IKnot => {
+        const at: Scalar = polynomial(
+          q,
+          (2 * Math.asin(Math.sqrt(station / 4))) / Math.PI,
+        );
+        const sign: number = q < 2 ? 1 : -1;
+        return {
+          site: `original ${q}/${station}`,
+          station,
+          value: sign * at[0],
+          jet: { first: sign * at[1], second: sign * at[2] },
+        };
+      }),
+    };
+  }
   return {
     name: "parameter.subset",
     axis: AutoMovieEngineViewAxis.straight([7, 0, -3], [1, 0, 0], [0, 0, 1]),
@@ -108,7 +127,10 @@ function original(): IAutoMovieViewPart {
   };
 }
 
-/** Retain the exact input functions while changing only actual output interval and closures. */
+/**
+ * Retain the exact input functions while changing only actual output interval
+ * and closures.
+ */
 function subset(
   first: number,
   last: number,
@@ -123,7 +145,8 @@ function subset(
     ),
     pole,
   };
-  const curves: IAutoMovieViewCurves.IResult = AutoMovieEngineViewCurves.create(part);
+  const curves: IAutoMovieViewCurves.IResult =
+    AutoMovieEngineViewCurves.create(part);
   const source: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(part);
   const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(part);
@@ -184,45 +207,57 @@ function subset(
     for (const station of [0.25, 0.75, 1.5, 2, 2.5, 3.25, 3.75].filter(
       (s: number): boolean => s >= first && s <= last,
     )) {
-      const read: IAutoMovieViewCurves.IReading | string =
+      const read: IAutoMovieResult<IAutoMovieViewCurves.IReading> =
         AutoMovieEngineViewCurves.at(curve, part.axis, station);
-      if (typeof read === "string" || read.scalar.stationJet === null)
-        throw new Error(String(read));
+      if (!read.success) throw new Error(read.reason);
+      if (read.value.scalar.stationJet === null)
+        throw new Error(String(read.value));
       const q: number = quarters[index]!;
       const expected: Scalar = scalar(q, station);
       const sign: number = q < 2 ? 1 : -1;
       vector(
-        [read.scalar.value, ...read.scalar.stationJet],
+        [read.value.scalar.value, ...read.value.scalar.stationJet],
         expected.map((value: number): number => sign * value),
         failures,
         "original scalar2",
       );
-      vector(read.point, world(q, station).p, failures, "original view point");
+      vector(
+        read.value.point,
+        world(q, station).p,
+        failures,
+        "original view point",
+      );
     }
   }
   for (const station of [0.25, 0.75, 1.5, 2, 2.5, 3.25, 3.75].filter(
     (s: number): boolean => s >= first && s <= last,
   )) {
-    const inputs: IAutoMovieLoftViewRead.IJets | string =
+    const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
       AutoMovieEngineLoftViewRead.jets(source.source, station);
-    if (typeof inputs === "string") throw new Error(inputs);
+    if (!inputs.success) throw new Error(inputs.reason);
     for (let q: number = 0; q < 4; q++) {
       vector(
-        inputs.extents[q]!,
+        inputs.value.extents[q]!,
         scalar(q, station),
         failures,
         "retained extent2",
       );
       vector(
-        inputs.shoulders[q]!,
+        inputs.value.shoulders[q]!,
         shoulder(station),
         failures,
         "original cap2",
       );
       const phase: number = (q * Math.PI) / 2;
-      const actual: ReturnType<typeof AutoMovieEngineConstruction.loftViewWorldJet> =
-        AutoMovieEngineConstruction.loftViewWorldJet(source.source, part.axis, station, phase);
-      if (typeof actual === "string") throw new Error(actual);
+      const result: IAutoMovieResult<IAutoMovieSolidSurface.IJet> =
+        AutoMovieEngineConstruction.loftViewWorldJet(
+          source.source,
+          part.axis,
+          station,
+          phase,
+        );
+      if (!result.success) throw new Error(result.reason);
+      const actual: IAutoMovieSolidSurface.IJet = result.value;
       const expected: IAutoMovieLoftSurfaceJet = world(q, station);
       jets(
         {
@@ -261,12 +296,12 @@ function subset(
     )
       failures.push("A parameter endpoint invented or erased an actual cap.");
     const outline: IAutoMovieViewOutline.IOutline = curves.curves[0]!.outline!;
-    const read: IAutoMovieViewOutline.IReading | string =
+    const read: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
       AutoMovieEngineViewOutline.at(outline, station);
     if (
-      typeof read === "string" ||
-      read.stationJet !== null ||
-      read.stationJetStatus !==
+      !read.success ||
+      read.value.stationJet !== null ||
+      read.value.stationJetStatus !==
         (closed ? "singular-pole" : "singular-parameter")
     )
       failures.push(
@@ -279,9 +314,7 @@ function subset(
         failures,
         "owned pole Point0",
       );
-      if (
-        typeof AutoMovieEngineLoftViewRead.jets(source.source, station) !== "string"
-      )
+      if (AutoMovieEngineLoftViewRead.jets(source.source, station).success)
         failures.push("A pole acquired a fabricated physical2.");
     } else {
       let refused: boolean = false;
@@ -298,7 +331,7 @@ function subset(
   }
 }
 
-/** A*t*(1-t)*(1+B*t) and its two derivatives in the whole normalized angle. */
+/** A_t_(1-t)_(1+B_t) and its two derivatives in the whole normalized angle. */
 function polynomial(q: number, t: number): Scalar {
   const a: number = AMPLITUDES[q]!;
   const b: number = ASYMMETRIES[q]!;
@@ -338,7 +371,10 @@ function shoulder(station: number): Scalar {
   ];
 }
 
-/** Guide position, station2 and phase2 from the original supports and endpoint curvature. */
+/**
+ * Guide position, station2 and phase2 from the original supports and endpoint
+ * curvature.
+ */
 function world(q: number, station: number): IAutoMovieLoftSurfaceJet {
   const r: Scalar = scalar(q, station);
   const adjacent: number[] = [
@@ -425,7 +461,10 @@ function refusals(failures: string[]): void {
   refusal(outside, { bottom: 0 }, "outline", "outside original map", failures);
 }
 
-/** A refusal's category remains observable while the other malformed cases still run. */
+/**
+ * A refusal's category remains observable while the other malformed cases still
+ * run.
+ */
 function refusal(
   curve: IAutoMovieViewPart.IOutline,
   ends: IAutoMovieViewOutline.IEnds,
@@ -434,13 +473,9 @@ function refusal(
   failures: string[],
 ): void {
   try {
-    const actual:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-      curve,
-      ends,
-    );
-    if (!("detail" in actual) || actual.contract !== contract)
+    const actual: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(curve, ends);
+    if (actual.success || actual.contract !== contract)
       failures.push(`${name}: lost its original ${contract} refusal.`);
   } catch (error: unknown) {
     failures.push(`${name}: ${String(error)}`);
@@ -458,7 +493,10 @@ function jets(
     vector(actual[key], expected[key], failures, `${label}/${key}`);
 }
 
-/** Compare numeric vectors through the owning test's collected behavioral result. */
+/**
+ * Compare numeric vectors through the owning test's collected behavioral
+ * result.
+ */
 function vector(
   actual: readonly number[],
   expected: readonly number[],
@@ -472,7 +510,10 @@ function vector(
   );
 }
 
-/** A fixed independent binary64 allowance does not depend on tessellation or admission. */
+/**
+ * A fixed independent binary64 allowance does not depend on tessellation or
+ * admission.
+ */
 function close(
   actual: number,
   expected: number,

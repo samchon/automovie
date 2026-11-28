@@ -167,7 +167,7 @@ namespace FamilyConicHipSupport {
     if (normal === null)
       return { unavailable: "Actual host end plane degenerate" };
     const scale: number = AutoMovieEngineConstructionViews.SCALE;
-    const made: ReturnType<typeof AutoMovieEngineConstructionSplitSeam.create> | undefined =
+    const curve: IAutoMovieConstructionSplitSeam.ISeam | string | undefined =
       split.profile === undefined
         ? undefined
         : AutoMovieEngineConstructionSplitSeam.create({
@@ -185,9 +185,8 @@ namespace FamilyConicHipSupport {
               : { heading: split.profile.heading }),
           });
     // A split without a profile has no seam to refuse.
-    if (made !== undefined && !made.success)
-      return { unavailable: "Actual seam: " + made.reason };
-    const curve: IAutoMovieConstructionSplitSeam.ISeam | undefined = made?.value;
+    if (typeof curve === "string")
+      return { unavailable: "Actual seam: " + curve };
     return {
       host: {
         name: split.hostFace,
@@ -223,7 +222,8 @@ namespace FamilyConicHipSupport {
               domain,
               unavailable: "Actual child rail leaves its open owned domain",
             };
-          const bandResult = AutoMovieEngineConstructionSplitBand.create({
+          const band: IAutoMovieConstructionSplitBand.IBand | string =
+            AutoMovieEngineConstructionSplitBand.create({
               name: child.band,
               host: { surface: host.surface, station: layer.y, into: hostInto },
               arc:
@@ -241,14 +241,13 @@ namespace FamilyConicHipSupport {
                 ? {}
                 : { seam: { curve, corner: split.profile.corner } }),
             });
-          if (!bandResult.success)
+          if (typeof band === "string")
             return {
               name: child.partFace,
               rail,
               domain,
-              unavailable: "Actual SplitBand: " + bandResult.reason,
+              unavailable: "Actual SplitBand: " + band,
             };
-          const band: IAutoMovieConstructionSplitBand.IBand = bandResult.value;
           return {
             name: child.partFace,
             rail,

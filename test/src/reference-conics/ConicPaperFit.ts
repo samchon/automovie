@@ -152,7 +152,7 @@ export namespace ConicPaperFit {
               maximumDepth: result.maximumDepth,
             });
             record.arcs.push(...fitted.arcs);
-            if (!fitted.success || fitted.type !== "complete") ++failures;
+            if (fitted.status !== "complete") ++failures;
             for (const message of fitted.diagnostics)
               if (!record.diagnostics.includes(message))
                 record.diagnostics.push(message);

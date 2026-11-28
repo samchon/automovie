@@ -20,7 +20,6 @@ import type {
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -75,27 +74,25 @@ export function FamilyConicNativePremises(
     failures: { owner: string; detail: string }[] = [],
     backward: { owner: string; columns: number[] }[] = [];
   const keptDomains: Record<string, readonly [number, number]> = {};
-  function take(name: string): Source {
+  const take = (name: string): Source => {
     const source = sources.get(name);
     if (source === undefined)
       throw new Error("actual full source absent: " + name);
     return source;
-  }
-  function end(source: Source, side: "bottom" | "top"): number {
-    return source.chain.layers[side === "bottom" ? 0 : source.chain.layers.length - 1]!
+  };
+  const end = (source: Source, side: "bottom" | "top"): number =>
+    source.chain.layers[side === "bottom" ? 0 : source.chain.layers.length - 1]!
       .y;
-  }
-  function domain(source: Source): readonly [number, number] {
-    return source.surface.domain ?? [
+  const domain = (source: Source): readonly [number, number] =>
+    source.surface.domain ?? [
       source.chain.layers[0]!.y,
       source.chain.layers.at(-1)!.y,
     ];
-  }
-  function read(
+  const read = (
     surface: IAutoMovieSolidSurface,
     s: number,
     t: number,
-  ): IAutoMovieSolidSurface.IJet | { unavailable: string } {
+  ): IAutoMovieSolidSurface.IJet | { unavailable: string } => {
     try {
       const jet = surface.jet(s, t);
       if (
@@ -110,8 +107,8 @@ export function FamilyConicNativePremises(
         unavailable: error instanceof Error ? error.message : String(error),
       };
     }
-  }
-  function normal(source: Source, side: "bottom" | "top"): AutoMovieVector3Tuple {
+  };
+  const normal = (source: Source, side: "bottom" | "top"): AutoMovieVector3Tuple => {
     const frame =
       source.chain.layers[
         side === "bottom" ? 0 : source.chain.layers.length - 1
@@ -122,12 +119,12 @@ export function FamilyConicNativePremises(
     );
     if (made === null) throw new Error("actual end plane is degenerate");
     return made;
-  }
-  function child(
+  };
+  const child = (
     name: string,
     side: "bottom" | "top",
     distance: number,
-  ): IAutoMovieConstructionSplitBand.ISide {
+  ): IAutoMovieConstructionSplitBand.ISide => {
     const source = take(name),
       into: 1 | -1 = side === "bottom" ? 1 : -1;
     const station: number = end(source, side) + into * distance * 1000,
@@ -145,15 +142,14 @@ export function FamilyConicNativePremises(
       );
     keptDomains[name] = side === "bottom" ? [station, last] : [first, station];
     return { surface: source.surface, station, into };
-  }
-  function publish<T extends IAutoMovieConstructionSplitBand.IStrip>(
+  };
+  const publish = (
     name: string,
-    result: IAutoMovieResult<T>,
-    host: (column: number, band: T) => unknown,
+    made: IAutoMovieConstructionSplitBand.IStrip | string,
+    host: (column: number) => unknown,
     rail: IAutoMovieConstructionSplitBand.ISide,
-  ): void {
-    if (!result.success) throw new Error(result.reason);
-    const made: T = result.value;
+  ): void => {
+    if (typeof made === "string") throw new Error(made);
     sources.set(name, { chain: made.chain, surface: made.surface });
     backward.push({ owner: name, columns: [...made.scale.backward] });
     rows.push({
@@ -169,7 +165,7 @@ export function FamilyConicNativePremises(
           s: number = rail.along?.(phase) ?? rail.station;
         return {
           column: k,
-          host: host(k, made),
+          host: host(k),
           child: { station: s, phase, full2: read(rail.surface, s, phase) },
           band: [0, made.length / 2, made.length].map((station: number) => ({
             station,
@@ -179,22 +175,23 @@ export function FamilyConicNativePremises(
         };
       }),
     });
-  }
-  function trace(
+  };
+  const trace: (
     name: string,
-  ): IAutoMovieConstructionSplitBandTrace.Sink | undefined {
-    return observe?.band === undefined
+  ) => IAutoMovieConstructionSplitBandTrace.Sink | undefined = (
+    name: string,
+  ): IAutoMovieConstructionSplitBandTrace.Sink | undefined =>
+    observe?.band === undefined
       ? undefined
       : (event: IAutoMovieConstructionSplitBandTrace.Event): void => {
           observe.band!(name, event);
         };
-  }
-  function createSeam(
+  const createSeam = (
     source: Source,
     node: IAutoMovieConstructionSplit,
     seam: IAutoMovieConstructionSplit.ISeam,
     index: number,
-  ): IAutoMovieConstructionSplitSeam.ISeam {
+  ): IAutoMovieConstructionSplitSeam.ISeam => {
     const host = {
       host: source.surface,
       station: end(source, node.hostEnd),
@@ -209,7 +206,7 @@ export function FamilyConicNativePremises(
       host.station,
       host.normal,
     );
-    const made: IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam> =
+    const made: IAutoMovieConstructionSplitSeam.ISeam | string =
       seam.profile === undefined
         ? Seam.straight(host)
         : Seam.create({
@@ -223,10 +220,10 @@ export function FamilyConicNativePremises(
               ? {}
               : { heading: seam.profile.heading }),
           });
-    if (!made.success) throw new Error(made.reason);
-    return made.value;
-  }
-  function walk(node: IAutoMovieConstructionNode): void {
+    if (typeof made === "string") throw new Error(made);
+    return made;
+  };
+  const walk = (node: IAutoMovieConstructionNode): void => {
     if ("host" in node) walk(node.host);
     if ("part" in node) walk(node.part);
     if (node.type === "split") for (const c of node.children) walk(c.part);
@@ -270,10 +267,10 @@ export function FamilyConicNativePremises(
         );
         if (outward === null)
           throw new Error("actual host tangent plane is degenerate");
-        function near(
+        const near = (
           k: number,
           length: number,
-        ): IAutoMovieResult<IAutoMovieBlendCrossJet> {
+        ): IAutoMovieBlendCrossJet | string => {
           const [du, dv]: [number, number] = inward[k]!,
             jet: IAutoMovieSolidSurface.IJet = jets[k]!;
           const speed: number = V.norm(
@@ -283,22 +280,16 @@ export function FamilyConicNativePremises(
             ]),
           );
           return speed > 0
-            ? {
-                success: true,
-                value: AutoMovieEngineSolidRibbon.of(
-                  host.surface,
-                  charts[k]![0],
-                  charts[k]![1],
-                  du,
-                  dv,
-                  length / speed,
-                ),
-              }
-            : {
-                success: false,
-                reason: "actual host inward direction has zero speed",
-              };
-        }
+            ? AutoMovieEngineSolidRibbon.of(
+                host.surface,
+                charts[k]![0],
+                charts[k]![1],
+                du,
+                dv,
+                length / speed,
+              )
+            : "actual host inward direction has zero speed";
+        };
         const made = Band.strip(
           node.band,
           loop,
@@ -404,15 +395,17 @@ export function FamilyConicNativePremises(
               publish(
                 c.band,
                 made,
-                (k: number, band: IAutoMovieConstructionSplitBand.IBand) => ({
+                (k: number) => ({
                   station,
                   full2:
-                    k < band.hostPhases.length
-                      ? read(source.surface, station, band.hostPhases[k]!)
-                      : {
-                          scope: "shared seam ribbon",
-                          definition: node.profile,
-                        },
+                    typeof made === "string"
+                      ? { unavailable: made }
+                      : k < made.hostPhases.length
+                        ? read(source.surface, station, made.hostPhases[k]!)
+                        : {
+                            scope: "shared seam ribbon",
+                            definition: node.profile,
+                          },
                 }),
                 side,
               );
@@ -438,14 +431,12 @@ export function FamilyConicNativePremises(
           node.children.forEach((c, index: number): void => {
             try {
               const side = child(c.partFace, c.partEnd, c.rail);
-              function arc(
+              const arc = (
                 from: number,
                 to: number,
                 columns: number,
-              ): IAutoMovieConstructionSplitBand.IStretch {
-                return ({ kind: "arc", from, to, columns });
-              }
-              function seam(j: number, forward: boolean): IAutoMovieConstructionSplitBand.IStretch {
+              ): IAutoMovieConstructionSplitBand.IStretch => ({ kind: "arc", from, to, columns });
+              const seam = (j: number, forward: boolean): IAutoMovieConstructionSplitBand.IStretch => {
                 const curve = curves[j];
                 if (curve === null || curve === undefined)
                   throw new Error(
@@ -454,7 +445,7 @@ export function FamilyConicNativePremises(
                       "]; actual child rail/domain was independently read",
                   );
                 return { kind: "seam", curve, forward, columns: q };
-              }
+              };
               const stretches: IAutoMovieConstructionSplitBand.IStretch[] =
                 index === 0
                   ? [arc(a(0), b(0), 3 * q), seam(0, false)]
@@ -489,10 +480,10 @@ export function FamilyConicNativePremises(
               publish(
                 c.band,
                 made,
-                (k: number, fan: IAutoMovieConstructionSplitBand.IFan) => {
-                  // A seam's inner column has no host phase.
-                  const phase: number | null | undefined = fan.phases[k];
-                  if (phase !== undefined && phase !== null)
+                (k: number) => {
+                  const phase: number | undefined =
+                    typeof made === "string" ? undefined : made.phases[k];
+                  if (phase !== undefined && Number.isFinite(phase))
                     return {
                       kind: "actual-parent-source",
                       station,
@@ -621,7 +612,7 @@ export function FamilyConicNativePremises(
           hostSurface =
             observe?.seedSurface?.(node.name, "host", host.surface) ??
             host.surface;
-        const seedResult = AutoMovieEngineConstructionSeeds.create(
+        const seed = AutoMovieEngineConstructionSeeds.create(
           node.seed,
           partSurface,
           part.chain.layers.map((layer) => layer.y),
@@ -634,8 +625,7 @@ export function FamilyConicNativePremises(
                 observe.seed!(node.name, event);
               },
         );
-        if (!seedResult.success) throw new Error(seedResult.reason);
-        const seed = seedResult.value;
+        if (typeof seed === "string") throw new Error(seed);
         rows.push({
           owner: node.name,
           kind: node.kind + "-seed",
@@ -699,7 +689,7 @@ export function FamilyConicNativePremises(
           }
         }
     }
-  }
+  };
   walk(root);
   return { rows, failures, backward, keptDomains };
 }
