@@ -67,11 +67,31 @@ export namespace AutoMovieHumanF1Placement {
   ];
 
   /**
-   * The neutral pose: every articulated joint (`ARTICULATED`) at the identity, its segment's axes parallel to its parent's. The root,
-   * the trunk's frames and the rigid parts (`RIGID`) keep their reference rotations, since none of them is a joint's angle.
+   * The pose the neutral skin is built at: every articulated joint (`ARTICULATED`) at the identity, its segment's axes parallel to its
+   * parent's, the Neutral-0 of every hinge, except the joints in `BOUND`, which keep their reference mounts. The root, the trunk's frames
+   * and the rigid parts (`RIGID`) keep their reference rotations, since none of them is a joint's angle. The neutral itself is this skin
+   * moved by `AutoMovieHumanF1Bind` to `AutoMovieHumanF1.neutralTarget`'s rotations.
    */
   export const NEUTRAL: IAutoMovieHumanF1Placement.IPose = (name: string): AutoMovieMatrix3Tuple | undefined =>
-    ARTICULATED.includes(name) ? F.IDENTITY : undefined;
+    ARTICULATED.includes(name) && !BOUND.includes(name) ? F.IDENTITY : undefined;
+
+  /**
+   * The joints the skin is built on their reference mounts and turned to neutral by its bind (`AutoMovieHumanF1Bind`): the shoulder,
+   * whose hanging turn would take the armscye's cut out of its admissible contact; the thumb's carpometacarpal, whose identity would
+   * lay the thumb through the palm; the hip, whose rebuilt thigh stands proud of the trunk's band in a ring; the ankle; and the toes,
+   * whose rebuilt phalanges part into separate swollen rolls and which keep the standing reference's floor contact. The hinges between (elbow, wrist, fingers, knee) are built at
+   * neutral, where their rebuilt form matches the reference's.
+   */
+  export const BOUND: readonly string[] = [
+    "humerus",
+    "thumb.metacarpal",
+    "femur",
+    "foot",
+    ...["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].flatMap((toe: string): string[] => [
+      toe + ".proximal",
+      toe + ".distal",
+    ]),
+  ];
   /**
    * The invocation's segment chain in the figure's frame, with its pose applied once.
    * The stored chain without a pose retains the shared reference frames exactly.

@@ -180,7 +180,7 @@ export namespace AutoMovieHumanF1FieldModel {
       layer: "rest",
       members: [],
       unit: "rotation matrix, dimensionless",
-      definition: "the reference rotations A_parent^T A_child of the chain; the anatomical neutral is the identity at every articulated joint",
+      definition: "the reference rotations A_parent^T A_child of the chain; the anatomical neutral is the identity at every articulated joint except the thumb's carpometacarpal, and the shoulder's, built on their reference mounts and turned to neutral by the skin's bind (AutoMovieHumanF1Placement.BOUND, AutoMovieHumanF1.neutralTarget, AutoMovieHumanF1Bind)",
       frame: "parent segment",
       posture: "the reference pose f1 was traced in",
       source: "f1's chain",

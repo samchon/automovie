@@ -10,6 +10,7 @@ export * from "../generation/f1/AutoMovieHumanF1Landmarks";
 export * from "../generation/f1/AutoMovieHumanF1Frames";
 export * from "../generation/f1/AutoMovieHumanF1Placing";
 export * from "../generation/f1/AutoMovieHumanF1Placement";
+export * from "../generation/f1/AutoMovieHumanF1Bind";
 export * from "../generation/f1/AutoMovieHumanF1NativeLaw";
 export * from "../generation/f1/AutoMovieHumanF1RootControls";
 export * from "../generation/f1/AutoMovieHumanF1RootRails";

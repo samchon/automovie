@@ -38,6 +38,7 @@ export * from "./AutoMovieHumanNailFold";
 export * from "./AutoMovieHumanNailPlate";
 export * from "./AutoMovieHumanPalmPalmarSector";
 export * from "./AutoMovieHumanPalmRelief";
+export * from "./AutoMovieHumanThumbAdduction";
 export * from "./AutoMovieHumanThumbBones";
 export * from "./IAutoMovieHumanHandClear";
 export * from "./IAutoMovieHumanHandDigit";
