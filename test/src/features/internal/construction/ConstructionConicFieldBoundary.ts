@@ -126,11 +126,9 @@ export namespace ConstructionConicFieldBoundary {
           : selected;
         const cubic:
           | IAutoMovieConicArcField.IReading
-          | IAutoMovieConicArcField.IFailure = AutoMovieEngineConicHermiteField.read(
-          patch,
-          ray,
-        );
-        if (cubic.kind === "failure") throw new Error(cubic.detail);
+          | IAutoMovieConicArcField.IFailure =
+          AutoMovieEngineConicHermiteField.read(patch, ray);
+        if (!cubic.success) throw new Error(cubic.detail);
         const a: IAutoMovieConicFieldJet.IJet = arc.extents[end ? 1 : 0];
         const b: IAutoMovieConicFieldJet.IJet = arc.extents[end ? 0 : 1];
         const raw: IAutoMovieConicArcField.IGeometry<IAutoMovieConicFieldJet.IJet> =
@@ -176,7 +174,7 @@ function prepared(
 ): Prepared {
   const value: Prepared | IAutoMovieConicArcField.IFailure =
     AutoMovieEngineViewSectionField.prepare(extents, shoulders);
-  if (value.kind === "failure") throw new Error(value.detail);
+  if (!value.success) throw new Error(value.detail);
   return value;
 }
 
@@ -185,8 +183,8 @@ function radial(
   at: Prepared,
   phi: number,
 ): IAutoMovieViewSectionField.IRadialJet {
-  const value: ReturnType<typeof AutoMovieEngineViewSectionField.read> =
+  const value: IAutoMovieViewSectionField.IRead =
     AutoMovieEngineViewSectionField.read(at, phi);
-  if ("kind" in value) throw new Error(value.detail);
-  return value;
+  if (!value.success) throw new Error(value.detail);
+  return value.value;
 }

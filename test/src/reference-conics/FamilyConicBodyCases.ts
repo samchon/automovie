@@ -75,7 +75,9 @@ export namespace FamilyConicBodyCases {
   const LENGTHS: readonly string[] = ["upperArm", "forearm", "thigh", "shank", "handLength", "handBreadth", "footLength", "footBreadth", "phalanges", "limbs"];
 
   /** The ratio's text in an identifier: three decimals. */
-  const text = (ratio: number): string => ratio.toFixed(3);
+  function text(ratio: number): string {
+    return ratio.toFixed(3);
+  }
 
   /** Every case of the round, f1 first. */
   export const CASES: readonly ICase[] = [

@@ -94,7 +94,19 @@ export namespace IAutoMovieHumanBodyTree {
    * The records argument of AutoMovieHumanBodyTree.context. Retain only each
    * builder's last actual original, including failed replacements.
    */
-  export type ContextRecords = readonly {
+  export type ContextRecords = readonly IContextRecordsItem[];
+
+  /** The `result` of one element of `ContextRecords`. */
+  export interface IContextRecordsItemResult {
+    /**
+     * Geometric part with its original axis and section laws; its declared
+     * source frame and units apply. Null records an unbuilt or refused part.
+     */
+    part: IAutoMovieViewPart | null;
+  }
+
+  /** One element of `ContextRecords`. */
+  export interface IContextRecordsItem {
     /**
      * Stable source or geometric-part identity used to join the record to its
      * consumer.
@@ -104,12 +116,6 @@ export namespace IAutoMovieHumanBodyTree {
      * Retained source result; a null part records an unbuilt or refused
      * original.
      */
-    result: {
-      /**
-       * Geometric part with its original axis and section laws; its declared
-       * source frame and units apply. Null records an unbuilt or refused part.
-       */
-      part: IAutoMovieViewPart | null;
-    };
-  }[];
+    result: IContextRecordsItemResult;
+  }
 }

@@ -29,15 +29,17 @@ export namespace AutoMovieHumanFootToeSection {
     const R: AutoMovieVector2Tuple = [w, 0];
     const P: AutoMovieVector2Tuple = [0, -hp];
     const Lm: AutoMovieVector2Tuple = [-w, 0];
-    const jet = (
+    function jet(
       p: AutoMovieVector2Tuple,
       t: AutoMovieVector2Tuple,
       n: AutoMovieVector2Tuple[],
-    ): IAutoMovieHumanFootArc.IJet => ({
+    ): IAutoMovieHumanFootArc.IJet {
+      return ({
       point: p,
       tangent: t,
       curvature: AutoMovieHumanFootJunction.curvature(p, t, n),
     });
+    }
     const jD: IAutoMovieHumanFootArc.IJet = jet(D, [1, 0], [R, Lm]);
     const jR: IAutoMovieHumanFootArc.IJet = jet(R, [0, -1], [D, P]);
     const jP: IAutoMovieHumanFootArc.IJet = jet(P, [-1, 0], [R, Lm]);

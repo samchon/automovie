@@ -114,8 +114,9 @@ export namespace AutoMovieHumanBodyStrip {
       );
       rows.forEach((row: number[], r: number): void => {
         const i: number = 3 + r;
-        const knot = (j: number): number =>
-          Math.min(1, Math.max(0, (j - 3) * h));
+        function knot(j: number): number {
+          return Math.min(1, Math.max(0, (j - 3) * h));
+        }
         const xi: number = (knot(i + 1) + knot(i + 2) + knot(i + 3)) / 3;
         const e1: AutoMovieVector3Tuple = unit(
           add(blend(after, xi, 0), scale(blend(before, xi, 0), -1)),
@@ -150,7 +151,9 @@ export namespace AutoMovieHumanBodyStrip {
     const spans: number = n - 3;
     const x: number = Math.min(1, Math.max(0, w)) * spans;
     const span: number = Math.min(spans - 1, Math.floor(x));
-    const knot = (j: number): number => Math.min(spans, Math.max(0, j - 3));
+    function knot(j: number): number {
+      return Math.min(spans, Math.max(0, j - 3));
+    }
 
     // The basis functions of the span by the triangular recurrence
     // (Piegl and Tiller, The NURBS Book, A2.2) on the clamped uniform
@@ -210,8 +213,9 @@ export namespace AutoMovieHumanBodyStrip {
       scale(surface(chain, s, t), -1),
     );
     const step: number = H / (Math.hypot(...probe) / 1e-4 || 1);
-    const q = (e: number): AutoMovieVector3Tuple =>
-      surface(chain, s + ds * step * e, t + dt * step * e);
+    function q(e: number): AutoMovieVector3Tuple {
+      return surface(chain, s + ds * step * e, t + dt * step * e);
+    }
     const m: AutoMovieVector3Tuple = q(-1);
     const c: AutoMovieVector3Tuple = q(0);
     const p: AutoMovieVector3Tuple = q(1);
@@ -317,8 +321,9 @@ export namespace AutoMovieHumanBodyStrip {
         1 / (2 * H),
       );
     }
-    const dot = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
-      a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
     return [dot(Pt, Pt), dot(Pt, Ps), dot(Ps, Ps)];
   }
 

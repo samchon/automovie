@@ -21,16 +21,16 @@ export namespace AutoMovieEngineLoftViewSource {
   ): IAutoMovieLoftViewSource.IResult | null {
     if (part.fullness.kind === "girth") return null;
     const diagnostics: IAutoMovieViewOutline.IFailure[] = [];
-    const first: number = part.stations[0] ?? NaN;
-    const last: number = part.stations[part.stations.length - 1] ?? NaN;
-    if (!(last > first))
+    const first: number | undefined = part.stations[0];
+    const last: number | undefined = part.stations[part.stations.length - 1];
+    if (first === undefined || last === undefined || last <= first)
       return {
         source: null,
         diagnostics: [
           {
             contract: "outline",
             detail:
-              "The view source has no finite increasing declared station interval.",
+              "The view source has no increasing declared station interval.",
           },
         ],
       };
@@ -87,10 +87,10 @@ export namespace AutoMovieEngineLoftViewSource {
         fullness.touch === undefined
           ? null
           : group(fullness.touch, ends, "touch", diagnostics);
-      const admit = (
+      function admit(
         split: IAutoMovieViewPart.ISplit,
         name: string,
-      ): AutoMovieLoftViewSourceSplit | null => {
+      ): AutoMovieLoftViewSourceSplit | null {
         const parts: (IAutoMovieViewOutline.IOutline | null)[] = [
           curve(split.u, ends, `${name} u`, diagnostics),
           curve(split.v, ends, `${name} v`, diagnostics),
@@ -102,7 +102,7 @@ export namespace AutoMovieEngineLoftViewSource {
         )
           ? null
           : [parts[0]!, parts[1]!, parts[2]!, parts[3]!];
-      };
+      }
       const splits: (AutoMovieLoftViewSourceSplit | null)[] | null =
         fullness.splits === undefined
           ? null
@@ -241,18 +241,16 @@ function curve(
   name: string,
   diagnostics: IAutoMovieViewOutline.IFailure[],
 ): IAutoMovieViewOutline.IOutline | null {
-  const result: IAutoMovieViewOutline.IResult = AutoMovieEngineViewOutline.create(
-    outline,
-    ends,
-  );
-  if ("detail" in result) {
+  const result: IAutoMovieViewOutline.IResult =
+    AutoMovieEngineViewOutline.create(outline, ends);
+  if (!result.success) {
     diagnostics.push({
       contract: result.contract,
       detail: `${name}: ${result.detail}`,
     });
     return null;
   }
-  return result;
+  return result.value;
 }
 
 /*

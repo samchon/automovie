@@ -203,7 +203,7 @@ export namespace AutoMovieHumanF1Divide {
   export function create(input: IInput): ISurface[] {
     const { parts } = input;
     // A landmark surface divides inside the ball about its joint and, past it, inside the tube about its part's course.
-    const tubed = (p: V, course: readonly V[]): number => {
+    function tubed(p: V, course: readonly V[]): number {
       let least: number = Infinity;
       for (let i: number = 0; i + 1 < course.length; ++i) {
         const [a, e]: V[] = [course[i]!, sub(course[i + 1]!, course[i]!)];
@@ -212,8 +212,9 @@ export namespace AutoMovieHumanF1Divide {
         least = Math.min(least, Math.hypot(p[0] - a![0] - t * e![0], p[1] - a![1] - t * e![1], p[2] - a![2] - t * e![2]));
       }
       return least;
-    };
-    const landmarked = (name: string, group: string, near: string[], surface: ILandmarked): ISurface => ({
+    }
+    function landmarked(name: string, group: string, near: string[], surface: ILandmarked): ISurface {
+      return ({
       name,
       group,
       near,
@@ -223,6 +224,7 @@ export namespace AutoMovieHumanF1Divide {
       anchor: surface.centre,
       reach: surface.reach,
     });
+    }
     const out: ISurface[] = [landmarked("armscye", "shoulder", [parts.trunk], input.armscye)];
     if (input.mammary !== undefined) out.push(landmarked("mammary", "chest", [parts.trunk], input.mammary));
     if (input.ear !== undefined) out.push(landmarked("ear.root", "ear", [parts.trunk], input.ear));
@@ -230,7 +232,7 @@ export namespace AutoMovieHumanF1Divide {
     out.push({ name: "wrist", group: "hand", near: [parts.arm], far: [parts.hand], side: plane(input.ends.wrist.point, input.ends.wrist.normal), anchor: input.ends.wrist.point, reach: ROW_MM });
     out.push(landmarked("thumb.root", "hand", [parts.hand, ...input.fingers.map((d: IDigit): string => d.part)], input.thumb));
 
-    const row = (digits: readonly IDigit[], parent: string, end: IEnd, up: V, label: string): void => {
+    function row(digits: readonly IDigit[], parent: string, end: IEnd, up: V, label: string): void {
       const axes: V[] = digits.map((d: IDigit): V => unit(sub(d.second, d.first)));
       out.push({ name: "heads." + label, group: label, near: [parent], far: digits.map((d: IDigit): string => d.part), side: plane(end.point, end.normal), anchor: end.point, reach: ROW_MM });
       for (let i: number = 0; i + 1 < digits.length; ++i) {
@@ -238,7 +240,7 @@ export namespace AutoMovieHumanF1Divide {
         const centre: V = middle(a!.first, b!.first);
         out.push({ name: `web.${a!.part}.${b!.part}`, group: label, near: [a!.part], far: [b!.part], side: plane(centre, toward(cross(unit(add(axes[i]!, axes[i + 1]!)), up), sub(b!.first, a!.first))), anchor: centre, reach: WEB_MM });
       }
-    };
+    }
     row(input.fingers, parts.hand, input.ends.hand, unit(cross(sub(input.fingers.at(-1)!.first, input.wrist), sub(input.fingers[0]!.first, input.wrist))), "hand");
     row(input.toes, parts.leg, input.ends.foot, input.sole, "foot");
 
@@ -263,7 +265,7 @@ export namespace AutoMovieHumanF1Divide {
    * @evidence contracts/development/common.md#meaningful-documentation States the sign and the unit.
    */
   export function outside(surfaces: readonly ISurface[], name: string): (p: V) => number {
-    const mine: { surface: ISurface; sign: number }[] = surfaces.flatMap((surface: ISurface): { surface: ISurface; sign: number }[] => (surface.near.includes(name) ? [{ surface, sign: 1 }] : surface.far.includes(name) ? [{ surface, sign: -1 }] : []));
+    const mine: IOutsideMineItem[] = surfaces.flatMap((surface: ISurface): { surface: ISurface; sign: number }[] => (surface.near.includes(name) ? [{ surface, sign: 1 }] : surface.far.includes(name) ? [{ surface, sign: -1 }] : []));
     return (p: V): number => Math.max(-Infinity, ...mine.map(({ surface, sign }: { surface: ISurface; sign: number }): number => (surface.within === undefined || surface.within(p) ? sign * surface.side(p) : sign < 0 ? Infinity : -Infinity)));
   }
 
@@ -275,21 +277,35 @@ export namespace AutoMovieHumanF1Divide {
    * How far from the midpoint of two knuckles their web's plane divides skin, mm: half `ROW_MM`.
    */
   const WEB_MM: number = 30;
-  const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const add = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const unit = (a: V): V => {
+  function sub(a: V, b: V): V {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function add(a: V, b: V): V {
+    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  }
+  function dot(a: V, b: V): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a: V, b: V): V {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function unit(a: V): V {
     const l: number = Math.hypot(a[0], a[1], a[2]);
-    if (!(l > 0)) throw new Error("divide: a direction has no length");
+    if (l <= 0) throw new Error("divide: a direction has no length");
     return [a[0] / l, a[1] / l, a[2] / l];
-  };
-  const middle = (a: V, b: V): V => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  }
+  function middle(a: V, b: V): V {
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  }
 
-  const plane = (point: V, normal: V): ((p: V) => number) => {
+  function plane(point: V, normal: V): ((p: V) => number) {
     const n: V = unit(normal);
     return (p: V): number => dot(sub(p, point), n);
-  };
+  }
 
-  const toward = (normal: V, direction: V): V => (dot(normal, direction) > 0 ? normal : [-normal[0], -normal[1], -normal[2]]);
+  function toward(normal: V, direction: V): V {
+    return (dot(normal, direction) > 0 ? normal : [-normal[0], -normal[1], -normal[2]]);
+  }
+
+  interface IOutsideMineItem { surface: ISurface; sign: number }
 }

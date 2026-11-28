@@ -34,19 +34,19 @@ namespace FamilyConicMerge {
   /** Realize the merges and report them. */
   export async function main(): Promise<void> {
     const [limbName, chord, depth, ...digits]: string[] = process.argv.slice(2);
-    const member = (name: string | undefined): IAutoMovieHumanF1.IMember => {
+    function member(name: string | undefined): IAutoMovieHumanF1.IMember {
       const found: IAutoMovieHumanF1.IMember | undefined =
         AutoMovieHumanF1.FAMILIES.find(
           (m: IAutoMovieHumanF1.IMember): boolean => m.family.name === name,
         );
       if (found === undefined) throw new Error("no family named " + name);
       return found;
-    };
+    }
     const sources: Map<string, IAutoMovieViewPart> = new Map();
-    const leaf = (
+    function leaf(
       m: IAutoMovieHumanF1.IMember,
       from: number,
-    ): IAutoMovieConstructionNode => {
+    ): IAutoMovieConstructionNode {
       const to: number = m.family.knots.at(-1)!;
       const count: number = Math.ceil(to - from) + 1;
       sources.set(
@@ -61,14 +61,14 @@ namespace FamilyConicMerge {
         ),
       );
       return { type: "source", name: m.family.name, source: m.family.name };
-    };
+    }
 
     // A digit as a capsule: besides its tip it closes in a point `depth` mm behind its first joint, inside the limb. A closed body with one end
     // inside the limb and the other outside meets the limb's skin in a closed curve wherever it comes out, which is what a merge needs.
-    const capsule = (
+    function capsule(
       m: IAutoMovieHumanF1.IMember,
       depth: number,
-    ): IAutoMovieConstructionNode => {
+    ): IAutoMovieConstructionNode {
       const from: number = m.family.knots[0]!;
       const to: number = m.family.knots.at(-1)!;
       const family: IAutoMovieHumanConicLoft.IFamily = {
@@ -88,7 +88,7 @@ namespace FamilyConicMerge {
         ),
       );
       return { type: "source", name: family.name, source: family.name };
-    };
+    }
     const limb: IAutoMovieHumanF1.IMember = member(limbName);
     let root: IAutoMovieConstructionNode = leaf(
       limb,

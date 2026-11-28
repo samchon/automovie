@@ -119,21 +119,15 @@ export namespace AutoMovieHumanSkeletonLaw {
   ): IAutoMovieHumanSkeletonLaw.IOutput {
     const bones: IAutoMovieHumanCalibrationBone[] = [];
     const neckBase: AutoMovieVector3Tuple = head.skeleton.neckBase;
-    const add: (
-      bone: string,
-      parent: string | null,
-      position: AutoMovieVector3Tuple,
-      toward: AutoMovieVector3Tuple,
-      tip?: AutoMovieVector3Tuple | null,
-    ) => void = (
+    function add(
       bone: string,
       parent: string | null,
       position: AutoMovieVector3Tuple,
       toward: AutoMovieVector3Tuple,
       tip: AutoMovieVector3Tuple | null = null,
-    ): void => {
+    ): void {
       bones.push({ bone, parent, position, toward, tip });
-    };
+    }
     const { occiput, crown }: IAutoMovieHumanHeadLane.ISkeleton = head.skeleton;
     const atlas: AutoMovieVector3Tuple = lerp(neckBase, occiput, 0.85);
     add("neck", "chest", neckBase, atlas);
@@ -192,21 +186,15 @@ export namespace AutoMovieHumanSkeletonLaw {
     const bones: IAutoMovieHumanCalibrationBone[] = [];
     const hands: IAutoMovieHumanSkeletonLaw.IOutput["hands"] =
       {} as IAutoMovieHumanSkeletonLaw.IOutput["hands"];
-    const add: (
-      bone: string,
-      parent: string | null,
-      position: AutoMovieVector3Tuple,
-      toward: AutoMovieVector3Tuple,
-      tip?: AutoMovieVector3Tuple | null,
-    ) => void = (
+    function add(
       bone: string,
       parent: string | null,
       position: AutoMovieVector3Tuple,
       toward: AutoMovieVector3Tuple,
       tip: AutoMovieVector3Tuple | null = null,
-    ): void => {
+    ): void {
       bones.push({ bone, parent, position, toward, tip });
-    };
+    }
 
     // Full bind publication consumes the same direct rest records as originals.
     const limbs: IAutoMovieHumanLimbRest.IOutput =

@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanBranchEvent,
   IAutoMovieHumanBranchSplit,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftAperture } from "../lofting/AutoMovieHumanLoftAperture";
@@ -62,7 +63,7 @@ export namespace AutoMovieHumanApertureSpan {
     prepared: IAutoMovieHumanBodyApertures.IPrepared,
     chains: readonly IAutoMovieLoftChain[],
     events: readonly IAutoMovieHumanBranchEvent[],
-  ): IAutoMovieHumanApertureSpan.ISpan | string {
+  ): IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan> {
     const margin: readonly [number, number, number][] = prepared.edge;
     const range: [number, number] = AutoMovieHumanLoftAperture.range(margin);
     const tolerance: number = prepared.aperture.depth;
@@ -118,7 +119,7 @@ export namespace AutoMovieHumanApertureSpan {
           return `${name}: ${inside.length} inside, worst ${worst.toFixed(3)} mm`;
         })
         .join("; ");
-      return `${kept.length} of ${owners.length} margin points have a foot over heights ${range[0].toFixed(1)} to ${range[1].toFixed(1)} (${reading})`;
+      return fail(`${kept.length} of ${owners.length} margin points have a foot over heights ${range[0].toFixed(1)} to ${range[1].toFixed(1)} (${reading})`);
     }
     const names: string[] = [
       ...new Set(kept.map((i: number): string => owners[i]!)),
@@ -131,31 +132,34 @@ export namespace AutoMovieHumanApertureSpan {
         c,
       ]),
     );
-    const at = (i: number): IAutoMovieHumanApertureSpan.IPoint => {
+    function at(i: number): IAutoMovieHumanApertureSpan.IPoint {
       const name: string = owners[i]!;
       const f: IFoot = feet.get(name)![i]!;
       return { chain: name, s: f.s, t: f.t };
-    };
+    }
     if (names.length === 1) {
       const points: IAutoMovieHumanApertureSpan.IPoint[] = kept.map(at);
       return {
-        chains: names,
-        points,
-        loops: new Map([
-          [
-            names[0]!,
-            points.map(
-              (p: IAutoMovieHumanApertureSpan.IPoint): [number, number] => [
-                p.s,
-                p.t,
-              ],
-            ),
-          ],
-        ]),
+        success: true,
+        value: {
+          chains: names,
+          points,
+          loops: new Map([
+            [
+              names[0]!,
+              points.map(
+                (p: IAutoMovieHumanApertureSpan.IPoint): [number, number] => [
+                  p.s,
+                  p.t,
+                ],
+              ),
+            ],
+          ]),
+        },
       };
     }
     if (names.length !== 2)
-      return `margin on ${names.length} chains: ${names.join(", ")}`;
+      return fail(`margin on ${names.length} chains: ${names.join(", ")}`);
 
     // The two chains must meet at one ring; its owner is the event's parent.
     const ring: IRing | null = shared(
@@ -163,7 +167,7 @@ export namespace AutoMovieHumanApertureSpan {
       byName.get(names[1]!)!,
       events,
     );
-    if (ring === null) return `chains ${names.join(" and ")} share no ring`;
+    if (ring === null) return fail(`chains ${names.join(" and ")} share no ring`);
     const owner: IAutoMovieLoftChain = byName.get(ring.owner)!;
     const neighbour: IAutoMovieLoftChain = byName.get(ring.neighbour)!;
 
@@ -211,14 +215,15 @@ export namespace AutoMovieHumanApertureSpan {
     for (const name of names) {
       const away: number = name === ring.lower ? 1 : -1;
       const polygon: [number, number][] = [];
-      const chart = (
+      function chart(
         p: IAutoMovieHumanApertureSpan.IPoint,
-      ): [number, number] | null =>
-        p.chain === name
+      ): [number, number] | null {
+        return p.chain === name
           ? [p.s, p.t]
           : p.also?.chain === name
             ? [p.also.s, p.also.t]
             : null;
+      }
       const start: number = sequence.findIndex(
         (p: IAutoMovieHumanApertureSpan.IPoint): boolean =>
           p.chain === name && p.also === undefined,
@@ -240,7 +245,7 @@ export namespace AutoMovieHumanApertureSpan {
       }
       loops.set(name, polygon);
     }
-    return { chains: names, points: kept.map(at), loops };
+    return { success: true, value: { chains: names, points: kept.map(at), loops } };
   }
 
   /**
@@ -281,7 +286,9 @@ export namespace AutoMovieHumanApertureSpan {
     guess: number,
   ): number {
     const at: (t: number) => number[] = AutoMovieEngineLoftChain.sampler(chain, s);
-    const gap = (t: number): number => cost(at(t));
+    function gap(t: number): number {
+      return cost(at(t));
+    }
     let t: number = guess;
     let least: number = gap(t);
     for (let k: number = -256; k < 256; k++) {
@@ -298,7 +305,7 @@ export namespace AutoMovieHumanApertureSpan {
       const g2: number = gap(t + TURN);
       const slope: number = (g2 - g0) / (2 * TURN);
       const bend: number = (g2 - 2 * g1 + g0) / (TURN * TURN);
-      if (!(bend > 0)) break;
+      if (bend <= 0) break;
       const step: number = Math.max(-0.05, Math.min(0.05, slope / bend));
       t -= step;
       if (Math.abs(step) < 1e-10) break;
@@ -390,19 +397,19 @@ export namespace AutoMovieHumanApertureSpan {
     const y1: number = chain.layers[chain.layers.length - 1]!.y;
 
     // The part of a vector square to the line of sight.
-    const square = (v: readonly number[]): number[] => {
+    function square(v: readonly number[]): number[] {
       const along: number = dot(v, forward);
       return [
         v[0]! - along * forward[0]!,
         v[1]! - along * forward[1]!,
         v[2]! - along * forward[2]!,
       ];
-    };
+    }
     // The coarse search's grid, its points read once for every margin point
     // (a solve that stalls searches again): every half millimetre of the
     // window by 512 phases, `[s, t, x, y, z]` rows.
     let grid: Float64Array | null = null;
-    const points = (): Float64Array => {
+    function points(): Float64Array {
       if (grid !== null) return grid;
       const rows: number[] = [];
       for (
@@ -419,9 +426,9 @@ export namespace AutoMovieHumanApertureSpan {
         }
       }
       return (grid = Float64Array.from(rows));
-    };
+    }
     // A coarse search of the front-most skin nearest a margin point's line.
-    const seed = (target: readonly number[]): [number, number] => {
+    function seed(target: readonly number[]): [number, number] {
       let found: [number, number] = [
         Math.min(y1, Math.max(y0, (stations[0] + stations[1]) / 2)),
         0,
@@ -443,7 +450,7 @@ export namespace AutoMovieHumanApertureSpan {
         }
       }
       return found;
-    };
+    }
 
     /*
      * Gauss-Newton on the squared distance to a margin point's line of sight.
@@ -489,7 +496,7 @@ export namespace AutoMovieHumanApertureSpan {
         const b1: number = -dot(du, r);
         const b2: number = -dot(dv, r);
         const det: number = a11 * a22 - a12 * a12;
-        if (!(Math.abs(det) > 1e-12)) break;
+        if (Math.abs(det) <= 1e-12) break;
         let ds: number = (b1 * a22 - b2 * a12) / det;
         let dt: number = (a11 * b2 - a12 * b1) / det;
 
@@ -676,4 +683,11 @@ export namespace AutoMovieHumanApertureSpan {
      */
     lower: string;
   }
+}
+
+/*
+ * An opening whose margin lies on no admitted chain span, with the reason.
+ */
+function fail(reason: string): IAutoMovieResult.IFailure {
+  return { success: false, reason };
 }

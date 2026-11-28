@@ -23,12 +23,14 @@ export namespace AutoMovieHumanHeadEyeMargin {
     // The right margin is the left's reflection, z to -z with its phase run
     // backward (t -> -t): every sine harmonic changes sign, so both margins
     // turn the same way about their globes.
-    const row = (c0: number, h: readonly number[], unit: number): number[] => [
+    function row(c0: number, h: readonly number[], unit: number): number[] {
+      return [
       c0,
       ...h.map(
         (v: number, i: number): number => v * unit * (i % 2 === 1 ? sign : 1),
       ),
     ];
+    }
     return {
       name: sign > 0 ? "eye.left" : "eye.right",
       order: 3,

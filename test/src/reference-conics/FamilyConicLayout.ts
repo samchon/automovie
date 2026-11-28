@@ -37,8 +37,9 @@ export namespace FamilyConicLayout {
   /** A station's converted chain: its arcs in phase order (`FamilyConicFair.IArc`). */
   export type IChain = readonly F.IArc[];
 
-  const wrap = (x: number): number =>
-    ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  function wrap(x: number): number {
+    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  }
 
   /** The point of a rational quadratic at `t`, and the direction of travel there. */
   function conic(
@@ -118,7 +119,9 @@ export namespace FamilyConicLayout {
     const d: P = [A[0] - M[0], A[1] - M[1]];
     const square: number = d[0] * d[0] + d[1] * d[1];
     if (!(square > 0)) return null;
-    const side = (q: P): number => d[0] * (q[1] - M[1]) - d[1] * (q[0] - M[0]);
+    function side(q: P): number {
+      return d[0] * (q[1] - M[1]) - d[1] * (q[0] - M[0]);
+    }
     const q: P[] = samples(chain, a, b, 96);
     for (let k: number = 0; k + 1 < q.length; ++k) {
       const s0: number = side(q[k]!),
@@ -194,7 +197,7 @@ export namespace FamilyConicLayout {
     const base: IAutoMovieHumanConicSection.ILayout = S.limb(depth);
     const K: number = base.anchors.length;
     // Read over the stations a chain was converted at (a refused section has no extremes).
-    const circular = (xs: readonly number[]): number => {
+    function circular(xs: readonly number[]): number {
       const read: number[] = xs.filter((x: number): boolean =>
         Number.isFinite(x),
       );
@@ -204,7 +207,7 @@ export namespace FamilyConicLayout {
           read.reduce((s: number, x: number): number => s + Math.cos(x), 0),
         ),
       );
-    };
+    }
     const means: number[] = lines.map((line: ILine): number =>
       circular(
         line.phases
@@ -216,14 +219,15 @@ export namespace FamilyConicLayout {
       circular(ends.map((e): number => e[q]!)),
     );
     // The quarter a line stands in: the extreme last before it counter-clockwise.
-    const quarter = (phi: number): number =>
-      [0, 1, 2, 3].reduce(
+    function quarter(phi: number): number {
+      return [0, 1, 2, 3].reduce(
         (best: number, q: number): number =>
           wrap(phi - extremeMeans[q]!) < wrap(phi - extremeMeans[best]!)
             ? q
             : best,
         0,
       );
+    }
     const order: number[] = lines
       .map((_: ILine, i: number): number => i)
       .sort(
@@ -495,7 +499,9 @@ export namespace FamilyConicLayout {
       const c: P = [p1[0] - p0[0], p1[1] - p0[1]];
       const det: number = u0[0] * u1[1] - u0[1] * u1[0];
       const chord: number = Math.hypot(c[0], c[1]) || 1;
-      const side = (d: P): number => c[0] * d[1] - c[1] * d[0];
+      function side(d: P): number {
+        return c[0] * d[1] - c[1] * d[0];
+      }
       const share: number =
         det === 0 || side(u0) * side(u1) >= 0
           ? -Infinity

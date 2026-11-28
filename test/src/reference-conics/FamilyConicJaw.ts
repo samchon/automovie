@@ -108,13 +108,15 @@ namespace FamilyConicJaw {
       0.5,
       0,
     )[0]!;
-    const world = (p: C.P): V3 =>
-      [0, 1, 2].map(
+    function world(p: C.P): V3 {
+      return [0, 1, 2].map(
         (c: number): number =>
           frame.origin[c]! + p[0] * frame.u[c]! + p[1] * frame.v[c]!,
       ) as V3;
-    const distance = (a: V3, b: V3): number =>
-      Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    }
+    function distance(a: V3, b: V3): number {
+      return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    }
     const out: {
       world: V3;
       turn: number;
@@ -125,7 +127,7 @@ namespace FamilyConicJaw {
     for (const piece of section.loops) {
       const points: V3[] = piece.points.map(world);
       const m: number = points.length;
-      const reach = (i: number, step: number): number | null => {
+      function reach(i: number, step: number): number | null {
         let j: number = i;
         let arc: number = 0;
         while (arc < 2) {
@@ -135,7 +137,7 @@ namespace FamilyConicJaw {
           j = k;
         }
         return j;
-      };
+      }
       points.forEach((p: V3, i: number): void => {
         const a: number | null = reach(i, -1);
         const b: number | null = reach(i, 1);
@@ -209,8 +211,9 @@ namespace FamilyConicJaw {
     // inside the mouth read sharper than the jaw's. Its open chains are read (`cut`), since the lips' skin is open into the mouth.
     const mesh: R.ISource["all"] = S.components(source.all, 20000).mesh;
     const lines: string[] = [];
-    const f = (v: readonly number[]): string =>
-      "[" + v.map((x: number): string => x.toFixed(1)).join(", ") + "]";
+    function f(v: readonly number[]): string {
+      return "[" + v.map((x: number): string => x.toFixed(1)).join(", ") + "]";
+    }
 
     // Menton: the median profile's sharpest outward turn below the lower lip, between the chin's front and the neck.
     const profile = cut(
@@ -300,7 +303,7 @@ namespace FamilyConicJaw {
 
     // The course: a smooth curve through the inset border from gonion to menton and its reflection, the centripetal Catmull-Rom spline
     // through control points `CONTROL_MM` apart or more, sampled every `SAMPLE_MM`; its bend radius is read over `BEND_SPAN_MM`.
-    const inset = (p: V3): V3 => {
+    function inset(p: V3): V3 {
       const d: V3 = [0, 20, -p[2]];
       const l: number = Math.hypot(...d);
       return [
@@ -308,13 +311,13 @@ namespace FamilyConicJaw {
         p[1] + (INSET_MM * d[1]) / l,
         p[2] + (INSET_MM * d[2]) / l,
       ];
-    };
+    }
     const half: V3[] = border
       .filter((q) => q.world[0] >= gonion.world[0] - 1e-9)
       .map((q) => inset(q.world))
       .reverse();
     // The course through control points `spacing` apart: the dense samples, and its least bend radius with where it falls.
-    const course = (
+    function course(
       spacing: number,
     ): {
       dense: V3[];
@@ -322,7 +325,7 @@ namespace FamilyConicJaw {
       bendAt: V3;
       controls: number;
       ring: number;
-    } => {
+    } {
       const controls: V3[] = [];
       for (const p of [...half, inset(menton.world)])
         if (
@@ -341,25 +344,27 @@ namespace FamilyConicJaw {
           .reverse()
           .map((p: V3): V3 => [p[0], p[1], -p[2]]),
       ];
-      const spline = (p0: V3, p1: V3, p2: V3, p3: V3, u: number): V3 => {
-        const knot = (a: V3, b: V3): number =>
-          Math.sqrt(
+      function spline(p0: V3, p1: V3, p2: V3, p3: V3, u: number): V3 {
+        function knot(a: V3, b: V3): number {
+          return Math.sqrt(
             Math.max(1e-9, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])),
           );
+        }
         const t1: number = knot(p0, p1),
           t2: number = t1 + knot(p1, p2),
           t3: number = t2 + knot(p2, p3);
         const t: number = t1 + u * (t2 - t1);
-        const lerp = (a: V3, b: V3, ta: number, tb: number): V3 =>
-          [0, 1, 2].map(
+        function lerp(a: V3, b: V3, ta: number, tb: number): V3 {
+          return [0, 1, 2].map(
             (c: number): number =>
               ((tb - t) * a[c]! + (t - ta) * b[c]!) / (tb - ta),
           ) as V3;
+        }
         const a1: V3 = lerp(p0, p1, 0, t1),
           a2: V3 = lerp(p1, p2, t1, t2),
           a3: V3 = lerp(p2, p3, t2, t3);
         return lerp(lerp(a1, a2, 0, t2), lerp(a2, a3, t1, t3), t1, t2);
-      };
+      }
       const dense: V3[] = [];
       for (let k: number = 0; k + 1 < ring.length; ++k) {
         const p0: V3 = ring[Math.max(0, k - 1)]!,
@@ -428,7 +433,7 @@ namespace FamilyConicJaw {
         controls: controls.length,
         ring: ring.length,
       };
-    };
+    }
     // The jaw's U at menton is real anatomy: smoothed down to three control points it still bent at 9.4 mm against the 25 mm reach. So the
     // course keeps the border's control points, and the sections' reach on each turn's inner side is the local bend radius (`inner`), where
     // neighbouring sections meet; the outer side keeps the whole reach, and the coverage below shows no skin is left unread.
@@ -492,7 +497,7 @@ namespace FamilyConicJaw {
       menton.world,
       ...border.map((q) => q.world),
     ];
-    const toLine = (v: V3): number => {
+    function toLine(v: V3): number {
       let best: number = Infinity;
       for (let k: number = 0; k + 1 < line.length; ++k) {
         const a: V3 = line[k]!,
@@ -522,7 +527,7 @@ namespace FamilyConicJaw {
         );
       }
       return best;
-    };
+    }
     const admitted = sections.map((section) => ({
       s: section.s,
       frame: axis.at(section.s),

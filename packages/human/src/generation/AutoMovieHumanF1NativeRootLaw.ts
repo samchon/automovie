@@ -39,9 +39,7 @@ export namespace AutoMovieHumanF1NativeRootLaw {
   export function calibrate(input: IAutoMovieHumanF1NativeRoot.IOriginal): IAutoMovieHumanF1NativeRoot.ICalibration {
     if (
       input.count < 4 ||
-      !Number.isInteger(input.count) ||
-      input.rails.length === 0 ||
-      !input.rails.every(Number.isFinite)
+      input.rails.length === 0
     )
       throw new Error(
         "complete original root clock/rail required: " + input.name,
@@ -65,13 +63,14 @@ export namespace AutoMovieHumanF1NativeRootLaw {
       into: 1,
       along: childRail,
     };
-    const phases: number[] | string = PortCurve.correspondence(
+    const phasesResult = PortCurve.correspondence(
       side,
       parent,
       input.correspondence,
     );
-    if (typeof phases === "string")
-      throw new Error(input.name + ": original " + phases);
+    if (!phasesResult.success)
+      throw new Error(input.name + ": original " + phasesResult.reason);
+    const phases: number[] = phasesResult.value;
     const child: AutoMovieVector3Tuple[] = phases.map(
       (phase: number): AutoMovieVector3Tuple => childReader.point(childRail(phase), phase),
     );
@@ -86,11 +85,9 @@ export namespace AutoMovieHumanF1NativeRootLaw {
     scale: readonly [number, number],
   ): IAutoMovieHumanF1NativeRoot.IPrepared {
     if (
-      !scale.every(
-        (value: number): boolean => Number.isFinite(value) && value > 0,
-      )
+      !scale.every((value: number): boolean => value > 0)
     )
-      throw new Error("root caliper factors must be positive finite");
+      throw new Error("root caliper factors must be positive");
     const reader: IAutoMovieLoftViewFullSource.IReader = Full.create(parent);
     const anchor: AutoMovieVector3Tuple = original.parent[0]!,
       at: [number, number] = original.charts[0]!;

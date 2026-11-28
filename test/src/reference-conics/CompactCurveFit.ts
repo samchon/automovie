@@ -288,10 +288,10 @@ export namespace CompactCurveFit {
     pieces: readonly IAutoMovieRegisteredPlanarCurvePiece[],
   ): number {
     let maximum: number = 0;
-    const distance = (
+    function distance(
       p: Readonly<AutoMovieVector2Tuple>,
       polyline: readonly Readonly<AutoMovieVector2Tuple>[],
-    ): number => {
+    ): number {
       let best: number = Infinity;
       for (let i: number = 1; i < polyline.length; ++i) {
         const a: Readonly<AutoMovieVector2Tuple> = polyline[i - 1]!,
@@ -312,7 +312,7 @@ export namespace CompactCurveFit {
         );
       }
       return best;
-    };
+    }
     for (const piece of pieces) {
       const [a, b]: readonly [number, number] = piece.domain;
       if (piece.kind === "polynomial") {

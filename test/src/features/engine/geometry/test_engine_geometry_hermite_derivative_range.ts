@@ -1,6 +1,7 @@
 import { AutoMovieEngineViewHermite as Hermite, AutoMovieEngineNaturalSpline as Natural, AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -183,13 +184,13 @@ export function test_engine_geometry_hermite_derivative_range(): void {
         jet: { first: entry.first[k]!, second: entry.second[k]! },
       }),
     );
-    const prepared: IAutoMovieViewHermite.ICurve | string = Hermite.create(
-      spline,
-      knots,
-      undefined,
-    );
-    if (typeof prepared === "string")
-      throw new Error(`${entry.name}: preparation refused: ${prepared}`);
+    const preparation: IAutoMovieResult<IAutoMovieViewHermite.ICurve> =
+      Hermite.create(spline, knots, undefined);
+    if (!preparation.success)
+      throw new Error(
+        `${entry.name}: preparation refused: ${preparation.reason}`,
+      );
+    const prepared: IAutoMovieViewHermite.ICurve = preparation.value;
     const before: string = JSON.stringify(prepared);
     for (const [at, expected] of entry.probes)
       TestValidator.predicate(

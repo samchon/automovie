@@ -64,9 +64,9 @@ export namespace AutoMovieHumanHandParentRead {
       const delta: AutoMovieVector3Tuple = V.sub(point, frame.origin);
       const squared: number = V.dot(delta, delta);
       if (squared >= distance) continue;
-      const values: IAutoMovieLoftViewRead.IValues | string =
-        AutoMovieEngineLoftViewRead.values(parent.source, station);
-      if (typeof values === "string") throw new Error(values);
+      const valuesResult = AutoMovieEngineLoftViewRead.values(parent.source, station);
+      if (!valuesResult.success) throw new Error(valuesResult.reason);
+      const values = valuesResult.value;
       let zero: boolean = false;
       if (!values.extents.every((extent: number): boolean => extent > 0)) {
         const pole: boolean =
@@ -90,13 +90,14 @@ export namespace AutoMovieHumanHandParentRead {
       ];
       const angle: number = Math.atan2(local[1], local[0]);
       const phase: number = angle < 0 ? angle + 2 * Math.PI : angle;
+      const jets = AutoMovieEngineLoftViewRead.jets(parent.source, station);
       best = {
         kind: zero ? "pole" : "regular",
         station,
         frame,
         local,
         values,
-        jets: AutoMovieEngineLoftViewRead.jets(parent.source, station),
+        jets,
         axisJet: parent.part.axis.jet?.(station) ?? null,
         margin:
           (zero ? 0 : AutoMovieEngineViewSection.radius(section(values), phase)[0]) -

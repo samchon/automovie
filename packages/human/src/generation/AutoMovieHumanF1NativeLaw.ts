@@ -3,7 +3,6 @@ import {
   AutoMovieHumanF1NativeCalibration as Calibration,
 } from "./AutoMovieHumanF1NativeCalibration";
 import type {
-  IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1NativeRoot,
@@ -79,7 +78,7 @@ export namespace AutoMovieHumanF1NativeLaw {
       },
       tapeFamilies: (
         next: IAutoMovieHumanF1NativeLaw.ITapeFields,
-      ): { trunk: IAutoMovieHumanConicLoft.IFamily; breast: IAutoMovieHumanConicLoft.IFamily } => {
+        ): IAutoMovieHumanF1NativeLaw.ITapeFamilies => {
         const result: Build.Result = Build.create(
           { scope: "tapes", fields: next },
           original,
@@ -131,7 +130,7 @@ export namespace AutoMovieHumanF1NativeLaw {
     fields: IAutoMovieHumanF1NativeLaw.ITapeFields,
     original: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
-  ): { trunk: IAutoMovieHumanConicLoft.IFamily; breast: IAutoMovieHumanConicLoft.IFamily } {
+  ): IAutoMovieHumanF1NativeLaw.ITapeFamilies {
     return prepare(original, originals).tapeFamilies(fields);
   }
 }

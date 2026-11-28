@@ -23,25 +23,18 @@ export namespace AutoMovieHumanF1ProjectionConstraint {
     base: number,
     target: number,
     tolerance: number,
-    read: (projection: number) => { bust: number; bareBust: number },
-  ): {
-    status: "resolved" | "infeasible" | "unavailable";
-    projection: number | null;
-    actual: number | null;
-    reason: string | null;
-  } {
+    read: (projection: number) => ISolveReadResult,
+  ): ISolveResult {
     if (
-      ![base, target, tolerance].every(
-        (x: number): boolean => Number.isFinite(x) && x > 0,
-      )
+      ![base, target, tolerance].every((x: number): boolean => x > 0)
     )
-      throw new Error("projection constraint needs positive finite inputs");
+      throw new Error("projection constraint needs positive inputs");
     const bareTapes: Map<number, number> = new Map();
-    const evaluate = (p: number): number => {
+    function evaluate(p: number): number {
       const value = read(p);
       if (
-        !Number.isFinite(value.bust) ||
-        !Number.isFinite(value.bareBust) ||
+        Math.abs(value.bust) === Infinity ||
+        Math.abs(value.bareBust) === Infinity ||
         value.bust < value.bareBust - tolerance
       )
         throw new Error(
@@ -49,10 +42,10 @@ export namespace AutoMovieHumanF1ProjectionConstraint {
         );
       bareTapes.set(p, value.bareBust);
       return value.bust;
-    };
+    }
     const lo: number = base / 4,
       hi: number = base * 4;
-    const probes: { p: number; value: number; bareBust: number }[] = Array.from(
+    const probes: ISolveProbe[] = Array.from(
       { length: 9 },
       (_, k: number) => {
         const p: number = lo + ((hi - lo) * k) / 8;
@@ -134,4 +127,17 @@ export namespace AutoMovieHumanF1ProjectionConstraint {
             ),
     };
   }
+
+  /** The result of the `read` argument of `solve`. */
+  export interface ISolveReadResult { bust: number; bareBust: number }
+
+  /** The result of `solve`. */
+  export interface ISolveResult {
+    status: "resolved" | "infeasible" | "unavailable";
+    projection: number | null;
+    actual: number | null;
+    reason: string | null;
+  }
+
+  interface ISolveProbe { p: number; value: number; bareBust: number }
 }

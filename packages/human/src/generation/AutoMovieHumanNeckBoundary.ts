@@ -100,10 +100,10 @@ export namespace AutoMovieHumanNeckBoundary {
 function prepare(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieViewOutline.IOutline {
-  const result: ReturnType<typeof AutoMovieEngineViewOutline.create> =
+  const result: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(outline);
-  if ("detail" in result) throw new Error(result.detail);
-  return result;
+  if (!result.success) throw new Error(result.detail);
+  return result.value;
 }
 
 /*
@@ -113,9 +113,9 @@ function read(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const result: ReturnType<typeof AutoMovieEngineViewOutline.at> =
-    AutoMovieEngineViewOutline.at(outline, station);
-  if (typeof result === "string") throw new Error(result);
+  const outcome = AutoMovieEngineViewOutline.at(outline, station);
+  if (!outcome.success) throw new Error(outcome.reason);
+  const result = outcome.value;
   if (result.stationJet === null)
     throw new Error("Original neck boundary has no qualified physical2");
   return result;

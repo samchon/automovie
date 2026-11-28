@@ -5,6 +5,7 @@ import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelau
 import { AutoMovieEngineMathSwingTwist } from "./internal/AutoMovieEngineMathSwingTwist";
 import { transformedBoxBounds as transformedBoxBoundsImplementation } from "./internal/transformedBoxBounds";
 import type {
+  IAutoMovieRootSearch,
   IAutoMovieSubjectBox,
   IAutoMovieSwingTwistResult,
   IAutoMovieTetrahedralizedMesh,
@@ -57,6 +58,7 @@ import { bracketedBisection as bracketedBisectionImplementation } from "./intern
 import { bracketedCrossing as bracketedCrossingImplementation } from "./internal/bracketedCrossing";
 import { bracketedMinimum as bracketedMinimumImplementation } from "./internal/bracketedMinimum";
 import { bracketedRoot as bracketedRootImplementation } from "./internal/bracketedRoot";
+import { bracketedRootSearch as bracketedRootSearchImplementation } from "./internal/bracketedRootSearch";
 import { clampUnitInterval as clampUnitIntervalImplementation } from "./internal/clampUnitInterval";
 import { closestPointOnSegmentXZ as closestPointOnSegmentXZImplementation } from "./internal/closestPointOnSegmentXZ";
 import { closestPointsBetweenSegments as closestPointsBetweenSegmentsImplementation } from "./internal/closestPointsBetweenSegments";
@@ -368,6 +370,31 @@ export namespace AutoMovieEngineMath {
    */
   export function bracketedRoot(f: (x: number) => number, low: number, high: number, tolerance: number, limit?: number): number {
     return bracketedRootImplementation(f, low, high, tolerance, limit);
+  }
+
+  /**
+   * The same root search as {@link bracketedRoot} for a function that may have
+   * no reading at an argument. Valid readings take identical steps; the search
+   * stops at the first argument whose reading is null.
+   *
+   * @param f The function, null where it has no reading.
+   * @param low One end of the bracket.
+   * @param high The other end.
+   * @param tolerance The bracket width at which the search stops, in the
+   *   argument's unit; positive.
+   * @param limit The most evaluations after the two ends'.
+   * @returns The root as {@link bracketedRoot} returns it, or an `evaluation`
+   *   refusal naming the unread argument.
+   * @throws If the two read ends share a sign or the tolerance is not positive.
+   */
+  export function bracketedRootSearch(
+    f: (x: number) => number | null,
+    low: number,
+    high: number,
+    tolerance: number,
+    limit?: number,
+  ): IAutoMovieRootSearch.ISuccess | IAutoMovieRootSearch.IEvaluation {
+    return bracketedRootSearchImplementation(f, low, high, tolerance, limit);
   }
 
   /**

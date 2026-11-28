@@ -64,8 +64,12 @@ export namespace PartConicGeometry {
     for (const row of part.rows) for (const p of row.points) for (let k: number = 0; k < 2; ++k) { low[k] = Math.min(low[k]!, p[k]! - 2); high[k] = Math.max(high[k]!, p[k]! + 2); }
     const positions: number[] = []; const indices: number[] = [];
     const aliases: Map<string, number> = new Map();
-    const read = (index: number): T.V => [mesh.positions[index * 3]!, mesh.positions[index * 3 + 1]!, mesh.positions[index * 3 + 2]!];
-    const coordinate = (p: T.V, axis: number): number => I.dot(I.sub(p, part.origin), [part.u, part.v, part.n][axis]!);
+    function read(index: number): T.V {
+      return [mesh.positions[index * 3]!, mesh.positions[index * 3 + 1]!, mesh.positions[index * 3 + 2]!];
+    }
+    function coordinate(p: T.V, axis: number): number {
+      return I.dot(I.sub(p, part.origin), [part.u, part.v, part.n][axis]!);
+    }
     for (let i: number = 0; i < mesh.indices.length; i += 3) {
       let polygon: T.V[] = [read(mesh.indices[i]!), read(mesh.indices[i + 1]!), read(mesh.indices[i + 2]!)];
       for (let axis: number = 0; axis < 3 && polygon.length > 0; ++axis) for (const side of [0, 1]) {
@@ -97,7 +101,7 @@ export namespace PartConicGeometry {
     const normalErrors: number[] = []; const curvature: number[] = []; const curvatureErrors: number[] = [];
     let maximum: number = 0; let inward: number = 0; let nonregular: number = 0;
     const delta: number = 2 * Math.PI / 128;
-    const sample = (grid: T.V[][], i: number, j: number): { normal: T.V; h: number } | null => {
+    function sample(grid: T.V[][], i: number, j: number): { normal: T.V; h: number } | null {
       const p: T.V = grid[i]![j]!; const prev: T.V = grid[i - 1]![j]!; const next: T.V = grid[i + 1]![j]!;
       const a: T.V = grid[i]![(j + 127) % 128]!; const b: T.V = grid[i]![(j + 1) % 128]!;
       const left: number = part.rows[i]!.s - part.rows[i - 1]!.s; const right: number = part.rows[i + 1]!.s - part.rows[i]!.s;
@@ -110,7 +114,7 @@ export namespace PartConicGeometry {
       const st: T.V = I.scale(I.sub(I.sub(grid[i + 1]![(j + 1) % 128]!, grid[i + 1]![(j + 127) % 128]!), I.sub(grid[i - 1]![(j + 1) % 128]!, grid[i - 1]![(j + 127) % 128]!)), 1 / ((left + right) * 2 * delta));
       const E: number = I.dot(su, su); const F: number = I.dot(su, sv); const G: number = I.dot(sv, sv);
       return { normal: n, h: (I.dot(n, ss) * G - 2 * I.dot(n, st) * F + I.dot(n, tt) * E) / (2 * (E * G - F * F)) };
-    };
+    }
     for (let i: number = 0; i < scene.grid.length; ++i) for (let j: number = 0; j < 128; ++j) {
       maximum = Math.max(maximum, Math.hypot(...I.sub(scene.grid[i]![j]!, native.grid[i]![j]!)));
       if (i === 0 || i + 1 === scene.grid.length) continue;

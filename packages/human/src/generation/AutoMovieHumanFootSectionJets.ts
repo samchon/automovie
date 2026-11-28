@@ -28,11 +28,13 @@ export namespace AutoMovieHumanFootSectionJets {
     const right: AutoMovieVector2Tuple = [1, 0];
     const down: AutoMovieVector2Tuple = [0, -1];
     const up: AutoMovieVector2Tuple = [0, 1];
-    const jet = (
+    function jet(
       point: AutoMovieVector2Tuple,
       tangent: AutoMovieVector2Tuple,
       curvature: number,
-    ): IAutoMovieHumanFootArc.IJet => ({ point, tangent, curvature });
+    ): IAutoMovieHumanFootArc.IJet {
+      return ({ point, tangent, curvature });
+    }
 
     // The contact edges leave the floor round the heel's corner.
     const tl: AutoMovieVector2Tuple = AutoMovieHumanFootEdgeHandover.tangent(

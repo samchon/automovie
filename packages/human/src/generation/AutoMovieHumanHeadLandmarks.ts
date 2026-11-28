@@ -139,7 +139,7 @@ export namespace AutoMovieHumanHeadLandmarks {
     // Close the same two Euclidean chords algebraically. An eight-step
     // fixed point updated n after sn and left n-sn one iteration behind.
     const nasalRiseSquared: number = NH * NH - (snx - nx) ** 2;
-    if (!(nasalRiseSquared > 0))
+    if (nasalRiseSquared <= 0)
       throw new Error(
         "Head nasal height cannot span its generating sagittal endpoints",
       );
@@ -151,7 +151,7 @@ export namespace AutoMovieHumanHeadLandmarks {
     const b: number = 2 * (offset * chinShare + rise * (1 - chinShare));
     const c: number = offset * offset + rise * rise - FH * FH;
     const discriminant: number = b * b - 4 * a * c;
-    if (!(discriminant >= 0))
+    if (discriminant < 0)
       throw new Error(
         "Head face height cannot span its generating nasion and gnathion",
       );
@@ -185,7 +185,7 @@ export namespace AutoMovieHumanHeadLandmarks {
     // geometric convention supplies no clinical peak-protrusion target.
     const upperLip: number = head.face.mouth.upperVermilionHeight * k;
     const lowerLip: number = head.face.mouth.lowerVermilionHeight * k;
-    if (!(sn > pg))
+    if (sn <= pg)
       throw new Error(
         "The lip material direction requires subnasale above pogonion",
       );
@@ -203,7 +203,7 @@ export namespace AutoMovieHumanHeadLandmarks {
       stoPoint[0] - lowerLip * tangent[0],
       sto - lowerLip * tangent[1],
     ];
-    if (!(li[1] >= pg && ls[1] <= sn))
+    if (li[1] < pg || ls[1] > sn)
       throw new Error(
         "The public vermilion chords leave the lower and upper lip material spans",
       );
@@ -397,7 +397,7 @@ export namespace AutoMovieHumanHeadLandmarks {
       (frame.tragion * plan.length) ** 2 -
       ((frame.base * plan.breadth) / 2) ** 2 -
       (plan.nasion - height) ** 2;
-    if (!(Number.isFinite(height) && squared > 0))
+    if (Math.abs(height) === Infinity || squared <= 0)
       throw new Error(
         "Selected tragion height cannot span the retained t-n norm and base width",
       );

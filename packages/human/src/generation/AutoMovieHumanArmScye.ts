@@ -53,6 +53,8 @@ export namespace AutoMovieHumanArmScye {
     );
     if (upper === undefined || split === undefined)
       throw new Error(`The shoulders hold no arc for arm.${side}`);
+    // The hoisted ring reader below sees the chain the refusal established.
+    const shoulders: IAutoMovieLoftChain = upper;
 
     const phases: number[] = split.arcs.flatMap(
       ([from, to]: [number, number]): number[] => {
@@ -71,19 +73,19 @@ export namespace AutoMovieHumanArmScye {
       number,
       AutoMovieVector3Tuple[]
     >();
-    const row: (run: number) => AutoMovieVector3Tuple[] = (
+    function row(
       run: number,
-    ): AutoMovieVector3Tuple[] => {
+    ): AutoMovieVector3Tuple[] {
       let found: AutoMovieVector3Tuple[] | undefined = rows.get(run);
       if (found === undefined)
         rows.set(
           run,
-          (found = AutoMovieEngineLoftChain.ring(upper, bottom - run, phases).map(
+          (found = AutoMovieEngineLoftChain.ring(shoulders, bottom - run, phases).map(
             (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => sided(p, sign),
           )),
         );
       return found;
-    };
+    }
     const jets: IAutoMovieHumanLimbRootStrip.IJet[] = phases.map(
       (_: number, i: number): IAutoMovieHumanLimbRootStrip.IJet =>
         AutoMovieHumanLimbRootStrip.edge(

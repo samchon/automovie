@@ -30,20 +30,22 @@ import type { NodeCanvasTypes as N } from "../../reference-conics/render/NodeCan
  */
 export function test_human_capture_scope_frames(): void {
   const failures: string[] = [];
-  const check: (value: boolean, message: string) => void = (
+  function check(
     value: boolean,
     message: string,
-  ): void => {
+  ): void {
     if (!value) failures.push(message);
-  };
-  const outline: (value: number) => Part.IOutline = (
+  }
+  function outline(
     value: number,
-  ): Part.IOutline => ({
+  ): Part.IOutline {
+    return ({
     knots: [
       { site: "a", station: 0, value },
       { site: "b", station: 10, value },
     ],
   });
+  }
   const part: Part = {
     name: "arm",
     axis: {

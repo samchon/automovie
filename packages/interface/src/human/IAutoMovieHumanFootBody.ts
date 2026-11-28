@@ -83,18 +83,7 @@ export namespace IAutoMovieHumanFootBody {
      * Phases on the upper and lower boundaries where the across coordinate is
      * `v`.
      */
-    pinches: (v: number) => {
-      /**
-       * Upper boundary phase at the requested across coordinate, radians in the
-       * section's fixed phase convention.
-       */
-      dorsal: number;
-      /**
-       * Lower boundary phase at the requested across coordinate, radians in the
-       * section's fixed phase convention.
-       */
-      plantar: number;
-    };
+    pinches: (v: number) => ISectionPinchesResult;
 
     /** Phase of the lateral border point. */
     lateral: number;
@@ -104,5 +93,19 @@ export namespace IAutoMovieHumanFootBody {
 
     /** A world point at a phase. */
     at: (t: number) => AutoMovieVector3Tuple;
+  }
+
+  /** The result of `pinches` of `ISection`. */
+  export interface ISectionPinchesResult {
+    /**
+     * Upper boundary phase at the requested across coordinate, radians in the
+     * section's fixed phase convention.
+     */
+    dorsal: number;
+    /**
+     * Lower boundary phase at the requested across coordinate, radians in the
+     * section's fixed phase convention.
+     */
+    plantar: number;
   }
 }

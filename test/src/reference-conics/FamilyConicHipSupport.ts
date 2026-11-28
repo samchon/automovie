@@ -117,7 +117,7 @@ namespace FamilyConicHipSupport {
     const canonical: string = name.replace(/\.mirror$/, "");
     const course: string[] | undefined = T.COURSES[canonical];
     if (course === undefined) return null;
-    const descends = (frame: string): boolean => {
+    function descends(frame: string): boolean {
       let current: string | null = frame;
       while (current !== null) {
         if (current === "femur") return true;
@@ -129,7 +129,7 @@ namespace FamilyConicHipSupport {
         current = entry.parent;
       }
       return false;
-    };
+    }
     const carried: boolean[] = course.map((datum: string): boolean =>
       descends(T.POINTS[datum]!.frame),
     );
@@ -184,6 +184,7 @@ namespace FamilyConicHipSupport {
               ? {}
               : { heading: split.profile.heading }),
           });
+    // A split without a profile has no seam to refuse.
     if (typeof curve === "string")
       return { unavailable: "Actual seam: " + curve };
     return {

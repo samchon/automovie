@@ -61,7 +61,7 @@ export namespace AutoMovieHumanTrunkProfileBack {
     lumbar: IAutoMovieHumanTrunkProfileBack.ApexesLumbar,
     thoracic: IAutoMovieHumanTrunkProfileBack.ApexesThoracic,
   ): IAutoMovieHumanTrunkProfileBack.ApexesResult {
-    const scan = (from: number, to: number, sign: 1 | -1): number => {
+    function scan(from: number, to: number, sign: 1 | -1): number {
       let best: number = from;
       let value: number = -Infinity;
 
@@ -73,7 +73,7 @@ export namespace AutoMovieHumanTrunkProfileBack {
         }
       }
       return best;
-    };
+    }
 
     return [scan(lumbar[0], lumbar[1], 1), scan(thoracic[0], thoracic[1], -1)];
   }

@@ -55,10 +55,10 @@ export namespace AutoMovieHumanKnotRule {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one array.
    */
   export function knots(input: IInput): IKnot[] {
-    const [first, last]: [number, number] = [input.runs[0] ?? NaN, input.runs.at(-1) ?? NaN];
-    if (input.runs.length < 2 || input.runs.some((s: number, k: number): boolean => k > 0 && !(s > input.runs[k - 1]!))) throw new Error("knot rule: the run ends must be at least two, increasing");
-    if (!(input.share > 0 && input.step > 0)) throw new Error("knot rule: the share and the step must be positive");
-    if (input.sites.some((s: number): boolean => !(s >= first && s <= last))) throw new Error("knot rule: a site lies outside the runs");
+    if (input.runs.length < 2 || input.runs.some((s: number, k: number): boolean => k > 0 && s <= input.runs[k - 1]!)) throw new Error("knot rule: the run ends must be at least two, increasing");
+    const [first, last]: [number, number] = [input.runs[0]!, input.runs.at(-1)!];
+    if (input.share <= 0 || input.step <= 0) throw new Error("knot rule: the share and the step must be positive");
+    if (input.sites.some((s: number): boolean => s < first || s > last)) throw new Error("knot rule: a site lies outside the runs");
 
     // Each outline's interior extrema: a sign change of its difference over one step, placed by ternary search on the two steps round it.
     const extrema: number[] = [];
@@ -82,12 +82,12 @@ export namespace AutoMovieHumanKnotRule {
 
     // Thinning by rank: run ends, then sites, then extrema; a candidate too near a kept knot is left out.
     const kept: IKnot[] = [];
-    const offer = (station: number, basis: IKnot["basis"], always: boolean): void => {
+    function offer(station: number, basis: IKnot["basis"], always: boolean): void {
       const scale: number = input.reach(station);
-      if (!(scale > 0)) throw new Error("knot rule: the reach at " + station + " mm is not positive");
+      if (scale <= 0) throw new Error("knot rule: the reach at " + station + " mm is not positive");
       if (kept.some((knot: IKnot): boolean => knot.station === station)) return;
       if (always || kept.every((knot: IKnot): boolean => Math.abs(knot.station - station) >= input.share * scale)) kept.push({ station, basis });
-    };
+    }
     for (const s of input.runs) offer(s, "run", true);
     for (const s of [...input.sites].sort((a: number, b: number): number => a - b)) offer(s, "site", true);
     for (const s of extrema.sort((a: number, b: number): number => a - b)) offer(s, "extremum", false);

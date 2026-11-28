@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieConstructionParallelAxis,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewOutline,
@@ -23,7 +24,7 @@ export namespace AutoMovieEngineViewParallelAxis {
     origin: IAutoMovieViewParallelAxis.IOrigin,
     u: AutoMovieVector3Tuple,
     v: AutoMovieVector3Tuple,
-  ): IAutoMovieViewAxis.IAxis | string {
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
     const U: AutoMovieVector3Tuple = [...u];
     const V: AutoMovieVector3Tuple = [...v];
     const tolerance: number = 64 * Number.EPSILON;
@@ -32,32 +33,33 @@ export namespace AutoMovieEngineViewParallelAxis {
       Math.abs(Math.hypot(...V) - 1) > tolerance ||
       Math.abs(U[0] * V[0] + U[1] * V[1] + U[2] * V[2]) > tolerance
     )
-      return "parallel chart directions must be finite, unit and perpendicular";
+      return {
+        success: false,
+        reason: "parallel chart directions must be unit and perpendicular",
+      };
     const curves: IAutoMovieViewOutline.IOutline[] = [];
     for (const coordinate of ["x", "y", "z"] as const) {
-      const source: IAutoMovieViewOutline.IResult = AutoMovieEngineViewOutline.create(
-        origin[coordinate],
-      );
-      if ("detail" in source)
-        return `parallel origin ${coordinate}: ${source.detail}`;
-      curves.push(source);
+      const source: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(origin[coordinate]);
+      if (!source.success)
+        return {
+          success: false,
+          reason: `parallel origin ${coordinate}: ${source.detail}`,
+        };
+      curves.push(source.value);
     }
-    const at: (station: number) => IAutoMovieLoftSectionFrame = (
-      station: number,
-    ): IAutoMovieLoftSectionFrame => {
+    function at(station: number): IAutoMovieLoftSectionFrame {
       const point: AutoMovieVector3Tuple = [0, 0, 0];
       for (let c: number = 0; c < 3; c++) {
-        const value: number | string = AutoMovieEngineViewOutline.value(
-          curves[c]!,
-          station,
-        );
-        if (typeof value === "string")
-          throw new Error(`parallel origin ${c}: ${value}`);
-        point[c] = value;
+        const value: IAutoMovieResult<number> =
+          AutoMovieEngineViewOutline.value(curves[c]!, station);
+        if (!value.success)
+          throw new Error(`parallel origin ${c}: ${value.reason}`);
+        point[c] = value.value;
       }
       return { origin: point, u: [...U], v: [...V] };
-    };
-    return {
+    }
+    const value: IAutoMovieViewAxis.IAxis = {
       at,
       jet: (
         station: number,
@@ -67,17 +69,16 @@ export namespace AutoMovieEngineViewParallelAxis {
         const first: AutoMovieVector3Tuple = [0, 0, 0];
         const second: AutoMovieVector3Tuple = [0, 0, 0];
         for (let c: number = 0; c < 3; c++) {
-          const reading: IAutoMovieViewOutline.IReading | string =
+          const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
             AutoMovieEngineViewOutline.at(curves[c]!, station);
-          if (typeof reading === "string") {
-            const value: number | string = AutoMovieEngineViewOutline.value(
-              curves[c]!,
-              station,
-            );
-            if (typeof value === "string")
-              throw new Error(`parallel origin ${c}: ${value}`);
+          if (!result.success) {
+            const value: IAutoMovieResult<number> =
+              AutoMovieEngineViewOutline.value(curves[c]!, station);
+            if (!value.success)
+              throw new Error(`parallel origin ${c}: ${value.reason}`);
             return null;
           }
+          const reading: IAutoMovieViewOutline.IReading = result.value;
           const transfer: [number, number] | null =
             AutoMovieEngineViewParameter.transferJet(
               curves[c]!.parameter,
@@ -98,6 +99,7 @@ export namespace AutoMovieEngineViewParallelAxis {
         );
       },
     };
+    return { success: true, value };
   }
 
   /**
@@ -106,9 +108,9 @@ export namespace AutoMovieEngineViewParallelAxis {
    */
   export function from(
     declaration: IAutoMovieConstructionParallelAxis,
-  ): IAutoMovieViewAxis.IAxis | string {
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
     const original: IAutoMovieConstructionParallelAxis = copy(declaration);
-    const axis: IAutoMovieViewAxis.IAxis | string = create(
+    const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis> = create(
       {
         x: AutoMovieEngineViewOutline.scale(original.origin.x, 1000, 1000),
         y: AutoMovieEngineViewOutline.scale(original.origin.y, 1000, 1000),
@@ -117,7 +119,9 @@ export namespace AutoMovieEngineViewParallelAxis {
       [original.u.x, original.u.y, original.u.z],
       [original.v.x, original.v.y, original.v.z],
     );
-    return typeof axis === "string" ? axis : { ...axis, parallel: original };
+    return !axis.success
+      ? axis
+      : { success: true, value: { ...axis.value, parallel: original } };
   }
 
   /**

@@ -235,11 +235,13 @@ export namespace AutoMovieHumanSegmentFrame {
   export function mirror(
     frame: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    const s = (v: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+    function s(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      return [
       v[0],
       v[1],
       -v[2],
     ];
+    }
     const [x, y, z]: [
       AutoMovieVector3Tuple,
       AutoMovieVector3Tuple,
@@ -387,11 +389,12 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieMatrix3Tuple,
     b: AutoMovieMatrix3Tuple,
   ): AutoMovieMatrix3Tuple {
-    const row = (i: number): AutoMovieVector3Tuple =>
-      [0, 1, 2].map(
+    function row(i: number): AutoMovieVector3Tuple {
+      return [0, 1, 2].map(
         (j: number): number =>
           a[i]![0] * b[0][j]! + a[i]![1] * b[1][j]! + a[i]![2] * b[2][j]!,
       ) as AutoMovieVector3Tuple;
+    }
     return [row(0), row(1), row(2)];
   }
 
@@ -474,7 +477,7 @@ export namespace AutoMovieHumanSegmentFrame {
   /** Unit vector; a zero vector has no direction and is refused. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     const l: number = Math.hypot(a[0], a[1], a[2]);
-    if (!(l > 0)) throw new Error("A segment axis has no direction");
+    if (l <= 0) throw new Error("A segment axis has no direction");
     return [a[0] / l, a[1] / l, a[2] / l];
   }
 

@@ -79,7 +79,7 @@ export namespace AutoMovieHumanDeltoidSpan {
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
     const first: number = inputs.axis.upper(ROOT * inputs.bones.humerus);
-    const last: { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] } =
+    const last: IPieceLast =
       end(inputs);
 
     return {
@@ -91,4 +91,6 @@ export namespace AutoMovieHumanDeltoidSpan {
       knots: [[first, ROOT_GIRTH * inputs.tapes.bicep], last.knot],
     };
   }
+
+  interface IPieceLast { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
 }

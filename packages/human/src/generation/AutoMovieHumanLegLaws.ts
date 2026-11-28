@@ -83,7 +83,7 @@ export namespace AutoMovieHumanLegLaws {
     const patella: number =
       MIDPATELLA[female ? 0 : 1] * measures.stature * scale;
     const hip: number = AutoMovieHumanLegBones.HIP * measures.stature * scale;
-    const rows: { height: number; value: number }[] = [
+    const rows: IOfRow[] = [
       ...AutoMovieHumanLegMassPrior.THIGH.map(
         (
           row: IAutoMovieHumanLegMassPrior.IRow,
@@ -108,31 +108,33 @@ export namespace AutoMovieHumanLegLaws {
       rows.map((row: { height: number }): number => row.height),
       rows.map((row: { value: number }): number => row.value),
     );
-    const frontShare = (height: number): number =>
-      AutoMovieEngineNaturalSpline.evaluate(
+    function frontShare(height: number): number {
+      return AutoMovieEngineNaturalSpline.evaluate(
         skin,
         Math.max(rows[0]!.height, Math.min(rows.at(-1)!.height, height)),
       );
+    }
 
     // The lateral share of the breadth about the bone line: the thigh's from
     // the knee centre toward the crotch, the shank's from the ankle's site to
     // the knee centre.
     const T: typeof AutoMovieHumanReferenceOutlines =
       AutoMovieHumanReferenceOutlines;
-    const lateral = (height: number): number =>
-      height >= knee
+    function lateral(height: number): number {
+      return height >= knee
         ? T.at(T.THIGH_SPLIT, "lateral", (height - knee) / (crotch - knee))
         : T.at(T.SHANK_SPLIT, "lateral", (height - ankle) / (knee - ankle));
+    }
 
     // A site's box from its girth: the estimated breadth over depth at the
     // site's share of the ankle-to-crotch span (`AutoMovieHumanLegSectionProportion`,
     // estimated from the private reference set: no published source found).
-    const law = (
+    function law(
       height: number,
       girth: number,
-    ): IAutoMovieHumanLegWalk.ISiteLaw => {
+    ): IAutoMovieHumanLegWalk.ISiteLaw {
       const span: number = (height - malleolus) / (crotch - malleolus);
-      const box: { breadth: number; depth: number } =
+      const box: IOfBox =
         AutoMovieHumanLegSectionProportion.box(girth, span);
       const front: number = frontShare(height);
       const out: number = lateral(height) * box.breadth;
@@ -144,7 +146,7 @@ export namespace AutoMovieHumanLegLaws {
         edges: [box.depth * front, plus, -box.depth * (1 - front), -minus],
         girth,
       };
-    };
+    }
     const laws: Record<string, IAutoMovieHumanLegWalk.ISiteLaw> = {
       thigh: law(
         measures.glutealFurrowHeight * scale,
@@ -172,7 +174,7 @@ export namespace AutoMovieHumanLegLaws {
     const intermediate: string[] = [];
     for (const [share, ratio] of AutoMovieHumanLegGirth.THIGH) {
       const height: number = hip + share * (knee - hip);
-      if (!(height < laws.thigh!.height && height > laws.lowerThigh!.height))
+      if (height >= laws.thigh!.height || height <= laws.lowerThigh!.height)
         continue;
       const site: string = `shape.thigh.${share}`;
       laws[site] = law(height, ratio * measures.thighCircumference * scale);
@@ -188,4 +190,8 @@ export namespace AutoMovieHumanLegLaws {
     };
     return Object.assign(resolve, { intermediate });
   }
+
+  interface IOfRow { height: number; value: number }
+
+  interface IOfBox { breadth: number; depth: number }
 }

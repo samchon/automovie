@@ -10,6 +10,7 @@ import {
 import type {
   IAutoMovieLoftPhaseSource,
   IAutoMovieLoftSurfaceJet,
+  IAutoMovieResult,
   IAutoMovieViewCurves,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
@@ -61,9 +62,12 @@ export namespace ConstructionPhaseSourceComparison {
       );
       const at: IAutoMovieLoftPhaseSource.IStation =
         AutoMovieEngineLoftPhaseSource.station(principal, s);
-      const reading: IAutoMovieViewCurves.IReading | string =
+      const read: IAutoMovieResult<IAutoMovieViewCurves.IReading> =
         AutoMovieEngineViewCurves.at(prepared.curves[0]!, input.axis, s);
-      if (typeof reading === "string" || reading.scalar.stationJet === null) {
+      const reading: IAutoMovieViewCurves.IReading | null = read.success
+        ? read.value
+        : null;
+      if (reading === null || reading.scalar.stationJet === null) {
         failures.push(`original scalar jet absent at ${s}`);
         continue;
       }
@@ -201,11 +205,14 @@ function section(
 ): IAutoMovieViewSection.ISection {
   const values: number[] = source.curves.map(
     (curve: IAutoMovieViewCurves.ICurve): number => {
-      const reading: IAutoMovieViewCurves.IReading | string =
+      const read: IAutoMovieResult<IAutoMovieViewCurves.IReading> =
         AutoMovieEngineViewCurves.at(curve, input.axis, s);
-      if (typeof reading === "string" || reading.scalar.stationJet === null)
+      if (!read.success)
+        throw new Error(`actual scalar 2-jet unavailable at ${s}: ${read.reason}`);
+      const reading: IAutoMovieViewCurves.IReading = read.value;
+      if (reading.scalar.stationJet === null)
         throw new Error(
-          `actual scalar 2-jet unavailable at ${s}: ${typeof reading === "string" ? reading : reading.scalar.stationJetStatus}`,
+          `actual scalar 2-jet unavailable at ${s}: ${reading.scalar.stationJetStatus}`,
         );
       return reading.scalar.value;
     },

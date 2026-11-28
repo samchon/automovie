@@ -1,3 +1,4 @@
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeSeat,
@@ -106,7 +107,7 @@ export namespace AutoMovieHumanEyelid {
       const b: [number, number] = plane[(i + 1) % n]!;
       area += a[0] * b[1] - b[0] * a[1];
     });
-    if (!(area > 0))
+    if (area <= 0)
       throw new Error(
         `Lid margin ${aperture.name} runs clockwise; build it as the reflection of the canonical side`,
       );
@@ -131,22 +132,23 @@ export namespace AutoMovieHumanEyelid {
         return Math.hypot(b[0] - a[0], b[1] - a[1]);
       },
     );
-    const along = (from: number, to: number): number => {
+    function along(from: number, to: number): number {
       let s: number = 0;
       for (let i: number = from; i !== to; i = (i + 1) % n) s += step[i]!;
       return s;
-    };
-    const arc = (from: number, to: number): number[] => {
+    }
+    function arc(from: number, to: number): number[] {
       const out: number[] = [];
       for (let i: number = from; i !== to; i = (i + 1) % n) out.push(i);
       out.push(to);
       return out;
-    };
+    }
     const first: number[] = arc(medial, lateral);
     const second: number[] = arc(lateral, medial);
-    const height = (list: number[]): number =>
-      list.reduce((s: number, i: number): number => s + plane[i]![1], 0) /
+    function height(list: number[]): number {
+      return list.reduce((s: number, i: number): number => s + plane[i]![1], 0) /
       list.length;
+    }
     const upperArc: Set<number> = new Set(
       height(first) > height(second) ? first : second,
     );
@@ -173,15 +175,15 @@ export namespace AutoMovieHumanEyelid {
         // calibrated depth beyond its silhouette, never inside it.
         const rho: number = Math.hypot(plane[i]![0], plane[i]![1]);
         const depth: number = dot(sub(p, globe.centre), globe.forward);
-        const surface: number = AutoMovieHumanEyeGlobe.anterior(rho) + rule.gap;
+        const globeDepth: number | null = AutoMovieHumanEyeGlobe.anterior(rho);
         const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
-        const w: number = Number.isFinite(surface)
-          ? 1 - smoothstep(0.85 * radial, 0.95 * radial, rho)
-          : 0;
-        const free: number = Number.isFinite(surface)
-          ? Math.max(depth, surface)
-          : depth;
-        const placed: number = w > 0 ? w * surface + (1 - w) * free : free;
+        let placed: number = depth;
+        if (globeDepth !== null) {
+          const surface: number = globeDepth + rule.gap;
+          const w: number = 1 - smoothstep(0.85 * radial, 0.95 * radial, rho);
+          const free: number = Math.max(depth, surface);
+          placed = w > 0 ? w * surface + (1 - w) * free : free;
+        }
         const contact: AutoMovieVector3Tuple = add(
           p,
           scale(globe.forward, placed - depth),
@@ -247,16 +249,16 @@ export namespace AutoMovieHumanEyelid {
 
   /**
    * Depth of the globe's anterior surface along `forward` at the projection
-   * of a point, relative to the globe centre; NaN beyond its silhouette.
+   * of a point, relative to the globe centre; null beyond its silhouette.
    *
    * @param globe Globe frame
    * @param p Point in mm
-   * @returns Depth in mm
+   * @returns Depth in mm, or null where the projection misses the globe
    */
   export function surface(
     globe: IAutoMovieHumanEyelid.IGlobe,
     p: Readonly<AutoMovieVector3Tuple>,
-  ): number {
+  ): number | null {
     const d: AutoMovieVector3Tuple = sub(p, globe.centre);
     return AutoMovieHumanEyeGlobe.anterior(
       Math.hypot(dot(d, globe.lateral), dot(d, globe.up)),
@@ -317,7 +319,6 @@ export namespace AutoMovieHumanEyelid {
 
   /** Hermite smoothstep of `x` between `a` and `b`. */
   export function smoothstep(a: number, b: number, x: number): number {
-    const t: number = Math.min(1, Math.max(0, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
+    return AutoMovieEngineEnvelope.smooth((x - a) / (b - a));
   }
 }

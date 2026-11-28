@@ -1,6 +1,7 @@
 import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
 import { AutoMovieHumanConicRecentre } from "./AutoMovieHumanConicRecentre";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
 import {
   AutoMovieEngineLoftChain,
   AutoMovieEngineNaturalSpline,
@@ -18,6 +19,7 @@ import type {
   IAutoMovieLoftRelief,
   IAutoMovieLoftSectionFrame,
   IAutoMovieNaturalCubicSpline,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewLoft,
@@ -51,19 +53,17 @@ export namespace AutoMovieHumanConicLoft {
     const eases: number[] | undefined = roll.eases;
     if (eases === undefined || eases.length !== knots.length || values.length !== knots.length || knots.length < 2) throw new Error("roll: an eased roll needs one value and one ease per knot, at least two knots");
     for (let i: number = 0; i + 1 < knots.length; ++i) {
-      if (!(knots[i + 1]! > knots[i]!)) throw new Error("roll: the knots must increase");
-      const start = eases[i]!;
-      const end = eases[i + 1]!;
+      if (knots[i + 1]! <= knots[i]!) throw new Error("roll: the knots must increase");
+      const start: number = eases[i]!;
+      const end: number = eases[i + 1]!;
       // Placement holds the material angle across a turn. Its represented
       // endpoint difference can round below the sum of the two inactive eases.
       if (
-        !Number.isFinite(start) ||
-        !Number.isFinite(end) ||
         start < 0 ||
         end < 0 ||
         (values[i] !== values[i + 1] && start + end > knots[i + 1]! - knots[i]!)
       )
-        throw new Error("roll: the eases of the stretch from " + knots[i] + " to " + knots[i + 1] + " mm are negative, nonfinite or longer than it");
+        throw new Error("roll: the eases of the stretch from " + knots[i] + " to " + knots[i + 1] + " mm are negative or longer than it");
     }
     // The quintic smoothstep, its integral from 0 and its derivative, at a share of its window.
     const step = (t: number): number => t * t * t * (10 + t * (-15 + 6 * t));
@@ -148,12 +148,10 @@ export namespace AutoMovieHumanConicLoft {
   function carried(
     family: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up" | "roll">,
   ): IAutoMovieViewAxis.IAxis {
-    const made: IAutoMovieViewAxis.IAxis | string = AutoMovieViewAxis.jointed(
-      family.centres,
-      family.halves,
-      family.up,
-    );
-    if (typeof made === "string") throw new Error("course: " + made);
+    const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
+      AutoMovieViewAxis.jointed(family.centres, family.halves, family.up);
+    if (!madeResult.success) throw new Error("course: " + madeResult.reason);
+    const made: IAutoMovieViewAxis.IAxis = madeResult.value;
     if (family.roll === undefined) return made;
     const base: IAutoMovieViewAxis.IAxis = made;
     const read: (station: number) => [number, number, number] =
@@ -413,13 +411,12 @@ export namespace AutoMovieHumanConicLoft {
     ): IAutoMovieViewPart.IKnot[] => {
       const { end, length, one, two, s0, taper, bend } = prepared;
       const middle: number = along === null ? 0 : (end.centre?.[along] ?? 0);
-      const [x1, x2]: number[] =
-        end.own === true && along !== null
-          ? [pick(one), pick(two!)]
-          : [NaN, NaN];
+      // The own end's next two section reads, or null where the end is not its own.
+      const reads: number[] | null =
+        end.own === true && along !== null ? [pick(one), pick(two!)] : null;
+      const [x1, x2]: (number | undefined)[] = reads ?? [];
       const x0: number = value;
-      const own: boolean =
-        Number.isFinite(x1) && Math.abs(x0) > OWN_LEAST * s0;
+      const own: boolean = reads !== null && Math.abs(x0) > OWN_LEAST * s0;
       const q: number = own
         ? Math.min(TAPER.most, Math.max(TAPER.least, (x1! / x0 - 1) * length))
         : taper;
@@ -489,13 +486,13 @@ export namespace AutoMovieHumanConicLoft {
 
     // A tangent angle is kept on one branch along the station so its outline never jumps by a turn.
     const angle = (at: number): IAutoMovieViewPart.IOutline => {
-      let previous: number = NaN;
+      let previous: number | null = null;
       return share((chain: IAutoMovieHumanConicSection.IChain): number => {
         let value: number = Math.atan2(
           chain.input.tangents[at]![1],
           chain.input.tangents[at]![0],
         );
-        if (Number.isFinite(previous))
+        if (previous !== null)
           value += 2 * Math.PI * Math.round((previous - value) / (2 * Math.PI));
         previous = value;
         return value;
@@ -720,7 +717,7 @@ export namespace AutoMovieHumanConicLoft {
         { length: M },
         (_: unknown, j: number): number[] => at(j * step),
       );
-      if (ring.some((p: number[]): boolean => !p.every(Number.isFinite)))
+      if (ring.some((p: number[]): boolean => p.some((x: number): boolean => Math.abs(x) === Infinity)))
         continue;
       // Over the step from sample j to j + 1: its chord, and the larger of the turns at its two ends.
       const turns: number[] = ring.map((b: number[], j: number): number => {
@@ -889,7 +886,11 @@ export namespace AutoMovieHumanConicLoft {
         }
       });
     }
-    const flip = (v: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [v[0], v[1], -v[2]];
+    function flip(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      return [v[0], v[1], -v[2]];
+    }
+    const least: IAutoMovieHumanConicSection.Least | undefined =
+      admitHumanConicLeast(family.layout.least);
     return {
       name,
       centres: family.centres.map(flip),
@@ -927,22 +928,25 @@ export namespace AutoMovieHumanConicLoft {
           ): IAutoMovieHumanConicSection.IAnchor =>
             resolved(anchors[(K - j) % K]!, (K - j) % K),
         ),
-        ...(family.layout.least === undefined
+        ...(least === undefined
           ? {}
           : {
               least:
-                typeof family.layout.least === "number"
-                  ? family.layout.least
-                  : anchors.map(
-                      (
-                        _: IAutoMovieHumanConicSection.IAnchor,
-                        j: number,
-                      ): number =>
-                        AutoMovieHumanConicSection.leastOf(
-                          family.layout,
-                          K - 1 - j,
-                        )!,
-                    ),
+                least.type === "uniform"
+                  ? least
+                  : {
+                      type: "perArc",
+                      shoulders: anchors.map(
+                        (
+                          _: IAutoMovieHumanConicSection.IAnchor,
+                          j: number,
+                        ): number =>
+                          AutoMovieHumanConicSection.leastOf(
+                            family.layout,
+                            K - 1 - j,
+                          )!,
+                      ),
+                    },
             }),
       },
       knots: [...family.knots],

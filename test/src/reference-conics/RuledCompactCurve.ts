@@ -72,10 +72,10 @@ export namespace RuledCompactCurve {
     const breaks: number[] = [];
 
     /** A first nonzero Taylor jet owns the geometric tangent without replacing any actual derivative callback. */
-    const tangent = (
+    function tangent(
       span: number,
       end: boolean,
-    ): Readonly<AutoMovieVector2Tuple> | null => {
+    ): Readonly<AutoMovieVector2Tuple> | null {
       for (let order: number = 1; order <= 3; ++order) {
         const p: AutoMovieVector3Tuple = end
           ? jets[span]![order]!.at(-1)!
@@ -86,7 +86,7 @@ export namespace RuledCompactCurve {
         }
       }
       return null;
-    };
+    }
     for (let i: number = 0; i < curve.spans.length; ++i) {
       const j: number = i + 1;
       if (j === curve.spans.length && !curve.closed) break;
@@ -113,11 +113,11 @@ export namespace RuledCompactCurve {
     const period: number = prefix.at(-1)!;
 
     /** Binary lookup selects the requested incident source polynomial exactly at a stored phase boundary. */
-    const query = (
+    function query(
       t: number,
       order: 0 | 1 | 2 | 3 | 4 | 5,
       side?: "left" | "right",
-    ): Readonly<AutoMovieVector2Tuple> => {
+    ): Readonly<AutoMovieVector2Tuple> {
       if (order > 3) return [0, 0];
       let lo: number = 0;
       let hi: number = curve.spans.length - 1;
@@ -135,7 +135,7 @@ export namespace RuledCompactCurve {
         (t - prefix[lo]!) / curve.phaseIntervals[lo]!,
       );
       return [p[0], p[2]];
-    };
+    }
     return {
       accepted: true,
       planeMm: plane,
@@ -175,11 +175,13 @@ export namespace RuledCompactCurve {
         return null;
       const width: number = piece.domain[1] - prefix;
       if (!(width > 0) || prefix + width !== piece.domain[1]) return null;
-      const point = (at: number): Readonly<AutoMovieVector3Tuple> => [
+      function point(at: number): Readonly<AutoMovieVector3Tuple> {
+        return [
         piece.controls[at]![0],
         prepared.planeMm,
         piece.controls[at]![1],
       ];
+      }
       spans.push([point(0), point(1), point(2), point(3)]);
       widths.push(width);
       prefix += width;
@@ -201,12 +203,12 @@ export namespace RuledCompactCurve {
     toleranceMm: number,
     alive: () => boolean,
   ): Bound {
-    const prefixes = (curve: IAutoMovieCubicBezierCurve64): number[] => {
+    function prefixes(curve: IAutoMovieCubicBezierCurve64): number[] {
       const values: number[] = [0];
       for (const width of curve.phaseIntervals)
         values.push(values.at(-1)! + width);
       return values;
-    };
+    }
     const a: number[] = prefixes(original);
     const b: number[] = prefixes(candidate);
     const result: Bound = {

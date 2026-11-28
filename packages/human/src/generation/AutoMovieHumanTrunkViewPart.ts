@@ -10,6 +10,7 @@ import type {
   IAutoMovieHumanTrunkViews,
   IAutoMovieLoftContract,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
@@ -105,7 +106,7 @@ export namespace AutoMovieHumanTrunkViewPart {
         detail: "the trunk needs at least two sites above its perineum",
       });
     for (const s of views.sites)
-      if (!(s.front > s.back) || !(s.y > views.perineum.y))
+      if (s.front <= s.back || s.y <= views.perineum.y)
         diagnostics.push({
           producer: `view.${NAME}`,
           level: 2,
@@ -117,7 +118,7 @@ export namespace AutoMovieHumanTrunkViewPart {
 
     // Candidate shoulders remain candidate-dependent. Independent tape sites
     // retain the same box and solve once for this common original family.
-    const fullness: Map<string, { shoulder: number }> = new Map();
+    const fullness: Map<string, IAutoMovieHumanSectionSite.IShoulder> = new Map();
     let unavailable: boolean = false;
     for (const site of views.sites) {
       const plane: IAutoMovieHumanTrunkSectionFamily.IPlane | undefined =
@@ -157,14 +158,14 @@ export namespace AutoMovieHumanTrunkViewPart {
         unavailable = true;
         continue;
       }
-      if ("shoulder" in site.fullness) {
-        fullness.set(site.site, site.fullness);
+      const authored: IAutoMovieHumanTrunkViews.Fullness = site.fullness;
+      if (authored.type === "shoulder") {
+        fullness.set(site.site, authored);
         continue;
       }
       if (
-        plane.fullness !== site.fullness &&
-        (!("girth" in plane.fullness) ||
-          plane.fullness.girth !== site.fullness.girth)
+        plane.fullness !== authored &&
+        (plane.fullness.type !== "girth" || plane.fullness.girth !== authored.girth)
       ) {
         diagnostics.push({
           producer: `view.${NAME}`,
@@ -187,7 +188,7 @@ export namespace AutoMovieHumanTrunkViewPart {
       views.sites[views.sites.length - 1]!;
     if (
       top !== undefined &&
-      (!(top.y > last.y) || !Number.isFinite(top.y) || !Number.isFinite(top.x))
+      top.y <= last.y
     )
       return {
         part: null,
@@ -198,7 +199,7 @@ export namespace AutoMovieHumanTrunkViewPart {
             producer: `view.${NAME}`,
             level: 2,
             contract: "top closure",
-            detail: `top [${top.x}, ${top.y}] mm must be finite and above the last neck site at ${last.y} mm`,
+            detail: `top [${top.x}, ${top.y}] mm must be above the last neck site at ${last.y} mm`,
           },
         ],
       };
@@ -299,7 +300,7 @@ export namespace AutoMovieHumanTrunkViewPart {
           a.station - b.station,
       ),
     };
-    const axis: IAutoMovieHumanTrunkAxis.IResult | string =
+    const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> =
       AutoMovieHumanTrunkAxis.create(
         back,
         AutoMovieHumanSiteViewPart.outline(definition, 0),
@@ -308,7 +309,7 @@ export namespace AutoMovieHumanTrunkViewPart {
           ...(top === undefined ? {} : { top: top.y }),
         },
       );
-    if (typeof axis === "string")
+    if (!axisResult.success)
       return {
         part: null,
         view: null,
@@ -318,10 +319,11 @@ export namespace AutoMovieHumanTrunkViewPart {
             producer: `view.${NAME}`,
             level: 2,
             contract: "world back source",
-            detail: axis,
+            detail: axisResult.reason,
           },
         ],
       };
+    const axis: IAutoMovieHumanTrunkAxis.IResult = axisResult.value;
     const built: IAutoMovieHumanSourceDefinition =
       AutoMovieHumanSiteViewPart.define({
         name: NAME,

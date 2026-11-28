@@ -38,19 +38,19 @@ namespace FamilyConicPorts {
   export async function main(): Promise<void> {
     const [limbName, ringAt, margin, rail, ...digits]: string[] =
       process.argv.slice(2);
-    const member = (name: string | undefined): IAutoMovieHumanF1.IMember => {
+    function member(name: string | undefined): IAutoMovieHumanF1.IMember {
       const found: IAutoMovieHumanF1.IMember | undefined =
         AutoMovieHumanF1.FAMILIES.find(
           (m: IAutoMovieHumanF1.IMember): boolean => m.family.name === name,
         );
       if (found === undefined) throw new Error("no family named " + name);
       return found;
-    };
+    }
     const sources: Map<string, IAutoMovieViewPart> = new Map();
-    const partOf = (
+    function partOf(
       family: IAutoMovieHumanConicLoft.IFamily,
       from: number,
-    ): IAutoMovieViewPart => {
+    ): IAutoMovieViewPart {
       const to: number = family.knots.at(-1)!;
       const count: number = Math.ceil((to - from) / 2) + 1;
       return AutoMovieHumanConicLoft.part(
@@ -61,7 +61,7 @@ namespace FamilyConicPorts {
             from + ((to - from) * i) / (count - 1),
         ),
       );
-    };
+    }
     const limb: IAutoMovieHumanConicLoft.IFamily = member(limbName).family;
     const host: IAutoMovieViewPart = partOf(limb, limb.tips![1]!.from - 90);
     sources.set(limb.name, host);
@@ -72,7 +72,7 @@ namespace FamilyConicPorts {
     };
 
     // A world point on the limb's chart: the station of its foot on the course, found by stepping along the tangent, and its phase about it.
-    const chart = (p: number[]): [number, number] => {
+    function chart(p: number[]): [number, number] {
       let s: number = limb.tips![1]!.from;
       let frame: IAutoMovieLoftSectionFrame = host.axis.at(s);
       for (let k: number = 0; k < 20; ++k) {
@@ -99,7 +99,7 @@ namespace FamilyConicPorts {
           d[0]! * frame.u[0] + d[1]! * frame.u[1] + d[2]! * frame.u[2],
         ),
       ];
-    };
+    }
     const loops: Record<string, IAutoMovieConstructionPortLoop> = {};
     for (const name of digits) {
       const digit: IAutoMovieHumanConicLoft.IFamily = member(name).family;

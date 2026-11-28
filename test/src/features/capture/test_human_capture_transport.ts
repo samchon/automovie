@@ -71,12 +71,12 @@ export function test_human_capture_transport(): void {
     unchangedObservedOutcomes: true,
   };
   const failures: string[] = [];
-  const check: (condition: boolean, message: string) => void = (
+  function check(
     condition: boolean,
     message: string,
-  ): void => {
+  ): void {
     if (!condition) failures.push(message);
-  };
+  }
   const accepted: typeof selected = Transport.admit(
     selected,
     prior,
@@ -232,10 +232,12 @@ export function test_human_capture_transport(): void {
     }
     check(threw, "catalog/preflight source-only scope mismatch was admitted");
   }
-  const column: (x: number) => object = (x: number): object => ({
+  function column(x: number): object {
+    return ({
     start: { point: [x, 0, 0] },
     end: { point: [x, 1000, 0] },
   });
+  }
   const event: object = {
     owner: "join",
     event: {

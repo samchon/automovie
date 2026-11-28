@@ -176,10 +176,15 @@ namespace FamilyConicCoarse {
     );
   }
 
-  const fix = (x: number, digits: number = 3): string => x.toFixed(digits);
-  const pad = (value: string | number, width: number): string =>
-    String(value).padStart(width);
-  const lead = (value: string, width: number): string => value.padEnd(width);
+  function fix(x: number, digits: number = 3): string {
+    return x.toFixed(digits);
+  }
+  function pad(value: string | number, width: number): string {
+    return String(value).padStart(width);
+  }
+  function lead(value: string, width: number): string {
+    return value.padEnd(width);
+  }
 
   /** `--plan`: the decision record. */
   async function plan(base: string): Promise<void> {
@@ -198,8 +203,9 @@ namespace FamilyConicCoarse {
       const bound: number = FEATURES.includes(relief.name)
         ? BOUND.feature
         : BOUND.other;
-      const size = (r: number, c: number): number =>
-        r * (mirrored ? (c + 1) / 2 : c);
+      function size(r: number, c: number): number {
+        return r * (mirrored ? (c + 1) / 2 : c);
+      }
       const wall: (station: number, phase: number) => number = radius(family);
       let best: {
         label: string;
@@ -286,8 +292,9 @@ namespace FamilyConicCoarse {
           "\n",
       );
     }
-    const total = (pick: (row: IPlanned) => number): number =>
-      rows.reduce((sum: number, row: IPlanned): number => sum + pick(row), 0);
+    function total(pick: (row: IPlanned) => number): number {
+      return rows.reduce((sum: number, row: IPlanned): number => sum + pick(row), 0);
+    }
     const lines: string[] = [
       "f1's nets at coarser grids: the plan (issue #3197, stage B2). Written before any module changes; not revised after the frames.",
       "",
@@ -531,8 +538,9 @@ namespace FamilyConicCoarse {
         ["show", "HEAD:" + path.relative(root, file).replaceAll("\\", "/")],
         { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 },
       ).split("\n");
-      const head = (line: string): string | undefined =>
-        line.match(/^ {4}\{"name":"([^"]+)", /)?.[1];
+      function head(line: string): string | undefined {
+        return line.match(/^ {4}\{"name":"([^"]+)", /)?.[1];
+      }
       let done: number = 0;
       const lines: string[] = (await fs.readFile(file, "utf8"))
         .split("\n")
@@ -658,13 +666,14 @@ namespace FamilyConicCoarse {
       root,
       "test/.shots/family-conic-deviation",
     );
-    const read = async (
+    async function read(
       round: string,
       file: string,
-    ): Promise<Record<string, unknown>> =>
-      JSON.parse(
+    ): Promise<Record<string, unknown>> {
+      return JSON.parse(
         await fs.readFile(path.join(directory, round, file), "utf8"),
       ) as Record<string, unknown>;
+    }
     const [a, b]: Record<string, unknown>[] = [
       await read(accepted, "owners.json"),
       await read(fresh, "owners.json"),
@@ -673,8 +682,8 @@ namespace FamilyConicCoarse {
       await read(accepted, "deviation.json"),
       await read(fresh, "deviation.json"),
     ];
-    const table = (owners: Record<string, unknown>): Map<string, IOwner> =>
-      new Map(
+    function table(owners: Record<string, unknown>): Map<string, IOwner> {
+      return new Map(
         (owners.cells as { centreMm: number[]; owners: IOwner[] }[]).flatMap(
           (cell): [string, IOwner][] =>
             cell.owners.map((owner: IOwner): [string, IOwner] => [
@@ -683,6 +692,7 @@ namespace FamilyConicCoarse {
             ]),
         ),
       );
+    }
     const [before, after]: Map<string, IOwner>[] = [table(a!), table(b!)];
     const listed: {
       owner: string;
@@ -793,9 +803,9 @@ namespace FamilyConicCoarse {
       root,
       "test/.shots/family-conic-figure",
     );
-    const pixels = async (
+    async function pixels(
       file: string,
-    ): Promise<{ width: number; height: number; data: Uint8ClampedArray }> => {
+    ): Promise<{ width: number; height: number; data: Uint8ClampedArray }> {
       const image = await loadImage(file);
       const canvas = createCanvas(image.width, image.height);
       const context = canvas.getContext("2d");
@@ -805,7 +815,7 @@ namespace FamilyConicCoarse {
         height: image.height,
         data: context.getImageData(0, 0, image.width, image.height).data,
       };
-    };
+    }
     const rows: {
       file: string;
       changed: number;
@@ -906,10 +916,11 @@ namespace FamilyConicCoarse {
     const root: string = path.resolve(process.cwd(), "..");
     const base: string = path.join(root, "test/.shots/family-conic-coarse");
     await fs.mkdir(base, { recursive: true });
-    const value = (flag: string): string | undefined =>
-      process.argv
+    function value(flag: string): string | undefined {
+      return process.argv
         .find((a: string): boolean => a.startsWith(flag + "="))
         ?.slice(flag.length + 1);
+    }
     if (process.argv.includes("--plan")) await plan(base);
     const written: string | undefined = value("--modules");
     if (written !== undefined) await modules(root, base, written);

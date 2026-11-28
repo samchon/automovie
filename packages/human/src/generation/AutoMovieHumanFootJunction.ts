@@ -46,7 +46,7 @@ export namespace AutoMovieHumanFootJunction {
 
         return b > EPSILON ? (2 * b) / (a * a + b * b) : 0;
       })
-      .filter((v: number): boolean => Number.isFinite(v));
+      .filter((v: number): boolean => Math.abs(v) !== Infinity);
 
     return values.length
       ? values.reduce((s: number, v: number): number => s + v, 0) /

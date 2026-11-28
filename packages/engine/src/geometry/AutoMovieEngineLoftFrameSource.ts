@@ -24,7 +24,7 @@ export namespace AutoMovieEngineLoftFrameSource {
   export function retain(
     chain: IAutoMovieLoftChain,
     axis: IAutoMovieViewAxis.IAxis,
-  ): IAutoMovieLoftChain | string {
+  ): IAutoMovieLoftChain {
     if (axis.jet === undefined) return chain;
     const layers: IAutoMovieLoftChain.ILayer[] = [];
     for (const layer of chain.layers) {
@@ -149,14 +149,15 @@ export namespace AutoMovieEngineLoftFrameSource {
       layers[hi + 1]?.frame === undefined
     )
       return AutoMovieEngineLoftFrame.horizontal(s);
-    const frameOf: (k: number) => IAutoMovieLoftSectionFrame = (
-      k: number,
-    ): IAutoMovieLoftSectionFrame =>
-      layers[k]!.frame ?? AutoMovieEngineLoftFrame.horizontal(layers[k]!.y);
+    function frameOf(k: number): IAutoMovieLoftSectionFrame {
+      return (
+        layers[k]!.frame ?? AutoMovieEngineLoftFrame.horizontal(layers[k]!.y)
+      );
+    }
     const H: number = b.y - a.y;
 
     // Preserve the original Catmull-Rom origin tangents and rotation rates.
-    const tangent: (k: number) => Vec3 = (k: number): Vec3 => {
+    function tangent(k: number): Vec3 {
       const p: number = Math.max(0, k - 1);
       const n: number = Math.min(layers.length - 1, k + 1);
       const op: Vec3 = frameOf(p).origin;
@@ -165,16 +166,18 @@ export namespace AutoMovieEngineLoftFrameSource {
       return [0, 1, 2].map(
         (i: number): number => ((on[i]! - op[i]!) / span) * H,
       ) as Vec3;
-    };
-    const turn: (i: number) => Vec3 = (i: number): Vec3 =>
-      AutoMovieEngineLoftFrame.rate(
+    }
+    function turn(i: number): Vec3 {
+      return AutoMovieEngineLoftFrame.rate(
         frameOf(i),
         frameOf(i + 1),
         layers[i + 1]!.y - layers[i]!.y,
       );
-    const span: (i: number) => number = (i: number): number =>
-      layers[i + 1]!.y - layers[i]!.y;
-    const velocity: (k: number) => Vec3 = (k: number): Vec3 => {
+    }
+    function span(i: number): number {
+      return layers[i + 1]!.y - layers[i]!.y;
+    }
+    function velocity(k: number): Vec3 {
       const last: number = layers.length - 1;
       let w: Vec3;
       if (last === 1) w = turn(0);
@@ -197,7 +200,7 @@ export namespace AutoMovieEngineLoftFrameSource {
         ) as Vec3;
       }
       return [w[0] * H, w[1] * H, w[2] * H];
-    };
+    }
     return AutoMovieEngineLoftFrame.interpolate(
       frameOf(lo),
       frameOf(hi),

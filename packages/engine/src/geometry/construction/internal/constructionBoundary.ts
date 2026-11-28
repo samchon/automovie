@@ -1,7 +1,8 @@
 import type {
+  IAutoMovieFamily,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionSource,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftFrameSource } from "../../AutoMovieEngineLoftFrameSource";
@@ -48,12 +49,14 @@ export function constructionBoundary(
     return "The native ends have different phase or outward-orientation conventions.";
   const a: IAutoMovieLoftChain.ILayer = end(host, hostEnd);
   const b: IAutoMovieLoftChain.ILayer = end(part, partEnd);
-  const first: IAutoMovieLoftSectionSource.IEndpoint["field"] | string =
+  const firstResult: IAutoMovieResult<IAutoMovieFamily> =
     AutoMovieEngineLoftSectionConnect.capture(host, a.y, sign);
-  const last: IAutoMovieLoftSectionSource.IEndpoint["field"] | string =
+  const lastResult: IAutoMovieResult<IAutoMovieFamily> =
     AutoMovieEngineLoftSectionConnect.capture(part, b.y);
-  if (typeof first === "string") return first;
-  if (typeof last === "string") return last;
+  if (!firstResult.success) return firstResult.reason;
+  if (!lastResult.success) return lastResult.reason;
+  const first: IAutoMovieFamily = firstResult.value;
+  const last: IAutoMovieFamily = lastResult.value;
   if (first.kind !== "native" || last.kind !== "native")
     return "Different section orders require two actual native boundary families.";
   for (const key of ["extents", "shoulders"] as const)
@@ -67,10 +70,12 @@ export function constructionBoundary(
         )
           return `The native ends differ in ${key} ${q}, physical order ${derivative}.`;
 
-  const fa: Frames | string = frames(a);
-  const fb: Frames | string = frames(b);
-  if (typeof fa === "string") return fa;
-  if (typeof fb === "string") return fb;
+  const firstFrames = frames(a);
+  const lastFrames = frames(b);
+  if (!firstFrames.success) return firstFrames.reason;
+  if (!lastFrames.success) return lastFrames.reason;
+  const fa: Frames = firstFrames.value;
+  const fb: Frames = lastFrames.value;
   for (let derivative: number = 0; derivative < 3; derivative++)
     for (const key of ["origin", "u", "v"] as const) {
       const factor: number =
@@ -79,10 +84,12 @@ export function constructionBoundary(
         if (!close(factor * fa[derivative]![key][k]!, fb[derivative]![key][k]!))
           return `The native ends differ in frame ${key}, physical order ${derivative}.`;
     }
-  const la: readonly number[] | string = lift(a, host.order);
-  const lb: readonly number[] | string = lift(b, part.order);
-  if (typeof la === "string") return la;
-  if (typeof lb === "string") return lb;
+  const firstLift = lift(a, host.order);
+  const lastLift = lift(b, part.order);
+  if (!firstLift.success) return firstLift.reason;
+  if (!lastLift.success) return lastLift.reason;
+  const la: readonly number[] = firstLift.value;
+  const lb: readonly number[] = lastLift.value;
   for (let derivative: number = 0; derivative < 3; derivative++)
     if (
       !close((derivative === 1 ? 1 : sign) * la[derivative]!, lb[derivative]!)
@@ -116,10 +123,7 @@ type Vector = readonly [number, number, number];
  * A captured whole native generating family, independent of compatibility
  * density.
  */
-type Native = Extract<
-  IAutoMovieLoftSectionSource.IEndpoint["field"],
-  { kind: "native" }
->;
+type Native = Extract<IAutoMovieFamily, { kind: "native" }>;
 
 /*
  * Validate each chain's own density and binding without copying or changing it.
@@ -129,8 +133,8 @@ function rows(chain: IAutoMovieLoftChain): string | null {
     return `The native end of ${chain.name} has no valid section density/domain.`;
   for (let index: number = 0; index < chain.layers.length; index++) {
     const layer: IAutoMovieLoftChain.ILayer = chain.layers[index]!;
-    if (index > 0 && !(layer.y > chain.layers[index - 1]!.y))
-      return `The native chain ${chain.name} has no finite increasing regular domain.`;
+    if (index > 0 && layer.y <= chain.layers[index - 1]!.y)
+      return `The native chain ${chain.name} has no increasing regular domain.`;
     for (const key of ["coefficients", "slopes", "curvatures"] as const) {
       const row: number[] | undefined = layer[key];
       if (key === "curvatures" && row === undefined) continue;
@@ -158,14 +162,17 @@ function end(
  * Read complete numeric frame2 and verify any retained callable against its
  * snapshot.
  */
-function frames(layer: IAutoMovieLoftChain.ILayer): Frames | string {
+function frames(layer: IAutoMovieLoftChain.ILayer): IAutoMovieResult<Frames> {
   AutoMovieEngineLoftFrameSource.validate(layer);
   if (
     layer.frame === undefined ||
     layer.frameSlopes === undefined ||
     layer.frameCurvatures === undefined
   )
-    return "A shared native end needs actual complete frame2.";
+    return {
+      success: false,
+      reason: "A shared native end needs actual complete frame2.",
+    };
   const result: Frames = [
     layer.frame,
     layer.frameSlopes,
@@ -175,12 +182,18 @@ function frames(layer: IAutoMovieLoftChain.ILayer): Frames | string {
     for (const key of ["origin", "u", "v"] as const)
       for (let k: number = 0; k < 3; k++)
         if (frame[key].length !== 3)
-          return "A shared native end has incomplete/nonfinite frame2.";
+          return {
+            success: false,
+            reason: "A shared native end has incomplete/overflowed frame2.",
+          };
   if (layer.frameSource !== undefined) {
     const actual: ReturnType<NonNullable<typeof layer.frameSource.axis.jet>> =
       layer.frameSource.axis.jet!(layer.y);
     if (actual === null)
-      return "A shared native end has unavailable actual axis2.";
+      return {
+        success: false,
+        reason: "A shared native end has unavailable actual axis2.",
+      };
     const original: Frames = [actual.value, actual.first, actual.second];
     for (let derivative: number = 0; derivative < 3; derivative++)
       for (const key of ["origin", "u", "v"] as const)
@@ -188,9 +201,13 @@ function frames(layer: IAutoMovieLoftChain.ILayer): Frames | string {
           if (
             !close(original[derivative]![key][k]!, result[derivative]![key][k]!)
           )
-            return "The actual native-end axis2 differs from its retained frame2.";
+            return {
+              success: false,
+              reason:
+                "The actual native-end axis2 differs from its retained frame2.",
+            };
   }
-  return result;
+  return { success: true, value: result };
 }
 
 /*
@@ -200,24 +217,31 @@ function frames(layer: IAutoMovieLoftChain.ILayer): Frames | string {
 function lift(
   layer: IAutoMovieLoftChain.ILayer,
   order: number,
-): readonly number[] | string {
+): IAutoMovieResult<readonly number[]> {
   const rows: (number[] | undefined)[] = [
     layer.lift,
     layer.liftSlopes,
     layer.liftCurvatures,
   ];
   if (rows.every((row: number[] | undefined): boolean => row === undefined))
-    return [0, 0, 0];
+    return { success: true, value: [0, 0, 0] };
   const result: number[] = [];
   for (const row of rows) {
     if (row === undefined || row.length !== order)
-      return "A shared native end needs actual complete lift2.";
+      return {
+        success: false,
+        reason: "A shared native end needs actual complete lift2.",
+      };
     for (let q: number = 0; q < row.length; q++)
       if (row[q] !== row[0])
-        return "Different section orders do not support phase-dependent lift2.";
+        return {
+          success: false,
+          reason:
+            "Different section orders do not support phase-dependent lift2.",
+        };
     result.push(row[0]!);
   }
-  return result;
+  return { success: true, value: result };
 }
 
 /*
@@ -239,7 +263,7 @@ function regular(
     dot(normal, frame[1].origin) +
     displacement[1]! * size +
     displacement[0]! * dot(normal, normalFirst);
-  if (!(size > 0 && speed !== 0))
+  if (size <= 0 || speed === 0)
     return "The shared native end has a degenerate or nontransverse frame/lift jet.";
   if (dot(normal, frame[1].u) !== 0 || dot(normal, frame[1].v) !== 0)
     return "Different section orders require a boundary plane without normal turning.";

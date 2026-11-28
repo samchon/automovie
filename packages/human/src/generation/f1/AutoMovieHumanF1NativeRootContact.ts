@@ -66,7 +66,7 @@ export namespace AutoMovieHumanF1NativeRootContact {
     const prior: IPrior | undefined = priors[current.name];
     if (prior === undefined || prior.host !== hostFace)
       throw new Error("named original contact chart absent or host mismatch: " + current.name);
-    if (!(prior.part[0] >= source.domain[0] && prior.part[0] <= source.domain[1]))
+    if (prior.part[0] < source.domain[0] || prior.part[0] > source.domain[1])
       throw new Error("named point prior leaves the current cutter material domain: " + current.name);
     const point: AutoMovieVector3Tuple = source.point(...prior.part);
     const target: AutoMovieVector3Tuple = oldSource.point(...prior.part);
@@ -125,8 +125,8 @@ export namespace AutoMovieHumanF1NativeRootContact {
     hostFace: string,
     host: IAutoMovieViewPart,
   ): IResult {
-    if (!(Number.isFinite(old.phase) && old.from >= 0 && old.to <= 1 && old.to > old.from))
-      throw new Error("cutter seed window/phase must be finite and ordered");
+    if (old.from < 0 || old.to > 1 || old.to <= old.from)
+      throw new Error("cutter seed window must be ordered");
     const hostSource: IAutoMovieLoftViewFullSource.IReader = Full.create(host);
     const span: number = source.domain[1] - source.domain[0];
     const found: Radial.IResult = Radial.seed(

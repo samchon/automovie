@@ -127,7 +127,7 @@ export namespace AutoMovieHumanBodyBox {
     return of(measures)
       .filter(
         (b: IAutoMovieHumanBodyBox.IBox): boolean =>
-          !(b.girth >= b.rhombus - ROUNDING && b.girth <= b.box + ROUNDING),
+          b.girth < b.rhombus - ROUNDING || b.girth > b.box + ROUNDING,
       )
       .map(
         (

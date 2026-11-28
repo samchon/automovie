@@ -33,8 +33,11 @@ export namespace AutoMovieHumanEmptyProbes {
    */
   export type IProbe = IPlaced | IUnplaced;
 
+  export type LegacyProbe = Omit<IPlaced, "type"> | Omit<IUnplaced, "type">;
+
   /** A placed probe. */
   export interface IPlaced {
+    type: "placed";
     /**
      * The probe's name, unique in its listing; a mirrored twin's ends in
      * `.mirror`.
@@ -53,6 +56,7 @@ export namespace AutoMovieHumanEmptyProbes {
 
   /** A probe that could not be placed. */
   export interface IUnplaced {
+    type: "unplaced";
     /** The probe's name, unique in its listing. */
     name: string;
 
@@ -158,6 +162,7 @@ export namespace AutoMovieHumanEmptyProbes {
   ): IProbe {
     const station: number = (family.knots[0]! + family.knots.at(-1)!) / 2;
     return {
+      type: "placed",
       name,
       derivation: `the middle station ${round(station)} mm of the course of ${family.name}`,
       point: [
@@ -208,8 +213,9 @@ export namespace AutoMovieHumanEmptyProbes {
       );
     const derivation: string = `between ${short.family.name} at the middle station ${round(station)} mm of its course and ${long.family.name} at ${round(gap.other)} mm, where its course comes nearest`;
     return gap.gap >= gap.required
-      ? { name, derivation, point: gap.middle }
+      ? { type: "placed", name, derivation, point: gap.middle }
       : {
+          type: "unplaced",
           name,
           derivation,
           reason: `the facing walls stand ${round(gap.gap)} mm apart, under the ${round(gap.required)} mm that twice the larger ring phase spacing requires`,
@@ -233,8 +239,13 @@ export namespace AutoMovieHumanEmptyProbes {
       a.family.knots.at(-1)!,
     ];
     const derivation: string = `between ${label(a)} and ${label(b)}, walking ${label(a)}'s course from its first station ${round(first)} mm`;
-    if (!(first <= last))
-      return { name, derivation, reason: "the course has no station" };
+    if (first > last)
+      return {
+        type: "unplaced",
+        name,
+        derivation,
+        reason: "the course has no station",
+      };
     const aWall: AutoMovieHumanEmptyProbeWalls.IWall =
       AutoMovieHumanEmptyProbeWalls.prepare(a.family);
     const bWall: AutoMovieHumanEmptyProbeWalls.IWall =
@@ -276,12 +287,14 @@ export namespace AutoMovieHumanEmptyProbes {
           else below = mid;
         }
       return {
+        type: "placed",
         name,
         derivation: `${derivation}: the first station where the walls stand ${round(found.gap)} mm apart against ${round(found.required)} mm required, ${round(above)} mm`,
         point: found.middle,
       };
     }
     return {
+      type: "unplaced",
       name,
       derivation,
       reason:
@@ -298,16 +311,22 @@ export namespace AutoMovieHumanEmptyProbes {
    * @param probe The stored side's probe.
    * @returns The twin's probe.
    */
-  export function reflect(probe: IProbe): IProbe {
+  export function reflect(input: IProbe | LegacyProbe): IProbe {
+    const probe: IProbe = "type" in input
+      ? input
+      : "point" in input
+        ? { ...input, type: "placed" }
+        : { ...input, type: "unplaced" };
     const name: string = `${probe.name}.mirror`;
     const derivation: string = `the reflection in the median plane of ${probe.name}, ${probe.derivation}`;
-    return "point" in probe
+    return probe.type === "placed"
       ? {
+          type: "placed",
           name,
           derivation,
           point: [probe.point[0], probe.point[1], -probe.point[2]],
         }
-      : { name, derivation, reason: probe.reason };
+      : { type: "unplaced", name, derivation, reason: probe.reason };
   }
 
   /*

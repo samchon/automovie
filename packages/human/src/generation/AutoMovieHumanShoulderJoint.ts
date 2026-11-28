@@ -33,11 +33,10 @@ export namespace AutoMovieHumanShoulderJoint {
     if (
       acromion.length !== 3 ||
       neck.length !== 3 ||
-      ![...acromion, ...neck, scale].every(Number.isFinite) ||
-      !(scale > 0)
+      scale <= 0
     )
       throw new Error(
-        "Shoulder generic transfer needs finite points and positive calibration scale",
+        "Shoulder generic transfer needs three-coordinate points and positive calibration scale",
       );
     const a: AutoMovieVector3Tuple = [
       acromion[0]!,
@@ -48,7 +47,7 @@ export namespace AutoMovieHumanShoulderJoint {
     const dy: number = a[1] - n[1];
     const dz: number = a[2] - n[2];
     const length: number = Math.hypot(dy, dz);
-    if (!(dz < 0) || !(length > 0))
+    if (dz >= 0 || length <= 0)
       throw new Error(
         "Shoulder frontal chord must point outward from the internal neck overlap",
       );

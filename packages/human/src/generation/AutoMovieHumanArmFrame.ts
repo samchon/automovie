@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanArmFrame,
   IAutoMovieHumanArmWalk,
   IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanBendArc } from "./AutoMovieHumanBendArc";
@@ -19,7 +20,7 @@ export namespace AutoMovieHumanArmFrame {
    */
   export function create(
     input: IAutoMovieHumanArmFrame.IInput,
-  ): IAutoMovieHumanArmFrame.IOutput | string {
+  ): IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> {
     const {
       name,
       bones,
@@ -47,7 +48,7 @@ export namespace AutoMovieHumanArmFrame {
     function mapped(
       bone: number,
       share: number,
-    ): { bone: number; share: number } {
+    ): ICreateMappedResult {
       return bone < 2
         ? {
             bone: 0,
@@ -55,7 +56,7 @@ export namespace AutoMovieHumanArmFrame {
           }
         : { bone: bone - 1, share };
     }
-    const source: IAutoMovieHumanWalkPart.ISource | string =
+    const sourceResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> =
       AutoMovieHumanWalkPart.source({
         name,
         centres: [
@@ -115,6 +116,12 @@ export namespace AutoMovieHumanArmFrame {
         gap,
       });
 
-    return typeof source === "string" ? source : { source, run, humerus: d };
+    if (!sourceResult.success) return sourceResult;
+    return {
+      success: true,
+      value: { source: sourceResult.value, run, humerus: d },
+    };
   }
+
+  interface ICreateMappedResult { bone: number; share: number }
 }

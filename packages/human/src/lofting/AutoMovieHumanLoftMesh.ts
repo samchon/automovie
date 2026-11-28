@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftChain, AutoMovieEngineLoftTopology } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLoftMesh,
@@ -91,7 +91,7 @@ export namespace AutoMovieHumanLoftMesh {
     context: IAutoMovieHumanLoftMesh.IContext,
     name: string,
   ): void {
-    const last: { name: string; start: number } | undefined =
+    const last: IGroupLast | undefined =
       context.groups[context.groups.length - 1];
 
     // An empty previous range is replaced rather than kept.
@@ -119,7 +119,7 @@ export namespace AutoMovieHumanLoftMesh {
   ): IAutoMovieHumanLoftMesh.IPiece[] {
     const pieces: Map<
       string,
-      { piece: IAutoMovieHumanLoftMesh.IPiece; remap: Map<number, number> }
+      ISplitPiecesEntry
     > = new Map();
 
     context.groups.forEach(
@@ -128,10 +128,7 @@ export namespace AutoMovieHumanLoftMesh {
           context.groups[k + 1]?.start ?? context.indices.length;
 
         let entry:
-          | {
-              piece: IAutoMovieHumanLoftMesh.IPiece;
-              remap: Map<number, number>;
-            }
+          | ISplitEntry
           | undefined = pieces.get(g.name);
         if (entry === undefined) {
           entry = {
@@ -165,9 +162,9 @@ export namespace AutoMovieHumanLoftMesh {
               normals[3 * v + 2]!,
             );
             entry.piece.coordinates.push(
-              coordinates[3 * v] ?? NaN,
-              coordinates[3 * v + 1] ?? NaN,
-              coordinates[3 * v + 2] ?? NaN,
+              coordinates[3 * v] ?? Infinity,
+              coordinates[3 * v + 1] ?? Infinity,
+              coordinates[3 * v + 2] ?? Infinity,
             );
           }
           entry.piece.indices.push(local);
@@ -260,31 +257,9 @@ export namespace AutoMovieHumanLoftMesh {
     upper: readonly number[],
     upperPhases: readonly number[],
   ): void {
-    const L: { v: number; t: number }[] = ascending(lower, lowerPhases);
-    const U: { v: number; t: number }[] = ascending(upper, upperPhases);
-    const nL: number = L.length;
-    const nU: number = U.length;
-
-    // Sentinels one period later close the cycle without index arithmetic.
-    L.push({ v: L[0]!.v, t: L[0]!.t + 2 * Math.PI });
-    U.push({ v: U[0]!.v, t: U[0]!.t + 2 * Math.PI });
-
-    let i: number = 0;
-    let j: number = 0;
-    while (i < nL || j < nU) {
-      // Advance the lower ring when its next vertex comes first in phase;
-      // the triangle orientation matches `band`.
-      const advanceLower: boolean =
-        j >= nU || (i < nL && L[i + 1]!.t <= U[j + 1]!.t);
-
-      if (advanceLower) {
-        context.indices.push(L[i]!.v, U[j]!.v, L[i + 1]!.v);
-        i++;
-      } else {
-        context.indices.push(L[i]!.v, U[j]!.v, U[j + 1]!.v);
-        j++;
-      }
-    }
+    AutoMovieEngineLoftTopology.zipper(
+      context.indices, lower, lowerPhases, upper, upperPhases,
+    );
   }
 
   /**
@@ -304,13 +279,7 @@ export namespace AutoMovieHumanLoftMesh {
     apex: number,
     top: boolean,
   ): void {
-    const n: number = ring.length;
-    for (let i: number = 0; i < n; i++) {
-      const a: number = ring[i]!;
-      const b: number = ring[(i + 1) % n]!;
-      if (top) context.indices.push(apex, b, a);
-      else context.indices.push(apex, a, b);
-    }
+    AutoMovieEngineLoftTopology.cap(context.indices, ring, apex, top);
   }
 
   /**
@@ -360,30 +329,13 @@ export namespace AutoMovieHumanLoftMesh {
     return out;
   }
 
-  /*
-   * Ring vertices rotated to start at the smallest phase in `[0, 2pi)`.
-   */
-  function ascending(
-    ring: readonly number[],
-    phases: readonly number[],
-  ): { v: number; t: number }[] {
-    const reduced: number[] = phases.map(
-      (t: number): number => t - 2 * Math.PI * Math.floor(t / (2 * Math.PI)),
-    );
-    const start: number = reduced.reduce(
-      (best: number, t: number, i: number): number =>
-        t < reduced[best]! ? i : best,
-      0,
-    );
+  interface IGroupLast { name: string; start: number }
 
-    // Unwrap after the start so the sequence increases through one period.
-    const out: { v: number; t: number }[] = [];
-    for (let k: number = 0; k < ring.length; k++) {
-      const i: number = (start + k) % ring.length;
-      const t: number =
-        reduced[i]! < reduced[start]! ? reduced[i]! + 2 * Math.PI : reduced[i]!;
-      out.push({ v: ring[i]!, t });
-    }
-    return out;
+  interface ISplitPiecesEntry { piece: IAutoMovieHumanLoftMesh.IPiece; remap: Map<number, number> }
+
+  interface ISplitEntry {
+    piece: IAutoMovieHumanLoftMesh.IPiece;
+    remap: Map<number, number>;
   }
+
 }

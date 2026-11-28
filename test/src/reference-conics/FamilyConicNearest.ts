@@ -22,7 +22,9 @@ export namespace FamilyConicNearest {
     cells: Map<string, number[]>;
   }
 
-  const key = (i: number, j: number, k: number): string => i + "," + j + "," + k;
+  function key(i: number, j: number, k: number): string {
+    return i + "," + j + "," + k;
+  }
 
   /**
    * The reference triangles, filed by every cell their box touches.

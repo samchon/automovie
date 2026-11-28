@@ -1,4 +1,6 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
+import type { IAutoMovieHumanSiteControls } from "./IAutoMovieHumanSiteControls";
+import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 
 /**
  * Independent regional across extrema, including the exact source point owning
@@ -6,6 +8,10 @@ import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
  * AutoMovieHumanFootBreadth in Human.
  */
 export namespace IAutoMovieHumanFootBreadth {
+  export type IDefinition =
+    | IAutoMovieHumanSourceDefinition
+    | IAutoMovieHumanSiteControls.IOutput;
+
   /**
    * The actual source point owning one observed across support, calibration mm.
    *

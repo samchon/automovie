@@ -1,12 +1,17 @@
 import { AutoMovieEngineViewParameter } from "@automovie/engine";
-import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import { throwsError } from "../../internal/predicates";
 
 type P = IAutoMovieConstructionOutlineParameter;
 
 /**
- * `AutoMovieEngineViewParameter` maps a station to a source parameter: a root map
- * +-sqrt(distance from a pole) or an angle map 2 asin sqrt((s - bottom) /
+ * `AutoMovieEngineViewParameter` maps a station to a source parameter: a root
+ * map +-sqrt(distance from a pole) or an angle map 2 asin sqrt((s - bottom) /
  * span), with its inverse (`station`), its derivatives in the station (`jet`),
  * the station's in the parameter (`inverseJet`), and one parameter's
  * derivatives in another (`transferJet`).
@@ -16,11 +21,12 @@ type P = IAutoMovieConstructionOutlineParameter;
  *
  * Scenarios:
  *
- * 1. Root: 14 reads 2 and 6 reads -2 downward, and back; below the pole NaN,
- *    within tolerance of it 0; `jet` at 14 is (1/4, -1/32), `inverseJet` (4,
- *    2).
- * 2. Angle: 0, 1, 2, 3, 4 read 0, pi/3, pi/2, 2 pi/3, pi, and back; outside NaN;
- *    `jet` at 1 is (1/sqrt 3, -1/sqrt 27), `inverseJet` (sqrt 3, 1).
+ * 1. Root: 14 reads 2 and 6 reads -2 downward, and back; below the pole the read
+ *    is refused, within tolerance of it 0; `jet` at 14 is (1/4, -1/32),
+ *    `inverseJet` (4, 2).
+ * 2. Angle: 0, 1, 2, 3, 4 read 0, pi/3, pi/2, 2 pi/3, pi, and back; outside the
+ *    read is refused; `jet` at 1 is (1/sqrt 3, -1/sqrt 27), `inverseJet` (sqrt
+ *    3, 1).
  * 3. `contains` admits the domain and its tolerance, 5e-3 of the span (0.02 on [0,
  *    4]) or of the root coordinate's magnitude (0.05 at the pole 10), only:
  *    -0.01 and 9.99 are in and read as the endpoint, -0.1 and 9.9 are out;
@@ -29,6 +35,10 @@ type P = IAutoMovieConstructionOutlineParameter;
  *    (sqrt 3 / 2, -1/4); from [0, 4] to [1, 5] it matches central differences
  *    in the target parameter within 1e-6; a map to itself is (1, 0); outside a
  *    domain null.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names root and angle read and inverse jets, checked domains, ownership and transfer derivative comparisons.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries each map and inverse at authored stations, exercises tolerance and invalid domain input, and compares jets with closed forms or differences.
+ * @evidence contracts/development/testing.md#independent-expectations Differentiating sqrt distance and twice asin sqrt of a span gives the stated jets and inverses. The transfer follows the chain rule and a map transferred to itself has unit slope.
  */
 export function test_engine_geometry_view_parameter(): void {
   const V = AutoMovieEngineViewParameter;
@@ -36,8 +46,9 @@ export function test_engine_geometry_view_parameter(): void {
   const down: P = { type: "root", pole: 10, end: "top" };
   const angle: P = { type: "angle", bottom: 0, top: 4 };
   const shifted: P = { type: "angle", bottom: 1, top: 5 };
-  const near = (a: number, b: number, e: number = 1e-12): boolean =>
-    Math.abs(a - b) <= e;
+  function near(a: number, b: number, e: number = 1e-12): boolean {
+    return Math.abs(a - b) <= e;
+  }
 
   // 1.
   TestValidator.predicate(
@@ -49,7 +60,8 @@ export function test_engine_geometry_view_parameter(): void {
   );
   TestValidator.predicate(
     "root edges",
-    Object.is(V.at(up, 9), NaN) && V.at(up, 10 - 1e-14) === 0,
+    throwsError(() => V.at(up, 9), "past the bottom root pole 10") &&
+      V.at(up, 10 - 1e-14) === 0,
   );
   const rj = V.jet(up, 14)!;
   TestValidator.predicate(
@@ -76,7 +88,8 @@ export function test_engine_geometry_view_parameter(): void {
   );
   TestValidator.predicate(
     "angle outside",
-    Object.is(V.at(angle, -1), NaN) && Object.is(V.at(angle, 5), NaN),
+    throwsError(() => V.at(angle, -1), "outside the angle parameter [0, 4]") &&
+      throwsError(() => V.at(angle, 5), "outside the angle parameter [0, 4]"),
   );
   const aj = V.jet(angle, 1)!;
   TestValidator.predicate(
@@ -108,14 +121,21 @@ export function test_engine_geometry_view_parameter(): void {
     [V.at(angle, -0.01), V.at(up, 9.99)],
     [0, 0],
   );
-  const copied = V.prepare(angle);
+  const copied: IAutoMovieResult<P | undefined> = V.prepare(angle);
   TestValidator.predicate(
     "prepare",
-    copied !== angle && JSON.stringify(copied) === JSON.stringify(angle),
+    copied.success &&
+      copied.value !== angle &&
+      JSON.stringify(copied.value) === JSON.stringify(angle),
   );
-  TestValidator.predicate(
+  TestValidator.equals(
     "prepare refuses",
-    typeof V.prepare({ type: "angle", bottom: 4, top: 4 }) === "string",
+    V.prepare({ type: "angle", bottom: 4, top: 4 }),
+    {
+      success: false,
+      reason:
+        "angle parameter needs increasing endpoints and a representable span",
+    },
   );
 
   // 4.
@@ -129,7 +149,9 @@ export function test_engine_geometry_view_parameter(): void {
     near(special[0], Math.sqrt(3) / 2) && near(special[1], -0.25),
   );
   const transfer = V.transferJet(angle, shifted, 2.5)!;
-  const x = (y: number): number => V.at(angle, V.station(shifted, y));
+  function x(y: number): number {
+    return V.at(angle, V.station(shifted, y));
+  }
   const y0: number = V.at(shifted, 2.5);
   const h: number = 1e-4;
   TestValidator.predicate(

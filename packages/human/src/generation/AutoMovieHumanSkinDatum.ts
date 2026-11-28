@@ -42,7 +42,7 @@ export namespace AutoMovieHumanSkinDatum {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The wall's section is an affine map about its course point by `[a, b]` along `u` and `v`; a point of the section's plane moves with that map, its along-course offset kept.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One station, one frame, one ratio, one affine map.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads the ratio at the datum's own station, never a neighbouring datum's; nonpositive or nonfinite ratios are refused.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads the ratio at the datum's own station, never a neighbouring datum's; nonpositive ratios are refused.
    * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one point.
@@ -50,8 +50,8 @@ export namespace AutoMovieHumanSkinDatum {
   export function skin(point: AutoMovieVector3Tuple, wall: IWall): AutoMovieVector3Tuple {
     const station: number = wall.station(point);
     const [a, b]: readonly [number, number] = wall.ratio(station);
-    if (![a, b].every((k: number): boolean => Number.isFinite(k) && k > 0))
-      throw new Error("skin datum ratios must be finite and positive");
+    if (a <= 0 || b <= 0)
+      throw new Error("skin datum ratios must be positive");
     if (a === 1 && b === 1) return point;
     const frame: IFrame = wall.at(station);
     const q: AutoMovieVector3Tuple = F.sub(point, [frame.origin[0]!, frame.origin[1]!, frame.origin[2]!]);

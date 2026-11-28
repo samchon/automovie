@@ -91,11 +91,11 @@ export namespace AutoMovieHumanCaptureCurves {
                   (2 * Math.PI * j) / PHASES,
                 );
                 if (
-                  ![p[0], p[1], p[2]].every((v: number | undefined): boolean =>
-                    Number.isFinite(v),
+                  ![p[0]!, p[1]!, p[2]!].every(
+                    (v: number): boolean => Math.abs(v) !== Infinity,
                   )
                 )
-                  throw new Error("not finite");
+                  throw new Error("overflowed");
                 return [p[0]! / 1000, p[1]! / 1000, p[2]! / 1000];
               } catch {
                 flagged = true;

@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+
 /**
  * Horizontal original-source cut points with physical station and polar-phase
  * provenance.
@@ -20,5 +22,5 @@ export namespace IAutoMovieHumanGlutealCut {
    * Result of AutoMovieHumanGlutealCut.create. Preserve the existing point-only
    * consumer without preparing another field or solving another cut.
    */
-  export type CreateResult = [number, number][] | string;
+  export type CreateResult = IAutoMovieResult<[number, number][]>;
 }

@@ -1,3 +1,4 @@
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootGeometry,
@@ -32,8 +33,7 @@ export namespace AutoMovieHumanFootGeometry {
 
   /** Smoothstep on [0, 1], clamped. */
   export function smooth(x: number): number {
-    const t: number = Math.min(1, Math.max(0, x));
-    return t * t * (3 - 2 * t);
+    return AutoMovieEngineEnvelope.smooth(x);
   }
 
   /** Distance from a point to a segment. */
@@ -131,7 +131,8 @@ export namespace AutoMovieHumanFootGeometry {
   ): number {
     if (holds(from)) return from;
     let lo: number = from;
-    let hi: number = Number.NaN;
+    // Infinity marks a search that found no holding station.
+    let hi: number = Infinity;
     for (let i: number = 1; i <= ROOT_SCAN; i++) {
       const s: number = from + ((to - from) * i) / ROOT_SCAN;
       if (holds(s)) {
@@ -140,7 +141,7 @@ export namespace AutoMovieHumanFootGeometry {
       }
       lo = s;
     }
-    if (Number.isNaN(hi)) return fallback;
+    if (hi === Infinity) return fallback;
     for (let i: number = 0; i < ROOT_BISECTIONS; i++) {
       const m: number = 0.5 * (lo + hi);
       if (holds(m)) hi = m;

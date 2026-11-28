@@ -41,34 +41,35 @@ export namespace AutoMovieHumanArmLayers {
       { length: order },
       (_: unknown, m: number): number => (TWO_PI * m) / order,
     );
-    const ring = (q: number): Vec3[] =>
-      phases.map((t: number): Vec3 => law.point(q, t));
+    function ring(q: number): Vec3[] {
+      return phases.map((t: number): Vec3 => law.point(q, t));
+    }
 
     // The in-plane axis carried down from the level shoulder ring.
     const layers: number[] = law.layers;
     const top: number = layers[layers.length - 1]!;
     const bottom: number = layers[0]!;
-    const grid: { q: number; n: Vec3; u: Vec3 }[] = [
+    const grid: IOfGridItem[] = [
       { q: top, n: law.normal(top), u: [1, 0, 0] },
     ];
     for (let q: number = top - CARRY; q > bottom - 2 * CARRY; q -= CARRY) {
-      const last: { q: number; n: Vec3; u: Vec3 } = grid[grid.length - 1]!;
+      const last: IOfLast = grid[grid.length - 1]!;
       const n: Vec3 = law.normal(q);
       grid.push({ q, n, u: AutoMovieHumanLimbFrame.carry(last.u, last.n, n) });
     }
-    const axisAt = (q: number): Vec3 => {
+    function axisAt(q: number): Vec3 {
       const i: number = Math.min(
         grid.length - 1,
         Math.max(0, Math.floor((top - q) / CARRY)),
       );
       const g: { q: number; n: Vec3; u: Vec3 } = grid[i]!;
       return AutoMovieHumanLimbFrame.carry(g.u, g.n, law.normal(q));
-    };
+    }
 
     // A section in its own frame, its origin the centre of its ring.
-    const sample = (
+    function sample(
       q: number,
-    ): { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame } => {
+    ): IOfSampleResult {
       const points: Vec3[] = ring(q);
       const n: Vec3 = law.normal(q);
       const c: Vec3 = [mean(points, 0), mean(points, 1), mean(points, 2)];
@@ -77,8 +78,8 @@ export namespace AutoMovieHumanArmLayers {
         ring: points,
         frame: AutoMovieHumanLimbFrame.frame(o, n, axisAt(q)),
       };
-    };
-    const samples: { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }[] =
+    }
+    const samples: IOfSample[] =
       layers.map(sample);
     const stations: number[] = [0];
     for (let k: number = 1; k < samples.length; k++)
@@ -89,9 +90,9 @@ export namespace AutoMovieHumanArmLayers {
 
     const made: IAutoMovieLoftChain.ILayer[] = layers.map(
       (q: number, k: number): IAutoMovieLoftChain.ILayer => {
-        const own: { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame } =
+        const own: IOfOwn =
           samples[k]!;
-        const at = (dq: number): IAutoMovieHumanLimbFrame.ISample => {
+        function at(dq: number): IAutoMovieHumanLimbFrame.ISample {
           const s: { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame } = sample(
             q + dq,
           );
@@ -101,7 +102,7 @@ export namespace AutoMovieHumanArmLayers {
             frame: AutoMovieHumanHandSide.sidedFrame(s.frame, sign),
             ring: AutoMovieHumanHandSide.reflect(s.ring, sign),
           };
-        };
+        }
         return AutoMovieHumanLimbFrame.layer(
           {
             station: stations[k]!,
@@ -134,6 +135,16 @@ export namespace AutoMovieHumanArmLayers {
    * Parameter step of a layer's slopes.
    */
   const SLOPE_STEP: number = 0.05;
+
+  interface IOfGridItem { q: number; n: Vec3; u: Vec3 }
+
+  interface IOfLast { q: number; n: Vec3; u: Vec3 }
+
+  interface IOfSampleResult { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }
+
+  interface IOfSample { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }
+
+  interface IOfOwn { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }
 }
 
 const { dot, mean, norm, scale, sub, TWO_PI }: typeof AutoMovieHumanHandVector =

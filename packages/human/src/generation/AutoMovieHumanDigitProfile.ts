@@ -138,11 +138,11 @@ export namespace AutoMovieHumanDigitProfile {
     input: IAutoMovieHumanDigitProfile.IInput,
   ): IAutoMovieHumanDigitProfile.OfResult {
     const j1: number = input.joints[1];
-    const radiusAt = (s: number): number => {
+    function radiusAt(s: number): number {
       const [w, p, d] = input.base(s);
 
       return (w + (p + d) / 2) / 2;
-    };
+    }
 
     // Joint windows: centred on each joint, half a turn's length either side.
     const reliefs: IAutoMovieHumanDigitJointRelief.IInput[] = input.joints.map(
@@ -241,16 +241,17 @@ export namespace AutoMovieHumanDigitProfile {
     input: IAutoMovieHumanDigitProfile.IInput,
   ): IAutoMovieHumanDigitCrease.IInput[] {
     const [j0, j1] = input.joints;
-    const radiusAt = (s: number): number => {
+    function radiusAt(s: number): number {
       const [w, p, d] = input.base(s);
 
       return (w + (p + d) / 2) / 2;
-    };
+    }
     const loci: readonly number[] = input.thumb
       ? [j1, j0]
       : AutoMovieHumanDigitCrease.loci([0, j0, j1]);
-    const nearest = (at: number): number =>
-      radiusAt(Math.abs(at - j0) < Math.abs(at - j1) ? j0 : j1);
+    function nearest(at: number): number {
+      return radiusAt(Math.abs(at - j0) < Math.abs(at - j1) ? j0 : j1);
+    }
 
     return loci
       .filter((at: number): boolean => at > input.root)

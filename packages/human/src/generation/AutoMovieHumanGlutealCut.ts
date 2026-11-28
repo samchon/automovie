@@ -2,8 +2,8 @@ import { AutoMovieEngineIllinois, AutoMovieEngineLoftSectionNative, AutoMovieEng
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanGlutealCut,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -19,17 +19,19 @@ export namespace AutoMovieHumanGlutealCut {
     y: number,
     count: number,
   ): IAutoMovieHumanGlutealCut.CreateResult {
-    const cut: IAutoMovieHumanGlutealCut.IPoint[] | string = records(
+    const cut: IAutoMovieResult<IAutoMovieHumanGlutealCut.IPoint[]> = records(
       part,
       y,
       count,
     );
-    return typeof cut === "string"
-      ? cut
-      : cut.map(
-          (record: IAutoMovieHumanGlutealCut.IPoint): [number, number] =>
-            record.point,
-        );
+    if (!cut.success) return cut;
+    return {
+      success: true,
+      value: cut.value.map(
+        (record: IAutoMovieHumanGlutealCut.IPoint): [number, number] =>
+          record.point,
+      ),
+    };
   }
 
   /**
@@ -46,41 +48,48 @@ export namespace AutoMovieHumanGlutealCut {
     part: IAutoMovieViewPart,
     y: number,
     count: number,
-  ): IAutoMovieHumanGlutealCut.IPoint[] | string {
-    if (!Number.isFinite(y) || !Number.isInteger(count) || count < 4)
-      return `${part.name}: level cut needs a finite height and at least four integer phases.`;
+  ): IAutoMovieResult<IAutoMovieHumanGlutealCut.IPoint[]> {
+    if (count < 4)
+      return fail(`${part.name}: level cut needs at least four phases.`);
     try {
       const prepared: IAutoMovieLoftViewSource.IResult | null =
         AutoMovieEngineLoftViewSource.create(part);
       if (prepared === null || prepared.source === null)
-        return `${part.name}: level cut needs its admitted direct-fullness original: ${JSON.stringify(prepared?.diagnostics ?? [])}`;
+        return fail(`${part.name}: level cut needs its admitted direct-fullness original: ${JSON.stringify(prepared?.diagnostics ?? [])}`);
       const source: IAutoMovieLoftViewSource.ISource = prepared.source;
-      const partitions: number[] | string = stations(part, source);
-      if (typeof partitions === "string") return partitions;
-      const cache: Map<number, Station | string> = new Map();
-      function at(s: number, phi: number): Reading | string {
-        let station: Station | string | undefined = cache.get(s);
-        if (station === undefined) {
-          const values: IAutoMovieLoftViewRead.IValues | string =
+      const partitionResult: IAutoMovieResult<number[]> = stations(part, source);
+      if (!partitionResult.success) return partitionResult;
+      const partitions: number[] = partitionResult.value;
+      const cache: Map<number, IAutoMovieResult<Station>> = new Map();
+      function at(s: number, phi: number): IAutoMovieResult<Reading> {
+        let cached: IAutoMovieResult<Station> | undefined = cache.get(s);
+        if (cached === undefined) {
+          const values: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
             AutoMovieEngineLoftViewRead.values(source, s);
-          station =
-            typeof values === "string"
-              ? values
-              : {
+          cached = !values.success
+            ? values
+            : {
+                success: true,
+                value: {
                   frame: part.axis.at(s),
-                  point: values.extents.every(
+                  point: values.value.extents.every(
                     (value: number): boolean => value === 0,
                   )
                     ? null
-                    : AutoMovieEngineLoftSectionNative.point(values),
-                };
-          cache.set(s, station);
+                    : AutoMovieEngineLoftSectionNative.point(values.value),
+                },
+              };
+          cache.set(s, cached);
         }
-        if (typeof station === "string") return station;
+        if (!cached.success) return cached;
+        const station: Station = cached.value;
         if (station.point === null)
-          return { point: [...station.frame.origin], collapsed: true };
+          return {
+            success: true,
+            value: { point: [...station.frame.origin], collapsed: true },
+          };
         const local: [number, number] = station.point(phi);
-        return {
+        return { success: true, value: {
           point: AutoMovieEngineSolidVector.add(
             station.frame.origin,
             AutoMovieEngineSolidVector.add(
@@ -89,21 +98,22 @@ export namespace AutoMovieHumanGlutealCut {
             ),
           ),
           collapsed: false,
-        };
+        } };
       }
       const points: IAutoMovieHumanGlutealCut.IPoint[] = [];
       for (let k: number = 0; k < count; k++) {
         const phi: number = (2 * Math.PI * k) / count;
         const roots: number[] = [];
-        let prior: { station: number; residual: number } | undefined;
+        let prior: IRecordsPrior | undefined;
         for (const s of partitions) {
-          const value: Reading | string = at(s, phi);
-          if (typeof value === "string") return `${part.name}: ${value}`;
-          if (!value.point.every(Number.isFinite))
-            return `${part.name}: nonfinite original cut point at phase ${phi}.`;
+          const reading: IAutoMovieResult<Reading> = at(s, phi);
+          if (!reading.success) return fail(`${part.name}: ${reading.reason}`);
+          const value: Reading = reading.value;
+          if (!value.point.every((value: number): boolean => Math.abs(value) !== Infinity))
+            return fail(`${part.name}: overflowed original cut point at phase ${phi}.`);
           const residual: number = value.point[1] - y;
-          if (!Number.isFinite(residual))
-            return `${part.name}: nonfinite original height at phase ${phi}.`;
+          if (Math.abs(residual) === Infinity)
+            return fail(`${part.name}: overflowed original height at phase ${phi}.`);
           if (Math.abs(residual) <= TOLERANCE) roots.push(s);
           if (
             prior !== undefined &&
@@ -113,9 +123,9 @@ export namespace AutoMovieHumanGlutealCut {
           ) {
             const root: number | null = AutoMovieEngineIllinois.root(
               (q: number): number => {
-                const read: Reading | string = at(q, phi);
-                if (typeof read === "string") throw new Error(read);
-                return read.point[1] - y;
+                const read: IAutoMovieResult<Reading> = at(q, phi);
+                if (!read.success) throw new Error(read.reason);
+                return read.value.point[1] - y;
               },
               prior.station,
               s,
@@ -123,46 +133,51 @@ export namespace AutoMovieHumanGlutealCut {
               100,
             );
             if (root === null)
-              return `${part.name}: level cut did not converge at phase ${phi}.`;
+              return fail(`${part.name}: level cut did not converge at phase ${phi}.`);
             roots.push(root);
           }
           prior = { station: s, residual };
         }
         if (roots.length !== 1)
-          return `${part.name}: level cut has ${roots.length} discovered crossings at phase ${phi}; one regular bracket is required and bounded absence is not a geometric absence proof.`;
+          return fail(`${part.name}: level cut has ${roots.length} discovered crossings at phase ${phi}; one regular bracket is required and bounded absence is not a geometric absence proof.`);
         const s: number = roots[0]!;
-        const read: Reading | string = at(s, phi);
-        if (typeof read === "string") return `${part.name}: ${read}`;
+        const readResult: IAutoMovieResult<Reading> = at(s, phi);
+        if (!readResult.success)
+          return fail(`${part.name}: ${readResult.reason}`);
+        const read: Reading = readResult.value;
         if (read.collapsed)
-          return `${part.name}: the level cut collapses to its actual axis point at phase ${phi}.`;
+          return fail(`${part.name}: the level cut collapses to its actual axis point at phase ${phi}.`);
         if (Math.abs(read.point[1] - y) > TOLERANCE)
-          return `${part.name}: level cut has no admitted height residual.`;
-        const jet: ReturnType<typeof AutoMovieEngineConstruction.loftViewWorldJet> =
+          return fail(`${part.name}: level cut has no admitted height residual.`);
+        const result: ReturnType<typeof AutoMovieEngineConstruction.loftViewWorldJet> =
           AutoMovieEngineConstruction.loftViewWorldJet(source, part.axis, s, phi);
-        if (typeof jet === "string")
-          return `${part.name}: level cut transversality is unavailable: ${jet}`;
+        if (!result.success)
+          return fail(`${part.name}: level cut transversality is unavailable: ${result.reason}`);
+        const jet: typeof result.value = result.value;
         if (
           AutoMovieEngineSolidVector.norm(
             AutoMovieEngineSolidVector.sub(jet.p, read.point),
           ) > TOLERANCE
         )
-          return `${part.name}: original value and physical jet do not share the cut point.`;
+          return fail(`${part.name}: original value and physical jet do not share the cut point.`);
         if (
           Math.abs(jet.u[1]) <=
           64 * Number.EPSILON * Math.max(1, Math.hypot(...jet.u))
         )
-          return `${part.name}: the source is tangent to the height plane at phase ${phi}.`;
+          return fail(`${part.name}: the source is tangent to the height plane at phase ${phi}.`);
         points.push({
           point: [read.point[0], read.point[2]],
           station: s,
           phase: phi,
         });
       }
-      return points;
+      return { success: true, value: points };
     } catch (error: unknown) {
-      return `${part.name}: original level cut: ${error instanceof Error ? error.message : String(error)}`;
+      return fail(`${part.name}: original level cut: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
+
+  interface IRecordsPrior { station: number; residual: number }
 }
 
 /*
@@ -183,7 +198,7 @@ const SUBDIVISIONS: number = 8;
 function stations(
   part: IAutoMovieViewPart,
   source: IAutoMovieLoftViewSource.ISource,
-): number[] | string {
+): IAutoMovieResult<number[]> {
   const full: IAutoMovieViewOutline.IOutline[] =
     source.fullness.kind === "top"
       ? [...source.fullness.shoulders]
@@ -204,8 +219,8 @@ function stations(
         cap.near === null ? [cap.pole] : [cap.pole, cap.near],
     ),
   ];
-  if (!candidates.every(Number.isFinite))
-    return `${part.name}: level cut has a nonfinite source partition.`;
+  if (!candidates.every((value: number): boolean => Math.abs(value) !== Infinity))
+    return fail(`${part.name}: level cut has an overflowed source partition.`);
   const anchors: number[] = [
     ...new Set(
       candidates.filter(
@@ -213,7 +228,7 @@ function stations(
       ),
     ),
   ].sort((a: number, b: number): number => a - b);
-  return [
+  return { success: true, value: [
     ...new Set(
       anchors.flatMap((s: number, i: number): number[] =>
         i + 1 === anchors.length
@@ -225,7 +240,14 @@ function stations(
             ),
       ),
     ),
-  ].sort((a: number, b: number): number => a - b);
+  ].sort((a: number, b: number): number => a - b) };
+}
+
+/*
+ * A failed cut read with its reason.
+ */
+function fail(reason: string): IAutoMovieResult.IFailure {
+  return { success: false, reason };
 }
 
 /*

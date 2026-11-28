@@ -59,18 +59,7 @@ export interface IAutoMovieHumanSurfaceMerge {
    * The declared chords at each column, mm
    * (`AutoMovieEngineSolidBlendChain.IBlend.widths`).
    */
-  widths?: {
-    /**
-     * Declared host-side chord width in millimetres at each corresponding blend
-     * column, in phase order.
-     */
-    host: number[];
-    /**
-     * Declared part-side chord width in millimetres at each blend column; null
-     * means its part rail is constrained to one fixed station.
-     */
-    part: (number | null)[];
-  };
+  widths?: IAutoMovieHumanSurfaceMerge.IWidths;
 
   /**
    * The kind of the curve's parameter: `phase`, `angle` or `arc`
@@ -92,4 +81,21 @@ export interface IAutoMovieHumanSurfaceMerge {
    * the cutter. Absent, a merge.
    */
   diff?: boolean;
+}
+
+/** Named shapes of `IAutoMovieHumanSurfaceMerge`. */
+export namespace IAutoMovieHumanSurfaceMerge {
+  /** The `widths` of `IAutoMovieHumanSurfaceMerge`. */
+  export interface IWidths {
+    /**
+     * Declared host-side chord width in millimetres at each corresponding blend
+     * column, in phase order.
+     */
+    host: number[];
+    /**
+     * Declared part-side chord width in millimetres at each blend column; null
+     * means its part rail is constrained to one fixed station.
+     */
+    part: (number | null)[];
+  }
 }

@@ -26,7 +26,7 @@ export namespace PartConicInput {
   export async function load(root: string): Promise<T.Input> {
     const started: number = performance.now();
     const identities: T.Input["identities"] = [];
-    const read = async <Value>(relative: string): Promise<Value> => {
+    async function read<Value>(relative: string): Promise<Value> {
       const bytes: Buffer = await fs.readFile(path.join(root, relative));
       identities.push({
         path: relative,
@@ -34,7 +34,7 @@ export namespace PartConicInput {
         sha256: createHash("sha256").update(bytes).digest("hex"),
       });
       return JSON.parse(bytes.toString("utf8")) as Value;
-    };
+    }
     const observations: {
       skeleton: {
         nativeChart: string;

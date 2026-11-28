@@ -1,4 +1,4 @@
-import { AutoMovieEngineStationHermite } from "@automovie/engine";
+import { AutoMovieEngineEnvelope, AutoMovieEngineStationHermite } from "@automovie/engine";
 import type { IAutoMovieHumanTrunkSolve } from "@automovie/interface";
 
 /**
@@ -50,8 +50,7 @@ export namespace AutoMovieHumanTrunkSolve {
    * @returns The fade's weight.
    */
   export function smooth(x: number): number {
-    const t: number = Math.min(1, Math.max(0, x));
-    return t * t * (3 - 2 * t);
+    return AutoMovieEngineEnvelope.smooth(x);
   }
 
   /**
@@ -65,9 +64,7 @@ export namespace AutoMovieHumanTrunkSolve {
    * @returns The window's weight.
    */
   export function window(z: number, from: number, to: number): number {
-    const t: number = Math.min(1, Math.max(0, (z - from) / (to - from)));
-
-    return 1 - t * t * t * (t * (6 * t - 15) + 10);
+    return 1 - AutoMovieEngineEnvelope.smoother((z - from) / (to - from));
   }
 
   /**
@@ -121,14 +118,14 @@ export namespace AutoMovieHumanTrunkSolve {
       b.slope,
       b.value,
     ];
-    const read = (order: 0 | 1 | 2): number => {
+    function read(order: 0 | 1 | 2): number {
       const w: number[] = AutoMovieEngineStationHermite.weights(u, H, order, true);
 
       return w.reduce(
         (s: number, weight: number, k: number): number => s + weight * ends[k]!,
         0,
       );
-    };
+    }
 
     return { value: read(0), slope: read(1), curvature: read(2) };
   }

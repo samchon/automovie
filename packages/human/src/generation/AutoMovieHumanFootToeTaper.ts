@@ -70,8 +70,8 @@ export namespace AutoMovieHumanFootToeTaper {
       (q: [number, IAutoMovieHumanDigitSpan.IKnot], i: number): boolean =>
         i === 0 || q[0] > stations[i - 1]![0] + MIN_GAP,
     );
-    const share = (key: keyof IAutoMovieHumanDigitSpan.IKnot): number =>
-      kept.length < 2
+    function share(key: keyof IAutoMovieHumanDigitSpan.IKnot): number {
+      return kept.length < 2
         ? 1
         : AutoMovieHumanMonotoneCubic.interpolate(
             kept.map(
@@ -81,6 +81,7 @@ export namespace AutoMovieHumanFootToeTaper {
             ),
             Math.min(kept[kept.length - 1]![0], Math.max(kept[0]![0], s)),
           );
+    }
 
     return [share("width"), share("palmar"), share("dorsal")];
   }

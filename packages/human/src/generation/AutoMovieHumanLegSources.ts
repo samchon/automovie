@@ -73,6 +73,7 @@ export namespace AutoMovieHumanLegSources {
           (
             source: IAutoMovieHumanFootToeSources.ICandidate,
           ): IAutoMovieHumanBodyLane.IToe => ({
+            type: "toe",
             toe: source.part,
             definition: AutoMovieHumanToePart.define(source.part),
             fold: {

@@ -16,7 +16,7 @@ export namespace AutoMovieHumanHipSupportPlacement {
    *
    * @evidence contracts/development/implementation.md#principled-implementation Bilateral separation in the declared pelvis frame gives the signed support half-span B/2; only the selected joint's lateral offset changes and descendants follow the actual chain composer.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One pure owner is called by the real F1 narrow-body entry and made-input scenarios.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Requires an explicit finite-positive breadth within the existing BodyIdentity field's 800mm maximum; no clinical regression, missing-input prior, skin displacement or distal compensation is introduced.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Requires an explicit positive breadth within the existing BodyIdentity field's 800mm maximum; no clinical regression, missing-input prior, skin displacement or distal compensation is introduced.
    * @evidence contracts/development/common.md#meaningful-documentation Names frame, signed sides, independent preserved inputs and the trusted topology/frame premises separately from clinical identity.
    * @evidence contracts/development/implementation.md#efficient-algorithms One joint lookup and at most one chain copy use linear work/storage in joint count; an identical half-span returns the original chain.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The unchanged input preserves chain identity for the existing reference-frame reuse; changed input borrows every unchanged record and rotation.
@@ -29,15 +29,10 @@ export namespace AutoMovieHumanHipSupportPlacement {
   ): readonly IAutoMovieHumanSegmentJoint[] {
     const breadth: number = inputs.hipJointCentreBreadth;
     if (
-      !(
-        Number.isFinite(breadth) &&
-        breadth > 0 &&
-        breadth <= 800 &&
-        breadth / 2 > 0
-      )
+      breadth <= 0 || breadth > 800 || breadth / 2 <= 0
     )
       throw new Error(
-        "hipJointCentreBreadth must be finite and in (0,800] mm with a representable positive half-span",
+        "hipJointCentreBreadth must be in (0,800] mm with a representable positive half-span",
       );
     const selected: number = chain.findIndex(
       (entry: IAutoMovieHumanSegmentJoint): boolean => entry.name === joint,

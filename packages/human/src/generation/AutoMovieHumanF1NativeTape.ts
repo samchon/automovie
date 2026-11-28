@@ -28,17 +28,12 @@ export namespace AutoMovieHumanF1NativeTape {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources All preparations and bounded point arrays have call lifetime; only physical scalar tape readings survive.
    */
   export function read(
-    parts: { trunk: IAutoMovieViewPart; breast: IAutoMovieViewPart },
+    parts: IReadParts,
     revision: string,
     phases: number,
-    report?: (counts: {
-      sourcePreparations: number;
-      pointCalls: number;
-      stationPreparations: number;
-      elapsedMs: number;
-    }) => void,
+    report?: (counts: IReadReportCounts) => void,
   ): IAutoMovieHumanF1Engineering.IReading {
-    if (!(Number.isInteger(phases) && phases >= 32) || revision.length === 0)
+    if (phases < 32 || revision.length === 0)
       throw new Error(
         "native tape needs a source revision and at least32 angular samples",
       );
@@ -47,7 +42,7 @@ export namespace AutoMovieHumanF1NativeTape {
       pointCalls: number = 0,
       stationPreparations: number = 0;
     try {
-      const prepare = (part: IAutoMovieViewPart) => {
+      function prepare(part: IAutoMovieViewPart) {
         const native = AutoMovieEngineConstruction.constructionNativeProfile(part, {
           material: "f1.provisional.bare",
           binding: revision + ":" + part.name,
@@ -75,11 +70,11 @@ export namespace AutoMovieHumanF1NativeTape {
             y: f.origin[1] + p[0] * f.u[1] + p[1] * f.v[1],
             z: f.origin[2] + p[0] * f.u[2] + p[1] * f.v[2],
           };
-          if (![q.x, q.y, q.z].every(Number.isFinite))
-            throw new Error("nonfinite native tape point");
+          if (![q.x, q.y, q.z].every((value: number): boolean => Math.abs(value) !== Infinity))
+            throw new Error("overflowed native tape point");
           return q;
         };
-      };
+      }
       // The trunk rings read the bare wall; every relief stays excluded so the wall tapes scale exactly.
       const skin: IAutoMovieLoftViewFullSource.IReader = Full.create({
         ...parts.trunk,
@@ -87,17 +82,17 @@ export namespace AutoMovieHumanF1NativeTape {
       });
       sourcePreparations++;
       const breast = prepare(parts.breast);
-      const ring = (s: number): IAutoMovieVector3[] => {
+      function ring(s: number): IAutoMovieVector3[] {
         const at = skin.pointAt(s);
         return Array.from({ length: phases }, (_, k) => {
           pointCalls++;
           const [x, y, z] = at((2 * Math.PI * k) / phases);
-          if (![x, y, z].every(Number.isFinite))
-            throw new Error("nonfinite native tape point");
+          if (![x, y, z].every((value: number): boolean => Math.abs(value) !== Infinity))
+            throw new Error("overflowed native tape point");
           return { x, y, z };
         });
-      };
-      const perimeter = (points: IAutoMovieVector3[]): number => {
+      }
+      function perimeter(points: IAutoMovieVector3[]): number {
         const hull = AutoMovieEngineMath.convexHull2D(points);
         if (hull.length < 3) throw new Error("bare tape hull is not a loop");
         return hull.reduce(
@@ -107,7 +102,7 @@ export namespace AutoMovieHumanF1NativeTape {
           },
           0,
         );
-      };
+      }
       const domain: readonly [number, number] = [
         parts.breast.stations[0]!,
         parts.breast.stations.at(-1)!,
@@ -126,7 +121,7 @@ export namespace AutoMovieHumanF1NativeTape {
         next = parts.trunk.axis.at(1);
       const rise: number = next.origin[1] - frame.origin[1];
       if (
-        !(rise > 0) ||
+        rise <= 0 ||
         Math.abs(frame.u[1]) + Math.abs(frame.v[1]) > 64 * Number.EPSILON
       )
         throw new Error(
@@ -134,10 +129,7 @@ export namespace AutoMovieHumanF1NativeTape {
         );
       const station: number = (apex.y - frame.origin[1]) / rise;
       if (
-        !(
-          station >= parts.trunk.stations[0]! &&
-          station <= parts.trunk.stations.at(-1)!
-        )
+        station < parts.trunk.stations[0]! || station > parts.trunk.stations.at(-1)!
       )
         throw new Error("bust plane leaves the trunk source domain");
       const points: IAutoMovieVector3[] = ring(station);
@@ -169,14 +161,14 @@ export namespace AutoMovieHumanF1NativeTape {
       // Each wall tape lies in its site's plane, read by the site's field name from the calibration's list, whose stations come from the
       // one site owner (`AutoMovieHumanF1NativeSites`), so a tape and the caliper of the same site read one section. The bust tape keeps
       // its own plane through the breast's apex, above.
-      const site = (field: (typeof AutoMovieHumanF1NativeCalibration.WALL)[number][0]): number => {
+      function site(field: (typeof AutoMovieHumanF1NativeCalibration.WALL)[number][0]): number {
         const found = AutoMovieHumanF1NativeCalibration.WALL.find(
           ([name]): boolean => name === field,
         );
         if (found === undefined)
           throw new Error("native tape: the wall has no site " + field);
         return found[1];
-      };
+      }
       const result: IAutoMovieHumanF1Engineering.IReading = {
         bareBust,
         girths: {
@@ -196,5 +188,16 @@ export namespace AutoMovieHumanF1NativeTape {
         elapsedMs: performance.now() - began,
       });
     }
+  }
+
+  /** The `parts` argument of `read`. */
+  export interface IReadParts { trunk: IAutoMovieViewPart; breast: IAutoMovieViewPart }
+
+  /** The `counts` argument of the `report` argument of `read`. */
+  export interface IReadReportCounts {
+    sourcePreparations: number;
+    pointCalls: number;
+    stationPreparations: number;
+    elapsedMs: number;
   }
 }

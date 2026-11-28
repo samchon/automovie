@@ -32,9 +32,12 @@ export namespace AutoMovieHumanHandDigitChain {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
     const source: IAutoMovieHumanArmPrior.IDigit = prior.digits[index]!;
-    const at = (s: number): Vec3 => f.line.at(s);
-    const normalAt = (s: number): Vec3 =>
-      unit(sub(at(Math.max(0, s - STEP)), at(Math.min(f.cap, s + STEP))));
+    function at(s: number): Vec3 {
+      return f.line.at(s);
+    }
+    function normalAt(s: number): Vec3 {
+      return unit(sub(at(Math.max(0, s - STEP)), at(Math.min(f.cap, s + STEP))));
+    }
 
     // The reference's section density is a floor: see the stations' rule.
     const kept: number[] = AutoMovieHumanDigitStations.of(
@@ -46,7 +49,7 @@ export namespace AutoMovieHumanHandDigitChain {
 
     // The in-plane axis carried from the root toward the tip.
     const root: number = kept[0]!;
-    const grid: { s: number; n: Vec3; u: Vec3 }[] = [
+    const grid: IFingerOfGridItem[] = [
       { s: root, n: normalAt(root), u: [...prior.through] },
     ];
     for (
@@ -58,20 +61,22 @@ export namespace AutoMovieHumanHandDigitChain {
       const n: Vec3 = normalAt(Math.min(f.cap, s));
       grid.push({ s, n, u: AutoMovieHumanLimbFrame.carry(last.u, last.n, n) });
     }
-    const axisAt = (s: number): Vec3 => {
+    function axisAt(s: number): Vec3 {
       const i: number = Math.min(
         grid.length - 1,
         Math.max(0, Math.floor((s - root) / DIGIT_CARRY)),
       );
       const g = grid[i]!;
       return AutoMovieHumanLimbFrame.carry(g.u, g.n, normalAt(s));
-    };
-    const sample = (
+    }
+    function sample(
       s: number,
-    ): { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame } => ({
+    ): IFingerOfSampleResult {
+      return ({
       ring: f.ring(s),
       frame: AutoMovieHumanLimbFrame.frame(at(s), normalAt(s), axisAt(s)),
     });
+    }
 
     // Stations from the tip up: the length of the centre line.
     const ordered: number[] = [...kept].reverse();
@@ -90,7 +95,7 @@ export namespace AutoMovieHumanHandDigitChain {
           frame: sidedFrame(here.frame, sign),
           ring: reflect(here.ring, sign),
         };
-        const at_ = (ds: number): IAutoMovieHumanLimbFrame.ISample => {
+        function at_(ds: number): IAutoMovieHumanLimbFrame.ISample {
           const t = sample(s + ds);
           return {
             station:
@@ -99,7 +104,7 @@ export namespace AutoMovieHumanHandDigitChain {
             frame: sidedFrame(t.frame, sign),
             ring: reflect(t.ring, sign),
           };
-        };
+        }
         return AutoMovieHumanLimbFrame.layer(
           mine,
           s + SLOPE_STEP <= f.cap ? at_(SLOPE_STEP) : mine,
@@ -132,6 +137,10 @@ export namespace AutoMovieHumanHandDigitChain {
    * Step of a tube's tangent, mm.
    */
   const STEP: number = 0.2;
+
+  interface IFingerOfGridItem { s: number; n: Vec3; u: Vec3 }
+
+  interface IFingerOfSampleResult { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame }
 }
 
 const { sub, norm, unit }: typeof AutoMovieHumanHandVector =

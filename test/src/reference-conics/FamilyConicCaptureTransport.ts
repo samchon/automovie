@@ -275,7 +275,7 @@ export namespace FamilyConicCaptureTransport {
         let points: N.Point[] = [];
         let run: number = 0;
         let orientation: number = 0;
-        const flush: () => void = (): void => {
+        function flush(): void {
           if (points.length > 0)
             result.curves.push({
               id: id + "/" + run++,
@@ -284,7 +284,7 @@ export namespace FamilyConicCaptureTransport {
               colour: side === "start" ? "e29d24" : "218f73",
             });
           points = [];
-        };
+        }
         for (let i: number = 0; i < columns.length; i++) {
           const rawColumn: unknown = columns[i];
           const column: Record<string, unknown> =

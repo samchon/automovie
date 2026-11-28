@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import { rootsViewPolynomial } from "./rootsViewPolynomial";
 
 /*
@@ -27,20 +29,29 @@ export function rootsViewSinPolynomial(
   span: number,
   amplitude: number,
   interval: readonly [number, number] = [0, 1],
-): number[] | string {
+): IAutoMovieResult<number[]> {
   if (
     coefficients.length < 1 ||
     coefficients.length > 5 ||
-    !(span > 0) ||
+    span <= 0 ||
     offset < 0 ||
     offset + span > Math.PI ||
-    !(interval[0] >= 0 && interval[0] < interval[1] && interval[1] <= 1)
+    interval[0] < 0 ||
+    interval[0] >= interval[1] ||
+    interval[1] > 1
   )
-    return "affine source root needs finite degree-four terms and an increasing angular subinterval inside [0,pi]";
+    return {
+      success: false,
+      reason:
+        "affine source root needs degree-four terms and an increasing angular subinterval inside [0,pi]",
+    };
   if (amplitude === 0)
-    return rootsViewPolynomial(coefficients).filter(
-      (root: number): boolean => root > interval[0] && root < interval[1],
-    );
+    return {
+      success: true,
+      value: rootsViewPolynomial(coefficients).filter(
+        (root: number): boolean => root > interval[0] && root < interval[1],
+      ),
+    };
   const magnitude: number = Math.max(
     Math.abs(amplitude),
     ...coefficients.map(Math.abs),
@@ -56,7 +67,11 @@ export function rootsViewSinPolynomial(
         value === 0 && coefficients[i] !== 0,
     )
   )
-    return "affine source derivative terms cannot share a representable normalized scale";
+    return {
+      success: false,
+      reason:
+        "affine source derivative terms cannot share a representable normalized scale",
+    };
   while (polynomial.length > 1 && polynomial.at(-1) === 0) polynomial.pop();
   const rows: number[][] = [polynomial];
   const amplitudes: number[] = [sine];
@@ -68,12 +83,13 @@ export function rootsViewSinPolynomial(
     );
     amplitudes.push(amplitudes[order - 1]! * span);
     if (amplitudes[order] === 0)
-      return "affine source trigonometric derivatives are not finitely representable";
+      return {
+        success: false,
+        reason:
+          "affine source trigonometric derivatives are not finitely representable",
+      };
   }
-  const value: (order: number, t: number) => number = (
-    order: number,
-    t: number,
-  ): number => {
+  function value(order: number, t: number): number {
     let result: number = 0;
     const row: readonly number[] = rows[order]!;
     for (let i: number = row.length - 1; i >= 0; i--)
@@ -81,8 +97,8 @@ export function rootsViewSinPolynomial(
     const angle: number = offset + span * t;
     const wave: number = order % 2 === 0 ? Math.sin(angle) : Math.cos(angle);
     return result + (order % 4 < 2 ? 1 : -1) * amplitudes[order]! * wave;
-  };
-  const roots: (order: number) => number[] = (order: number): number[] => {
+  }
+  function roots(order: number): number[] {
     if (order === polynomial.length) {
       const angle: number = order % 2 === 0 ? 0 : Math.PI / 2;
       const root: number = (angle - offset) / span;
@@ -126,6 +142,6 @@ export function rootsViewSinPolynomial(
       if (root > interval[0] && root < interval[1]) found.push(root);
     }
     return [...new Set(found)].sort((a: number, b: number): number => a - b);
-  };
-  return roots(0);
+  }
+  return { success: true, value: roots(0) };
 }

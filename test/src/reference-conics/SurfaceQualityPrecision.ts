@@ -21,10 +21,10 @@ export async function SurfaceQualityPrecision(): Promise<void> {
       const faces: number[] = [], vertices: number[] = [], pointErrors: number[] = [];
       const edges: Map<string, { count: number; direction: number }> = new Map();
       let zeroBefore: number = 0, zeroAfter: number = 0, newlyDegenerate: number = 0;
-      const normal = (p: readonly number[], ids: readonly number[]): N.Point => {
+      function normal(p: readonly number[], ids: readonly number[]): N.Point {
         const a: number = ids[0]! * 3, b: number = ids[1]! * 3, c: number = ids[2]! * 3;
         return V.cross([p[b]! - p[a]!, p[b + 1]! - p[a + 1]!, p[b + 2]! - p[a + 2]!], [p[c]! - p[a]!, p[c + 1]! - p[a + 1]!, p[c + 2]! - p[a + 2]!]);
-      };
+      }
       for (let i: number = 0; i < positions.length; i += 3) pointErrors.push(1000 * Math.hypot(positions[i]! - mesh.positions[i]!, positions[i + 1]! - mesh.positions[i + 1]!, positions[i + 2]! - mesh.positions[i + 2]!));
       for (let i: number = 0; i < mesh.indices.length; i += 3) {
         const ids: number[] = [mesh.indices[i]!, mesh.indices[i + 1]!, mesh.indices[i + 2]!];
@@ -48,7 +48,9 @@ export async function SurfaceQualityPrecision(): Promise<void> {
     const pixels: object[] = [];
     for (const scene of scenes.filter((s: { name: string }): boolean => s.name.endsWith("-old") && (s.name.startsWith("adaptive") || s.name.startsWith("shared-support")))) {
       for (const view of ["front", "left", "high-oblique"]) {
-        const file = (name: string, shading: string): string => path.join(directory, "gpu." + scene.roi + "." + name + "." + view + "." + shading + ".clay.png");
+        function file(name: string, shading: string): string {
+          return path.join(directory, "gpu." + scene.roi + "." + name + "." + view + "." + shading + ".clay.png");
+        }
         const oldFlat: PNG = PNG.sync.read(await fs.readFile(file(scene.name, "flat"))), oldSmooth: PNG = PNG.sync.read(await fs.readFile(file(scene.name, "smooth")));
         const newFlat: PNG = PNG.sync.read(await fs.readFile(file(scene.name.replace("-old", "-new"), "flat"))), newSmooth: PNG = PNG.sync.read(await fs.readFile(file(scene.name.replace("-old", "-new"), "smooth")));
         pixels.push({ roi: scene.roi, condition: scene.name.replace("-old", ""), view, oldToNewFlat: difference(oldFlat, newFlat), oldToNewSmooth: difference(oldSmooth, newSmooth), sameOldMeshFlatToSmooth: difference(oldFlat, oldSmooth), sameNewMeshFlatToSmooth: difference(newFlat, newSmooth) });

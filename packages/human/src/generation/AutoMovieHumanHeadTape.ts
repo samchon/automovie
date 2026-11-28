@@ -56,11 +56,11 @@ export namespace AutoMovieHumanHeadTape {
     attachments: readonly IAutoMovieHumanHeadTape.P2[],
   ): IAutoMovieHumanHeadTape.IResult {
     if (
-      !(Number.isFinite(plan.tape) && plan.tape > 0) ||
+      plan.tape <= 0 ||
       attachments.length === 0 ||
       attachments.some(
         (point: IAutoMovieHumanHeadTape.P2): boolean =>
-          !point.every(Number.isFinite) || point[1] > plan.nasion,
+          point[1] > plan.nasion,
       )
     )
       throw new Error(
@@ -114,12 +114,7 @@ export namespace AutoMovieHumanHeadTape {
   ): IAutoMovieHumanHeadTape.ICourse {
     const [first, brow, crown]: readonly [number, number, number] = region;
     if (
-      !(
-        reader.source.domain[0] <= first &&
-        first < brow &&
-        brow < crown &&
-        crown === reader.source.domain[1]
-      )
+      reader.source.domain[0] > first || first >= brow || brow >= crown || crown !== reader.source.domain[1]
     )
       throw new Error(
         "Head tape source has no ordered original cranial region",
@@ -329,7 +324,7 @@ export namespace AutoMovieHumanHeadTape {
         ): number => b.lengthMm - a.lengthMm,
       );
       const selected: IAutoMovieHumanHeadTape.ICourse = simplex[0]!;
-      const exhausted: boolean = !(step <= 1e-7);
+      const exhausted: boolean = step > 1e-7;
       if (exhausted)
         throw new Error(
           `Head tape numerical search budget unresolved: ${JSON.stringify({ region, coordinates: selected.coordinates, step, evaluations, unavailable })}`,
@@ -393,11 +388,8 @@ export namespace AutoMovieHumanHeadTape {
     const low: Trial = trial(1.6);
     const high: Trial = trial(6);
     if (
-      !(
-        (low.course.lengthMm - plan.tape) *
-          (high.course.lengthMm - plan.tape) <=
-        0
-      )
+      (low.course.lengthMm - plan.tape) *
+          (high.course.lengthMm - plan.tape) > 0
     )
       throw new Error(
         `Public head tape has no retained-family bracket: target=${plan.tape}, source lengths=${low.course.lengthMm},${high.course.lengthMm}`,

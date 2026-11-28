@@ -11,15 +11,7 @@ export namespace IAutoMovieHumanBodySurfaceNormals {
   /** A chain's sections at a station and its two difference neighbours. */
   export interface IStationJet {
     /** Actual world value/phase tangent plan, independent of physical station2. */
-    here: (phaseRadians: number) => {
-      /** Sampled position in the curve's source frame, millimetres. */
-      p: AutoMovieVector3Tuple;
-      /**
-       * First derivative of the world position with respect to section phase,
-       * millimetres per radian; it is not normalized.
-       */
-      t: AutoMovieVector3Tuple;
-    };
+    here: (phaseRadians: number) => IStationJetHereResult;
 
     /** The station STEP mm below, clamped into the chain. */
     lo: IStationSample;
@@ -32,5 +24,16 @@ export namespace IAutoMovieHumanBodySurfaceNormals {
   export interface IStationSample {
     /** Actual world point reader retained by this normal calculation. */
     at: (phaseRadians: number) => AutoMovieVector3Tuple;
+  }
+
+  /** The result of `here` of `IStationJet`. */
+  export interface IStationJetHereResult {
+    /** Sampled position in the curve's source frame, millimetres. */
+    p: AutoMovieVector3Tuple;
+    /**
+     * First derivative of the world position with respect to section phase,
+     * millimetres per radian; it is not normalized.
+     */
+    t: AutoMovieVector3Tuple;
   }
 }

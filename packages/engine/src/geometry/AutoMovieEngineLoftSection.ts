@@ -5,16 +5,17 @@ import type {
   IAutoMovieLoftSectionLegacy,
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftSectionSource,
+  IAutoMovieResult,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftSectionBoundary } from "./AutoMovieEngineLoftSectionBoundary";
 import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionLegacy } from "./AutoMovieEngineLoftSectionLegacy";
 import { AutoMovieEngineLoftSectionNative } from "./AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
 import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
+import { loftChainSampling } from "./internal/loftChainSampling";
 
 /** Local station plans of explicit source and continuation generating fields. */
 export namespace AutoMovieEngineLoftSection {
@@ -76,24 +77,25 @@ export namespace AutoMovieEngineLoftSection {
     if (selected === null) return null;
     if (selected.kind === "source")
       return AutoMovieEngineLoftSectionNative.phase(
-        need(AutoMovieEngineLoftViewRead.values(selected.data, station)),
+        admitted(AutoMovieEngineLoftViewRead.values(selected.data, station)),
       );
     if (selected.kind === "family") return familyPhase(selected.field);
     const span: Owner & { kind: "span" } = selected;
     if (span.span.kind === "native")
       return AutoMovieEngineLoftSectionNative.phase(
-        need(AutoMovieEngineLoftSectionBoundary.values(span.span.law, station)),
+        admitted(
+          AutoMovieEngineLoftSectionBoundary.values(span.span.law, station),
+        ),
       );
-    const mixed: Extract<
-      IAutoMovieLoftSectionConnect.ISpan,
-      { kind: "mixed" }
-    > = span.span;
+    const mixed: IAutoMovieLoftSectionConnect.ISpanMixed = span.span;
     const w: Weight = weight(mixed, station);
     if (w[0] === 0 && station === mixed.basis.binding.station)
       return familyPhase(mixed.basis.field);
     const native: (phi: number) => IAutoMovieLoftSectionPhase =
       AutoMovieEngineLoftSectionNative.phase(
-        need(AutoMovieEngineLoftSectionBoundary.values(mixed.native, station)),
+        admitted(
+          AutoMovieEngineLoftSectionBoundary.values(mixed.native, station),
+        ),
       );
     if (w[0] === 1 && (station === mixed.from || station === mixed.to))
       return native;
@@ -120,23 +122,24 @@ export namespace AutoMovieEngineLoftSection {
     if (selected === null) return null;
     if (selected.kind === "source")
       return AutoMovieEngineLoftSectionNative.jet(
-        need(AutoMovieEngineLoftViewRead.jets(selected.data, station)),
+        admitted(AutoMovieEngineLoftViewRead.jets(selected.data, station)),
       );
     if (selected.kind === "family") return familyJet(selected.field);
     if (selected.span.kind === "native")
       return AutoMovieEngineLoftSectionNative.jet(
-        need(AutoMovieEngineLoftSectionBoundary.read(selected.span.law, station)),
+        admitted(
+          AutoMovieEngineLoftSectionBoundary.read(selected.span.law, station),
+        ),
       );
-    const mixed: Extract<
-      IAutoMovieLoftSectionConnect.ISpan,
-      { kind: "mixed" }
-    > = selected.span;
+    const mixed: IAutoMovieLoftSectionConnect.ISpanMixed = selected.span;
     const w: Weight = weight(mixed, station);
     if (w[0] === 0 && station === mixed.basis.binding.station)
       return familyJet(mixed.basis.field);
     const native: (phi: number) => IAutoMovieLoftSectionJet =
       AutoMovieEngineLoftSectionNative.jet(
-        need(AutoMovieEngineLoftSectionBoundary.read(mixed.native, station)),
+        admitted(
+          AutoMovieEngineLoftSectionBoundary.read(mixed.native, station),
+        ),
       );
     if (w[0] === 1 && (station === mixed.from || station === mixed.to))
       return native;
@@ -164,20 +167,32 @@ type Family = IAutoMovieLoftSectionSource.IEndpoint["field"];
 /*
  * One admitted explicit station owner or genuine legacy absence.
  */
-type Owner =
-  | { kind: "family"; field: Family }
-  | { kind: "source"; data: IAutoMovieLoftSectionSource.ISource["data"] }
-  | {
-      kind: "span";
-      span: Exclude<IAutoMovieLoftSectionConnect.ISpan, { kind: "basis" }>;
-    };
+type Owner = Owner.IFamily | Owner.IOwnerSource | Owner.IOwnerSpan;
+
+/** Named shapes of `Owner`. */
+namespace Owner {
+  export interface IOwnerSpan {
+    kind: "span";
+    span: Exclude<IAutoMovieLoftSectionConnect.ISpan, { kind: "basis" }>;
+  }
+
+  export interface IOwnerSource {
+    kind: "source";
+    data: IAutoMovieLoftSectionSource.ISource["data"];
+  }
+
+  export interface IFamily {
+    kind: "family";
+    field: Family;
+  }
+}
 
 /*
  * Validate explicit original ownership before choosing its actual changed-span
  * law.
  */
 function owner(chain: IAutoMovieLoftChain, station: number): Owner | null {
-  const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(chain, station);
+  const [lo, hi]: [number, number] = loftChainSampling.bracket(chain, station);
   const source: IAutoMovieLoftSectionSource.ISource | null =
     AutoMovieEngineLoftSectionSource.validate(chain, lo, hi);
   const span: IAutoMovieLoftSectionConnect.ISpan | null =
@@ -188,7 +203,9 @@ function owner(chain: IAutoMovieLoftChain, station: number): Owner | null {
     (value: IAutoMovieLoftChain.ILayer): boolean => value.y === station,
   );
   const endpoint: IAutoMovieLoftSectionSource.IEndpoint | null =
-    layer === undefined ? null : AutoMovieEngineLoftSectionSource.endpoint(layer);
+    layer === undefined
+      ? null
+      : AutoMovieEngineLoftSectionSource.endpoint(layer);
   if (endpoint !== null) return { kind: "family", field: endpoint.field };
   if (
     chain.layers[lo] !== layer &&
@@ -206,9 +223,9 @@ function owner(chain: IAutoMovieLoftChain, station: number): Owner | null {
 /*
  * A premise failure is never interpreted as source absence.
  */
-function need<T>(value: T | string): T {
-  if (typeof value === "string") throw new Error(value);
-  return value;
+function admitted<T>(result: IAutoMovieResult<T>): T {
+  if (!result.success) throw new Error(result.reason);
+  return result.value;
 }
 
 /*
@@ -284,7 +301,7 @@ function familyJet(field: Family): (phi: number) => IAutoMovieLoftSectionJet {
  * Define the complete legacy field on the receiving span, not beyond its host.
  */
 function extension(
-  span: Extract<IAutoMovieLoftSectionConnect.ISpan, { kind: "mixed" }>,
+  span: IAutoMovieLoftSectionConnect.ISpanMixed,
   station: number,
   order: 0 | 2,
 ): IAutoMovieLoftSectionLegacy.IPrepared {
@@ -303,7 +320,7 @@ function extension(
  * Quintic flat weight has zero first/second derivatives at both exact ends.
  */
 function weight(
-  span: Extract<IAutoMovieLoftSectionConnect.ISpan, { kind: "mixed" }>,
+  span: IAutoMovieLoftSectionConnect.ISpanMixed,
   station: number,
 ): Weight {
   const h: number = span.to - span.from;

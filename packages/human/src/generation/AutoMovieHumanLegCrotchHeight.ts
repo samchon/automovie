@@ -21,7 +21,7 @@ export namespace AutoMovieHumanLegCrotchHeight {
    * @throws {Error} When either input is not positive.
    */
   export function of(input: IAutoMovieHumanLegCrotchHeight.IInput): number {
-    if (!(input.inseam > 0) || !(input.ankleHeight > 0))
+    if (input.inseam <= 0 || input.ankleHeight <= 0)
       throw new Error(
         "The crotch height needs a positive inseam and ankle height",
       );

@@ -41,7 +41,7 @@ export namespace AutoMovieHumanFootSurface {
     body: IAutoMovieHumanBodyCalibration,
     scale: number,
   ): IAutoMovieHumanFootSurface.IOutput {
-    if (!(Number.isFinite(scale) && scale > 0) || body.skeleton === undefined)
+    if (scale <= 0 || body.skeleton === undefined)
       throw new Error(
         "Foot exterior requires a calibrated skeleton and positive metre scale",
       );
@@ -133,7 +133,7 @@ function side(
   ];
 
   // The heel is plantar skin posterior to the ankle, not an ankle-tube vertex.
-  let heel: { course: number; result: IMinimum } | undefined;
+  let heel: ISideHeel | undefined;
   for (let course: number = 0; course < hind.length; course++) {
     const address: IAddress = hind[course]!;
     const result: IMinimum = minimum(
@@ -142,7 +142,7 @@ function side(
         along(point) <= 0 ? point[1] : Infinity,
     );
     if (
-      Number.isFinite(result.score) &&
+      Math.abs(result.score) !== Infinity &&
       (heel === undefined || result.score < heel.result.score)
     )
       heel = { course, result };
@@ -151,10 +151,10 @@ function side(
     throw new Error(`Canonical ${own} foot has no posterior plantar sample`);
   // A ball belongs to the nearest retained plantar source point beneath its
   // own MTP, not to an obsolete forefoot chain ordinal or reversed end ring.
-  const plantar = (
+  function plantar(
     centre: AutoMovieVector3Tuple,
-  ): { course: number; result: IMinimum } => {
-    let best: { course: number; result: IMinimum } | undefined;
+  ): ISidePlantarResult {
+    let best: ISideBest | undefined;
     for (let index: number = 0; index < front.length; index++) {
       const result: IMinimum = minimum(
         front[index]!,
@@ -169,20 +169,20 @@ function side(
     if (best === undefined)
       throw new Error(`Canonical ${own} foot has no forefoot courses`);
     return best;
-  };
-  const medialPoint: { course: number; result: IMinimum } = plantar(
+  }
+  const medialPoint: ISideMedialPoint = plantar(
     joint("HalluxProximal").position,
   );
-  const lateralPoint: { course: number; result: IMinimum } = plantar(
+  const lateralPoint: ISideLateralPoint = plantar(
     joint("Toe5Proximal").position,
   );
   const medialCourse: number = medialPoint.course;
   const lateralCourse: number = lateralPoint.course;
   const medial: IMinimum = medialPoint.result;
   const lateral: IMinimum = lateralPoint.result;
-  if (!Number.isFinite(medial.score) || !Number.isFinite(lateral.score))
+  if (Math.abs(medial.score) === Infinity || Math.abs(lateral.score) === Infinity)
     throw new Error(`Canonical ${own} foot lacks plantar metatarsal samples`);
-  const heelResult: { course: number; result: IMinimum } = heel;
+  const heelResult: ISideHeelResult = heel;
 
   // Retain the canonical posterior/lateral footprint extrema as real vertices;
   // coarse phase spacing must not silently shorten or narrow the source foot.
@@ -346,7 +346,7 @@ function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
  */
 function unit(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   const length: number = Math.hypot(...vector);
-  if (!(length > 1e-12))
+  if (length <= 1e-12)
     throw new Error("Foot exterior requires a nondegenerate anatomical axis");
   return [vector[0] / length, vector[1] / length, vector[2] / length];
 }
@@ -362,3 +362,15 @@ function freeze<T extends object>(value: T): T {
   Object.freeze(value);
   return value;
 }
+
+interface ISideHeel { course: number; result: IMinimum }
+
+interface ISidePlantarResult { course: number; result: IMinimum }
+
+interface ISideBest { course: number; result: IMinimum }
+
+interface ISideMedialPoint { course: number; result: IMinimum }
+
+interface ISideLateralPoint { course: number; result: IMinimum }
+
+interface ISideHeelResult { course: number; result: IMinimum }

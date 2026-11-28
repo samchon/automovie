@@ -61,7 +61,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
       "-original-ruled-baseline",
   );
   await fs.mkdir(out, { recursive: true });
-  const phase = async (stage: string, details: object = {}): Promise<void> => {
+  async function phase(stage: string, details: object = {}): Promise<void> {
     const record: object = {
       pid: process.pid,
       phase: stage,
@@ -73,7 +73,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
     process.stdout.write(
       JSON.stringify({ event: "reference-ruled-phase", out, ...record }) + "\n",
     );
-  };
+  }
   await phase("input", {
     noProgressDeadlineMs: 60000,
     generationDeadlineMs: 180000,
@@ -98,13 +98,13 @@ export async function ReferenceRuledBaseline(): Promise<void> {
       "The f1 supply no longer selects the explicitly investigated original ruled recipe.",
     );
   const identities: { original: Member; actual: string }[] = [];
-  const read = async (actual: string, original: Member): Promise<Buffer> => {
+  async function read(actual: string, original: Member): Promise<Buffer> {
     const bytes: Buffer = await fs.readFile(actual);
     if (bytes.length !== original.bytes || hash(bytes) !== original.sha256)
       throw new Error("Saved source commitment differs: " + actual);
     identities.push({ original, actual });
     return bytes;
-  };
+  }
   const recipe: Recipe = JSON.parse(
     (
       await read(

@@ -28,8 +28,9 @@ export namespace AutoMovieHumanFootBodyChain {
   ): IAutoMovieLoftChain {
     const order: number = AutoMovieHumanFootBody.ORDER;
     const last: number = body.stations.length - 1;
-    const sided = (station: number): IAutoMovieHumanLimbFrame.ISample =>
-      AutoMovieHumanFootReflection.sample(body.sample(station), sign);
+    function sided(station: number): IAutoMovieHumanLimbFrame.ISample {
+      return AutoMovieHumanFootReflection.sample(body.sample(station), sign);
+    }
     const layers: IAutoMovieLoftChain.ILayer[] = body.stations.map(
       (station: number, j: number): IAutoMovieLoftChain.ILayer => {
         const here: IAutoMovieHumanLimbFrame.ISample = sided(station);
@@ -38,8 +39,9 @@ export namespace AutoMovieHumanFootBodyChain {
         const h: Controls = AutoMovieHumanLimbFrame.controls(here, order);
         const a: Controls = AutoMovieHumanLimbFrame.controls(sided(lo), order);
         const b: Controls = AutoMovieHumanLimbFrame.controls(sided(hi), order);
-        const slope = (p: readonly number[], q: readonly number[]): number[] =>
-          p.map((v: number, i: number): number => (q[i]! - v) / (hi - lo));
+        function slope(p: readonly number[], q: readonly number[]): number[] {
+          return p.map((v: number, i: number): number => (q[i]! - v) / (hi - lo));
+        }
         return {
           y: station,
           frame: here.frame,

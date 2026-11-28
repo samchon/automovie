@@ -5,6 +5,7 @@ import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
+  IAutoMovieHumanConicPose,
   IAutoMovieHumanF1Placement,
   IAutoMovieHumanF1Placing,
   IAutoMovieHumanSegmentFrame,
@@ -202,10 +203,7 @@ export namespace AutoMovieHumanF1Placement {
     family: IAutoMovieHumanConicLoft.IFamily,
     at: IAutoMovieHumanF1Placement.IFrames = REFERENCE,
     locals?: IAutoMovieHumanF1Placement.ILocals,
-  ): {
-    family: IAutoMovieHumanConicLoft.IFamily;
-    station: ((station: number) => number) | null;
-  } {
+  ): IAutoMovieHumanConicPose.IReposeResult {
     const centres: AutoMovieVector3Tuple[] = course(family.name, at, locals);
     if (centres.length !== family.centres.length)
       throw new Error(
@@ -217,15 +215,13 @@ export namespace AutoMovieHumanF1Placement {
           family.centres.length,
       );
     const segments: string[] = runs(family.name);
-    const carried = (run: number, d: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-      F.toWorldDirection(
+    function carried(run: number, d: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      return F.toWorldDirection(
         frame(segments[run]!, at),
         F.toLocalDirection(frame(segments[run]!), d),
       );
-    const posed: {
-      family: IAutoMovieHumanConicLoft.IFamily;
-      station: ((station: number) => number) | null;
-    } = AutoMovieHumanConicPose.repose(
+    }
+    const posed: IReposePosed = AutoMovieHumanConicPose.repose(
       family,
       centres,
       direction(family.name + ".up", at),
@@ -257,5 +253,10 @@ export namespace AutoMovieHumanF1Placement {
             }),
       },
     };
+  }
+
+  interface IReposePosed {
+    family: IAutoMovieHumanConicLoft.IFamily;
+    station: ((station: number) => number) | null;
   }
 }

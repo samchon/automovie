@@ -67,10 +67,12 @@ export namespace CompactCurveSource {
         sum + 2 * p.controls.length,
       0,
     );
-    const same = (
+    function same(
       a: Readonly<AutoMovieVector2Tuple>,
       b: Readonly<AutoMovieVector2Tuple>,
-    ): boolean => a[0] === b[0] && a[1] === b[1];
+    ): boolean {
+      return a[0] === b[0] && a[1] === b[1];
+    }
     for (let i: number = 1; i < pieces.length; ++i)
       if (same(pieces[i - 1]!.controls.at(-1)!, pieces[i]!.controls[0]!))
         coordinates -= 2;
@@ -205,11 +207,11 @@ export namespace CompactCurveSource {
     let queries: number = 0;
 
     // Source breaks need exact side jets: an epsilon offset would conflate phase scale and source noise.
-    const evaluate = (
+    function evaluate(
       t: number,
       order: 0 | 1 | 2 | 3 | 4 | 5,
       side?: "left" | "right",
-    ): Readonly<AutoMovieVector2Tuple> => {
+    ): Readonly<AutoMovieVector2Tuple> {
       ++queries;
       if (order > 3) return [0, 0];
       let parameter: number = Math.max(0, Math.min(period, t));
@@ -243,7 +245,7 @@ export namespace CompactCurveSource {
             ],
           );
       return values[0]!;
-    };
+    }
     return {
       curve: {
         domain: { start: 0, end: period },

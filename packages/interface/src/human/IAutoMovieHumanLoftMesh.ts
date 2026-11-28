@@ -17,18 +17,20 @@ export namespace IAutoMovieHumanLoftMesh {
      * from its `start` index-buffer offset up to the next group's start. Groups
      * name the curve interval that generated them.
      */
-    groups: {
-      /** Chain identity used to address this mesh interval. */
-      name: string;
-      /**
-       * Offset into the flat triangle index buffer at group creation, measured
-       * in index entries (not vertices or triangle count). split reads from
-       * this offset to the next group offset, or indices.length for the last
-       * group.
-       */
-      start: number;
-    }[];
+    groups: IGroup[];
   }
+
+  export type IGroup = {
+    /** Chain identity used to address this mesh interval. */
+    name: string;
+    /**
+     * Offset into the flat triangle index buffer at group creation, measured
+     * in index entries (not vertices or triangle count). split reads from
+     * this offset to the next group offset, or indices.length for the last
+     * group.
+     */
+    start: number;
+  };
 
   /** One named piece of a split mesh, with its own compact vertex buffers. */
   export interface IPiece {
@@ -57,15 +59,14 @@ export namespace IAutoMovieHumanLoftMesh {
    * entry identifies its bottom/top end and its world-space apex in
    * millimetres; an undefined entry adds no fan.
    */
-  export type FansCaps = readonly (
-    | {
-        /** Which end of the chain receives this fan cap. */
-        end: "bottom" | "top";
-        /** Cap apex in the source's registered frame, millimetres. */
-        point: [number, number, number];
-      }
-    | undefined
-  )[];
+  export type FansCaps = readonly (IFanCap | undefined)[];
+
+  export type IFanCap = {
+    /** Which end of the chain receives this fan cap. */
+    end: "bottom" | "top";
+    /** Cap apex in the source's registered frame, millimetres. */
+    point: [number, number, number];
+  };
 
   /**
    * Borrowed world-space [x, y, z] points in millimetres. The mesh writer

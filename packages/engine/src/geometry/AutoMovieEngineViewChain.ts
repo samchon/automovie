@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieConicFieldJet,
+  IAutoMovieResult,
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
@@ -44,12 +45,12 @@ import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
  *   belong to that side alone, which the reading marks as sided.
  *
  * Phases are reduced as the native view section reduces them
- * (`AutoMovieEngineViewConic`): any finite phase, by the IEEE remainder `phi % 2pi`,
- * which is exact in binary64 and takes constant time; the reduction is periodic
- * in the binary64 value of 2pi, so a phase of magnitude x carries the rounding
- * of that constant times x / 2pi. One {@link read} owns that reduction, the arc
- * lookup and the point on the ray; every reader takes its point and direction
- * from it.
+ * (`AutoMovieEngineViewConic`): any finite phase, by the IEEE remainder `phi %
+ * 2pi`, which is exact in binary64 and takes constant time; the reduction is
+ * periodic in the binary64 value of 2pi, so a phase of magnitude x carries the
+ * rounding of that constant times x / 2pi. One {@link read} owns that reduction,
+ * the arc lookup and the point on the ray; every reader takes its point and
+ * direction from it.
  *
  * {@link jets} gives the native source's radius Hessian over the station and the
  * phase: the arc point `B(s, t)` is carried through the shared conic algebra
@@ -69,22 +70,24 @@ export namespace AutoMovieEngineViewChain {
     input: IAutoMovieViewChain.IInput,
   ): IAutoMovieViewChain.ISection {
     const K: number = input.points.length;
-    const fail = (fault: string): IAutoMovieViewChain.ISection => ({
-      input,
-      arcs: [],
-      joins: [],
-      fault,
-    });
+    function fail(fault: string): IAutoMovieViewChain.ISection {
+      return {
+        input,
+        arcs: [],
+        joins: [],
+        fault,
+      };
+    }
     if (K < 3 || input.tangents.length !== K || input.shoulders.length !== K)
       return fail(
         `a chain needs at least 3 points with one tangent and shoulder each (${K}, ${input.tangents.length}, ${input.shoulders.length})`,
       );
     for (let j: number = 0; j < K; ++j) {
-      if (!(Math.hypot(...input.points[j]!) > 0))
+      if (Math.hypot(...input.points[j]!) <= 0)
         return fail(`point ${j} stands on the course point`);
-      if (!(Math.hypot(...input.tangents[j]!) > 0))
+      if (Math.hypot(...input.tangents[j]!) <= 0)
         return fail(`point ${j}: its tangent is zero`);
-      if (!(input.shoulders[j]! > 0 && input.shoulders[j]! < 1))
+      if (input.shoulders[j]! <= 0 || input.shoulders[j]! >= 1)
         return fail(`arc ${j}: shoulder ${input.shoulders[j]} outside (0, 1)`);
     }
 
@@ -97,7 +100,7 @@ export namespace AutoMovieEngineViewChain {
       while (phi <= phases[j - 1]!) phi += 2 * Math.PI;
       phases.push(phi);
     }
-    if (!(phases[K - 1]! - phases[0]! < 2 * Math.PI))
+    if (phases[K - 1]! - phases[0]! >= 2 * Math.PI)
       return fail("the points' phases do not advance within one turn");
     const arcs: IAutoMovieViewChain.IArc[] = [];
     for (let j: number = 0; j < K; ++j) {
@@ -113,7 +116,7 @@ export namespace AutoMovieEngineViewChain {
       const d: AutoMovieVector2Tuple = [P2[0] - P0[0], P2[1] - P0[1]];
       const a: number = cross(d, T2) / den;
       const b: number = cross(T0, d) / den;
-      if (!(a > 0 && b > 0))
+      if (a <= 0 || b <= 0)
         return fail(
           `arc ${j}: the tangent lines meet ${a > 0 ? "behind the end" : "behind the start"} (a ${a.toExponential(3)}, b ${b.toExponential(3)}), so no positive-weight arc joins them`,
         );
@@ -126,15 +129,17 @@ export namespace AutoMovieEngineViewChain {
       const c2: number = cross(A, P2);
       const qa: number = w * c0 - c1 + w * c2;
       const qb: number = c1 - 2 * w * c0;
-      const vertex: number = qa > 0 ? -qb / (2 * qa) : NaN;
+      // Only an upward quadratic has an interior minimum; Infinity leaves the
+      // ends to decide.
+      const vertex: number | null = qa > 0 ? -qb / (2 * qa) : null;
       const least: number = Math.min(
         w * c0,
         w * c2,
-        vertex > 0 && vertex < 1
+        vertex !== null && vertex > 0 && vertex < 1
           ? w * c0 + qb * vertex + qa * vertex * vertex
           : Infinity,
       );
-      if (!(least > 0))
+      if (least <= 0)
         return fail(
           `arc ${j}: its phase does not advance over the whole arc (N x N' reaches ${least.toExponential(3)}); the section is not star-shaped about the course point there`,
         );
@@ -202,7 +207,7 @@ export namespace AutoMovieEngineViewChain {
    * @param section A prepared chain.
    * @param phi Phase, radians, finite.
    * @returns The arc, its parameter, its point and the sided flag, or null for
-   *   a faulted chain, a non-finite phase or no admitted root.
+   *   a faulted chain or no admitted root.
    */
   export function read(
     section: IAutoMovieViewChain.ISection,
@@ -226,7 +231,7 @@ export namespace AutoMovieEngineViewChain {
     }
     const index: number = lo;
     const arc: IAutoMovieViewChain.IArc = arcs[index]!;
-    if (!(p <= arc.span[1])) return null;
+    if (p > arc.span[1]) return null;
     const d: AutoMovieVector2Tuple = [Math.cos(p), Math.sin(p)];
     const alpha: number = cross(d, arc.start);
     const beta: number = cross(d, arc.control);
@@ -252,7 +257,7 @@ export namespace AutoMovieEngineViewChain {
     const join: IAutoMovieViewChain.IJoin = section.joins[index]!;
     const sided: boolean = p === arc.span[0] && join.before !== join.after;
     for (const t of roots) {
-      if (!(t >= -1e-12 && t <= 1 + 1e-12)) continue;
+      if (t < -1e-12 || t > 1 + 1e-12) continue;
       const clamped: number = Math.min(1, Math.max(0, t));
       const point: AutoMovieVector2Tuple = evaluate(arc, clamped);
       const reach: number = point[0] * d[0] + point[1] * d[1];
@@ -269,14 +274,22 @@ export namespace AutoMovieEngineViewChain {
    *
    * @param section A prepared chain.
    * @param phi Phase, radians, finite.
-   * @returns The radius, millimetres, or NaN where `read` yields no reading.
+   * @returns The radius, millimetres.
+   * @throws Error for a faulted chain, or a phase whose ray meets no admitted
+   *   arc point; {@link read} is the nullable reading.
    */
   export function radius(
     section: IAutoMovieViewChain.ISection,
     phi: number,
   ): number {
     const at: IAutoMovieViewChain.IRead | null = read(section, phi);
-    return at === null ? NaN : Math.hypot(...at.point);
+    if (at === null)
+      throw new Error(
+        section.fault !== null
+          ? `View chain faulted (${section.fault}) and has no radius at phase ${phi}`
+          : `View chain has no admitted arc point at phase ${phi}`,
+      );
+    return Math.hypot(...at.point);
   }
 
   /**
@@ -289,25 +302,22 @@ export namespace AutoMovieEngineViewChain {
    */
   export function jets(
     input: IAutoMovieViewChain.IFieldInput,
-  ): ((phi: number) => IAutoMovieViewChain.IReading | null) | string {
+  ): IAutoMovieResult<Reader> {
     const ops: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
       AutoMovieEngineConicFieldJet.AD;
     const section: IAutoMovieViewChain.ISection = of(primal(input));
-    if (section.fault !== null) return section.fault;
+    if (section.fault !== null)
+      return { success: false, reason: section.fault };
     const K: number = input.points.length;
 
     // Station-only jets of every arc: its ends, its control point and its weight.
-    const crossJ = (
+    function crossJ(
       a: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
       b: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],
-    ): IAutoMovieConicFieldJet.IJet =>
-      ops.subtract(ops.multiply(a[0], b[1]), ops.multiply(a[1], b[0]));
-    const pieces: {
-      P0: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
-      A: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
-      P2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
-      w: IAutoMovieConicFieldJet.IJet;
-    }[] = section.arcs.map(
+    ): IAutoMovieConicFieldJet.IJet {
+      return ops.subtract(ops.multiply(a[0], b[1]), ops.multiply(a[1], b[0]));
+    }
+    const pieces: IJetsPiece[] = section.arcs.map(
       (
         _: IAutoMovieViewChain.IArc,
         j: number,
@@ -342,7 +352,9 @@ export namespace AutoMovieEngineViewChain {
         return { P0, A, P2, w };
       },
     );
-    return (phi: number): IAutoMovieViewChain.IReading | null => {
+    const value: Reader = (
+      phi: number,
+    ): IAutoMovieViewChain.IReading | null => {
       const at: IAutoMovieViewChain.IRead | null = read(section, phi);
       if (at === null) return null;
       const { P0, A, P2, w } = pieces[at.index]!;
@@ -378,7 +390,7 @@ export namespace AutoMovieEngineViewChain {
 
       // Invert t(s, phi) and compose R(s, t(s, phi)).
       const pt: number = Phi[2];
-      if (!(pt > 0)) return null;
+      if (pt <= 0) return null;
       const tp: number = 1 / pt;
       const ts: number = -Phi[1] / pt;
       const tpp: number = -Phi[5] * tp * tp * tp;
@@ -397,6 +409,7 @@ export namespace AutoMovieEngineViewChain {
         sided: at.sided,
       };
     };
+    return { success: true, value };
   }
 
   /**
@@ -430,13 +443,20 @@ export namespace AutoMovieEngineViewChain {
   ): IAutoMovieConicFieldJet.IJet {
     const [x, y] = B;
     const q: number = x[0] * x[0] + y[0] * y[0];
-    const first = (i: number): number => (x[0] * y[i]! - y[0] * x[i]!) / q;
-    const qd = (i: number): number => 2 * (x[0] * x[i]! + y[0] * y[i]!);
+    function first(i: number): number {
+      return (x[0] * y[i]! - y[0] * x[i]!) / q;
+    }
+    function qd(i: number): number {
+      return 2 * (x[0] * x[i]! + y[0] * y[i]!);
+    }
 
     // d/dj (x y_i - y x_i) = x_j y_i + x y_ij - y_j x_i - y x_ij.
-    const second = (i: number, j: number, ij: number): number =>
-      (x[j]! * y[i]! + x[0] * y[ij]! - y[j]! * x[i]! - y[0] * x[ij]!) / q -
-      ((x[0] * y[i]! - y[0] * x[i]!) * qd(j)) / (q * q);
+    function second(i: number, j: number, ij: number): number {
+      return (
+        (x[j]! * y[i]! + x[0] * y[ij]! - y[j]! * x[i]! - y[0] * x[ij]!) / q -
+        ((x[0] * y[i]! - y[0] * x[i]!) * qd(j)) / (q * q)
+      );
+    }
     return [
       Math.atan2(y[0], x[0]),
       first(1),
@@ -453,4 +473,13 @@ export namespace AutoMovieEngineViewChain {
   function cross(a: AutoMovieVector2Tuple, b: AutoMovieVector2Tuple): number {
     return a[0] * b[1] - a[1] * b[0];
   }
+
+  interface IJetsPiece {
+    P0: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
+    A: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
+    P2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet];
+    w: IAutoMovieConicFieldJet.IJet;
+  }
 }
+
+type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;

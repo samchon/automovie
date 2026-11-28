@@ -1,5 +1,6 @@
 import type { IAutoMovieConstructionView } from "../construction/IAutoMovieConstructionView";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanGlutealParent } from "./IAutoMovieHumanGlutealParent";
 
@@ -41,7 +42,7 @@ export namespace IAutoMovieHumanMassSource {
      * Same whole-parent reader that determined the root, with its explicit
      * absence.
      */
-    contact(phi: number): IContact | string;
+    contact(phi: number): IAutoMovieResult<IContact>;
   }
 
   /** The original object of {@link IConnection}. */

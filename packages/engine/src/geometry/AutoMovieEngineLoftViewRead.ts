@@ -1,6 +1,7 @@
 import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
@@ -17,7 +18,7 @@ export namespace AutoMovieEngineLoftViewRead {
   export function values(
     source: IAutoMovieLoftViewSource.ISource,
     station: number,
-  ): IAutoMovieLoftViewRead.IValues | string {
+  ): IAutoMovieResult<IAutoMovieLoftViewRead.IValues> {
     try {
       validate(source);
       const extents: number[] = source.extents.map(
@@ -84,9 +85,9 @@ export namespace AutoMovieEngineLoftViewRead {
                 ),
             ),
         );
-      return out;
+      return { success: true, value: out };
     } catch (error: unknown) {
-      return fault(station, error);
+      return { success: false, reason: fault(station, error) };
     }
   }
 
@@ -94,7 +95,7 @@ export namespace AutoMovieEngineLoftViewRead {
   export function jets(
     source: IAutoMovieLoftViewSource.ISource,
     station: number,
-  ): IAutoMovieLoftViewRead.IJets | string {
+  ): IAutoMovieResult<IAutoMovieLoftViewRead.IJets> {
     try {
       validate(source);
       const extents: IAutoMovieViewSectionField.IStationJet[] =
@@ -153,7 +154,8 @@ export namespace AutoMovieEngineLoftViewRead {
           (
             r: IAutoMovieViewSectionField.IStationJet,
           ): IAutoMovieViewSectionField.IStationJet => {
-            const difference: number = AutoMovieEngineViewSection.ELLIPSE - r[0];
+            const difference: number =
+              AutoMovieEngineViewSection.ELLIPSE - r[0];
             return [
               blend(r[0], w),
               w.complement * r[1] + w.jet[1] * difference,
@@ -215,9 +217,9 @@ export namespace AutoMovieEngineLoftViewRead {
                 ),
             ),
         );
-      return out;
+      return { success: true, value: out };
     } catch (error: unknown) {
-      return fault(station, error);
+      return { success: false, reason: fault(station, error) };
     }
   }
 }
@@ -282,7 +284,7 @@ function structure(source: IAutoMovieLoftViewSource.ISource): void {
   if (
     source.extents.length !== 4 ||
     source.domain.length !== 2 ||
-    !(source.domain[1] > source.domain[0]) ||
+    source.domain[1] <= source.domain[0] ||
     source.caps.length > 2
   )
     throw new Error("The present view source is malformed.");
@@ -347,14 +349,12 @@ function structure(source: IAutoMovieLoftViewSource.ISource): void {
       if (entry.near !== null)
         throw new Error("A constant cap has an inconsistent support endpoint.");
     } else if (
-      !(
-        entry.span > 0 &&
-        entry.near !== null &&
-        entry.span === Math.abs(entry.near - entry.pole) &&
-        (entry.pole === source.domain[0]
-          ? entry.near > entry.pole
-          : entry.near < entry.pole)
-      )
+      entry.span <= 0 ||
+      entry.near === null ||
+      entry.span !== Math.abs(entry.near - entry.pole) ||
+      !(entry.pole === source.domain[0]
+        ? entry.near > entry.pole
+        : entry.near < entry.pole)
     )
       throw new Error(
         "A present cap has no consistent positive source-knot span.",
@@ -379,7 +379,7 @@ function structure(source: IAutoMovieLoftViewSource.ISource): void {
       )!;
     if (lower.near! > upper.near!)
       throw new Error(
-        "Present finite cap supports overlap and do not admit a regular maximum source2.",
+        "Present cap supports overlap and do not admit a regular maximum source2.",
       );
   }
 }
@@ -392,9 +392,12 @@ function value(
   station: number,
   name: string,
 ): number {
-  const reading: number | string = AutoMovieEngineViewOutline.value(outline, station);
-  if (typeof reading === "string") throw new Error(`${name}: ${reading}`);
-  return reading;
+  const result: IAutoMovieResult<number> = AutoMovieEngineViewOutline.value(
+    outline,
+    station,
+  );
+  if (!result.success) throw new Error(`${name}: ${result.reason}`);
+  return result.value;
 }
 
 /*
@@ -406,9 +409,10 @@ function jet(
   station: number,
   name: string,
 ): IAutoMovieViewSectionField.IStationJet {
-  const reading: IAutoMovieViewOutline.IReading | string =
+  const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
     AutoMovieEngineViewOutline.at(outline, station);
-  if (typeof reading === "string") throw new Error(`${name}: ${reading}`);
+  if (!result.success) throw new Error(`${name}: ${result.reason}`);
+  const reading: IAutoMovieViewOutline.IReading = result.value;
   if (reading.stationJet === null)
     throw new Error(
       `${name}: physical source2 is unavailable (${reading.stationJetStatus}).`,

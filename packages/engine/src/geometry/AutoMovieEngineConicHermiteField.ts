@@ -25,7 +25,12 @@ export namespace AutoMovieEngineConicHermiteField {
     return sumAtMaximum(ops, values, largest);
   }
 
-  /** Rational cubic point at a fixed log-odds clock or an explicit endpoint. */
+  /**
+   * Rational cubic point at a fixed log-odds clock or an explicit endpoint.
+   *
+   * @throws Error for an interior reading without its clock; only an endpoint
+   *   reads without one.
+   */
   export function projective<T>(
     ops: IAutoMovieAlgebra<T>,
     patch: IAutoMovieConicHermite.IPatch<T>,
@@ -41,7 +46,9 @@ export namespace AutoMovieEngineConicHermiteField {
         logs: [],
       };
     if (clock === null)
-      return { point: [ops.constant(NaN), ops.constant(NaN)], logs: [] };
+      throw new Error(
+        "An interior G2 projective reading requires its log-odds clock",
+      );
     const raw: T[] = weights.map(
       (weight: T, i: number): T =>
         ops.add(
@@ -138,9 +145,9 @@ export namespace AutoMovieEngineConicHermiteField {
   ): IAutoMovieConicArcField.IReading | IAutoMovieConicArcField.IFailure {
     if (ray.position === "interior" && ray.clock === null)
       return {
-        kind: "failure",
+        success: false,
         detail:
-          "A G2 source reading requires the selected finite interior log-odds clock.",
+          "A G2 source reading requires the selected interior log-odds clock.",
       };
 
     const ops: IAutoMovieAlgebra<IAutoMovieConicFieldJet.IJet> =
@@ -163,7 +170,12 @@ export namespace AutoMovieEngineConicHermiteField {
     );
   }
 
-  /** Numeric phase geometry from the final shared projective reading. */
+  /**
+   * Numeric phase geometry from the final shared projective reading.
+   *
+   * @returns The ray, or null where its tangent does not advance in phase, so
+   *   no polar jet exists.
+   */
   export function ray(
     patch: IAutoMovieConicHermite.IPatch,
     reading: IAutoMovieConicHermiteField.IProjective<number>,
@@ -212,7 +224,7 @@ export namespace AutoMovieEngineConicHermiteField {
         logSum(AutoMovieEngineConicFieldJet.NUMBER, determinants) -
         3 * directionValue.logSpeed;
     }
-    const radial: IAutoMoviePolarSector.Jet =
+    const radial: IAutoMoviePolarSector.Jet | null =
       position === "first"
         ? [
             patch.extent,
@@ -220,6 +232,7 @@ export namespace AutoMovieEngineConicHermiteField {
             patch.extent - patch.curvature * patch.extent * patch.extent,
           ]
         : polarGeometry(reading.point, directionValue.tangent, logCurvature);
+    if (radial === null) return null;
 
     return {
       point: reading.point,
@@ -251,19 +264,19 @@ export namespace AutoMovieEngineConicHermiteField {
 
   /*
    * Polar slope and second derivative from unit direction and logarithmic
-   * geometric curvature.
+   * geometric curvature; null where the tangent does not advance in phase.
    */
   function polarGeometry(
     point: readonly [number, number],
     tangent: readonly [number, number],
     curvature: number,
-  ): IAutoMoviePolarSector.Jet {
+  ): IAutoMoviePolarSector.Jet | null {
     const rho: number = Math.hypot(...point);
     const dot: number =
       (point[0] / rho) * tangent[0] + (point[1] / rho) * tangent[1];
     const cross: number =
       (point[0] / rho) * tangent[1] - (point[1] / rho) * tangent[0];
-    if (!(cross > 0)) return [NaN, NaN, NaN];
+    if (cross <= 0) return null;
     const ratio: number = dot / cross;
     return [
       rho,

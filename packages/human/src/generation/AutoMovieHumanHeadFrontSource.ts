@@ -56,7 +56,7 @@ export namespace AutoMovieHumanHeadFrontSource {
       );
     const first: number = sites[0]!.station;
     const lower: number = neck?.band[1] ?? plan.y0;
-    if (!(first < lower && lower < plan.menton && plan.menton < plan.vertex))
+    if (first >= lower || lower >= plan.menton || plan.menton >= plan.vertex)
       throw new Error(
         "The head front needs an increasing neck-band to menton to crown source interval",
       );
@@ -187,12 +187,11 @@ export namespace AutoMovieHumanHeadFrontSource {
   function prepare(
     outline: IAutoMovieViewPart.IOutline,
   ): IAutoMovieViewOutline.IOutline {
-    const source:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(outline);
-    if ("detail" in source)
-      throw new Error(`Head front source: ${source.detail}`);
-    return source;
+    const sourceResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(outline);
+    if (!sourceResult.success)
+      throw new Error(`Head front source: ${sourceResult.detail}`);
+    return sourceResult.value;
   }
 
   /*
@@ -202,10 +201,9 @@ export namespace AutoMovieHumanHeadFrontSource {
     source: IAutoMovieViewOutline.IOutline,
     station: number,
   ): IAutoMovieViewOutline.IReading {
-    const value: IAutoMovieViewOutline.IReading | string =
-      AutoMovieEngineViewOutline.at(source, station);
-    if (typeof value === "string")
-      throw new Error(`Head front source: ${value}`);
-    return value;
+    const valueResult = AutoMovieEngineViewOutline.at(source, station);
+    if (!valueResult.success)
+      throw new Error(`Head front source: ${valueResult.reason}`);
+    return valueResult.value;
   }
 }

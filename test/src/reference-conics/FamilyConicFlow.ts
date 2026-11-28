@@ -204,16 +204,17 @@ export namespace FamilyConicFlow {
     kept: { index: number[]; area: number[]; cell: string[] };
   }
 
-  const f2 = (x: number): string =>
-    Number.isFinite(x) ? x.toFixed(2) : String(x);
-  const median = (xs: readonly number[]): number => {
+  function f2(x: number): string {
+    return Number.isFinite(x) ? x.toFixed(2) : String(x);
+  }
+  function median(xs: readonly number[]): number {
     const s: number[] = [...xs].sort((a: number, b: number): number => a - b);
     return s.length === 0
       ? 0
       : s.length % 2 === 1
         ? s[(s.length - 1) / 2]!
         : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
-  };
+  }
   type Chain = NonNullable<IAutoMovieViewLoft.IResult["chain"]>;
 
   /** Each field's leave-one-out value at each interior knot, the natural cubic through its other knots there; NaN at the ends. */
@@ -277,7 +278,7 @@ export namespace FamilyConicFlow {
   } {
     const out: IPart[] = [];
     const absent: string[] = [];
-    const ends = (family: IAutoMovieHumanConicLoft.IFamily, source: IAutoMovieViewPart): IAutoMovieHumanConicLoft.IFamily => {
+    function ends(family: IAutoMovieHumanConicLoft.IFamily, source: IAutoMovieViewPart): IAutoMovieHumanConicLoft.IFamily {
       const closes: { bottom: boolean; top: boolean } = {
         bottom: source.pole === "bottom" || source.pole === "both",
         top: source.pole === "top" || source.pole === "both",
@@ -304,7 +305,7 @@ export namespace FamilyConicFlow {
           closes.top ? top : null,
         ],
       };
-    };
+    }
     const seen: Set<string> = new Set();
     for (const [kind, members] of [
       [
@@ -458,10 +459,10 @@ export namespace FamilyConicFlow {
     const phases: number = Math.max(64, 8 * Math.ceil(widest / STEP_MM / 8));
     const points: Float64Array = grid(chain, stations, phases);
     const kept: ISkin["kept"] = { index: [], area: [], cell: [] };
-    const at = (i: number, j: number): D.V3 => {
+    function at(i: number, j: number): D.V3 {
       const k: number = (i * phases + (j % phases)) * 3;
       return [points[k]!, points[k + 1]!, points[k + 2]!];
-    };
+    }
     for (let i: number = 0; i + 1 < stations.length; ++i)
       for (let j: number = 0; j < phases; ++j) {
         const [a, b, c, d]: D.V3[] = [
@@ -510,7 +511,7 @@ export namespace FamilyConicFlow {
     reference: D.IGrid,
     cache: Float64Array,
   ): number[] {
-    const read = (v: number): number => {
+    function read(v: number): number {
       if (Number.isNaN(cache[v]!))
         cache[v] =
           D.distance(reference, [
@@ -519,7 +520,7 @@ export namespace FamilyConicFlow {
             points[v * 3 + 2]!,
           ]) ?? 4 * D.CELL_MM;
       return cache[v]!;
-    };
+    }
     return quads.map((q: number): number => {
       const [i, j]: number[] = [Math.floor(q / phases), q % phases];
       const next: number = (j! + 1) % phases;
@@ -564,8 +565,9 @@ export namespace FamilyConicFlow {
   /** Whether a closed polygon crosses itself. */
   function crosses(ring: readonly C.P[]): boolean {
     const n: number = ring.length;
-    const side = (a: C.P, b: C.P, c: C.P): number =>
-      (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    function side(a: C.P, b: C.P, c: C.P): number {
+      return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    }
     for (let i: number = 0; i < n; ++i)
       for (let j: number = i + 2; j < n; ++j) {
         if (i === 0 && j === n - 1) continue;
@@ -821,8 +823,9 @@ export namespace FamilyConicFlow {
     ];
   }
 
-  const missText = (m: IMiss): string =>
-    `${m.samples}:${f2(m.max)}/${f2(m.p99)}/${f2(m.mean)}/${m.over}/${m.folds}/${m.refused}`;
+  function missText(m: IMiss): string {
+    return `${m.samples}:${f2(m.max)}/${f2(m.p99)}/${f2(m.mean)}/${m.over}/${m.folds}/${m.refused}`;
+  }
 
   /** Read every piece, flag, check on its owned skin, write the tables, relays, frames, the cross-check and the summary. */
   export async function main(): Promise<void> {
@@ -1191,7 +1194,7 @@ export namespace FamilyConicFlow {
 
       // Before, after and reference frames of the worst three accepted groups and the worst three kept, the realized skin framed on the group's span.
       const frames: string[] = [];
-      const shot = async (label: string, g: IGroup): Promise<void> => {
+      async function shot(label: string, g: IGroup): Promise<void> {
         const wide: [number, number] = [
           Math.max(domain[0], g.chart[0] - 10),
           Math.min(domain[1], g.chart[1] + 10),
@@ -1245,8 +1248,10 @@ export namespace FamilyConicFlow {
             );
           }
         }
-      };
-      const byWorst = (a: IGroup, b: IGroup): number => b.worst - a.worst;
+      }
+      function byWorst(a: IGroup, b: IGroup): number {
+        return b.worst - a.worst;
+      }
       for (const [i, g] of [...accepted].sort(byWorst).slice(0, 3).entries())
         await shot("accepted" + (i + 1), g);
       for (const [i, g] of judged

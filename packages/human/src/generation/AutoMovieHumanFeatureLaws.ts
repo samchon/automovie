@@ -149,7 +149,7 @@ export namespace AutoMovieHumanFeatureLaws {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function template(law: ILaw, datums: IDatums, scale: number): T.ITemplate {
-    if (!(Number.isFinite(scale) && scale > 0)) throw new Error("feature law: the length of " + law.name + " must be finite and positive");
+    if (scale <= 0) throw new Error("feature law: the length of " + law.name + " must be positive");
     if (law.landmarks.length === 2) {
       if (datums.to === undefined) throw new Error("feature law: " + law.name + " runs between two landmarks and was given one");
       return T.between(datums.from, datums.to, { name: law.name, class: law.class, segment: law.segment, outward: datums.outward, half: law.across * scale, height: law.height * scale });

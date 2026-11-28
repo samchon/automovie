@@ -124,7 +124,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
       for (let i: number = 1; i < count; i++) {
         const a: number = (Math.PI / 2) * (i / count);
         for (let k: number = 0; k < ring.length; k++)
-          context.coordinates.push(context.indices.get(target.name)!, y, NaN);
+          context.coordinates.push(context.indices.get(target.name)!, y, Infinity);
         const next: number[] = AutoMovieHumanLoftMesh.vertices(
           context.mesh,
           corners.map(
@@ -169,7 +169,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
       }
     }
 
-    context.coordinates.push(context.indices.get(target.name)!, y, NaN);
+    context.coordinates.push(context.indices.get(target.name)!, y, Infinity);
     const apex: number = AutoMovieHumanLoftMesh.vertices(context.mesh, [
       point,
     ])[0]!;

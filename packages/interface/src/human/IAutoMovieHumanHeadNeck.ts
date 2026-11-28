@@ -43,7 +43,19 @@ export interface IAutoMovieHumanHeadNeck {
    * One explicit AP rigid registration from local harmonic prior to the common
    * body frame, calibration mm.
    */
-  registration?: {
+  registration?: IAutoMovieHumanHeadNeck.IRegistration;
+
+  /**
+   * Actual lower-head radius/origin and named-height course, authored before
+   * the final mass.
+   */
+  curves?: IAutoMovieHumanHeadNeckCurves.IOutput;
+}
+
+/** Named shapes of `IAutoMovieHumanHeadNeck`. */
+export namespace IAutoMovieHumanHeadNeck {
+  /** The `registration` of `IAutoMovieHumanHeadNeck`. */
+  export interface IRegistration {
     /** Prior posterior datum before mapping. */
     priorCervicaleX: number;
 
@@ -55,11 +67,5 @@ export interface IAutoMovieHumanHeadNeck {
 
     /** Exact authored rigid-frame translation. */
     translationX: number;
-  };
-
-  /**
-   * Actual lower-head radius/origin and named-height course, authored before
-   * the final mass.
-   */
-  curves?: IAutoMovieHumanHeadNeckCurves.IOutput;
+  }
 }

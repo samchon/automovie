@@ -20,8 +20,9 @@ export namespace AutoMovieHumanHandWeb {
     arcs: IAutoMovieHumanHandWeb.RootOfArcs,
     read: IAutoMovieHumanHandWeb.RootOfRead,
   ): AutoMovieVector3Tuple[] {
-    const span = ([from, to]: [number, number]): number =>
-      to >= from ? to - from : to + TWO_PI - from;
+    function span([from, to]: [number, number]): number {
+      return to >= from ? to - from : to + TWO_PI - from;
+    }
     const points: AutoMovieVector3Tuple[] = [];
     arcs.forEach((arc: [number, number], i: number): void => {
       const next: [number, number] = arcs[(i + 1) % arcs.length]!;

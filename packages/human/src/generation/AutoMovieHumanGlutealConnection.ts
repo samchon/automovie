@@ -3,6 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanGlutealConnection,
   IAutoMovieHumanGlutealParent,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanGlutealParent } from "./AutoMovieHumanGlutealParent";
@@ -15,34 +16,27 @@ export namespace AutoMovieHumanGlutealConnection {
    */
   export function create(
     input: IAutoMovieHumanGlutealConnection.IInput,
-  ): IAutoMovieHumanGlutealConnection.IConnection | string {
-    if (
-      !input.target.every(Number.isFinite) ||
-      !input.footprint.every(
-        (edge: number): boolean => Number.isFinite(edge) && edge > 0,
-      )
-    )
-      return "Gluteal connection needs a finite apex and positive own footprint.";
-    const parentResult: IAutoMovieHumanGlutealParent.IParent | string =
+  ): IAutoMovieResult<IAutoMovieHumanGlutealConnection.IConnection> {
+    if (!input.footprint.every((edge: number): boolean => edge > 0))
+      return fail("Gluteal connection needs a positive own footprint.");
+    const parentResult: IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent> =
       AutoMovieHumanGlutealParent.create(input.trunk, input.leg);
-    if (typeof parentResult === "string") return parentResult;
-    // Keep the successful result's concrete type available inside `chordAt`.
-    const parent: IAutoMovieHumanGlutealParent.IParent = parentResult;
-    const centre: IAutoMovieHumanGlutealParent.IChord[] | string = parent.chord(
-      input.target[1],
-      input.target[2],
-    );
-    if (typeof centre === "string") return centre;
+    if (!parentResult.success) return parentResult;
+    const parent: IAutoMovieHumanGlutealParent.IParent = parentResult.value;
+    const centreResult: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[]> =
+      parent.chord(input.target[1], input.target[2]);
+    if (!centreResult.success) return centreResult;
+    const centre: IAutoMovieHumanGlutealParent.IChord[] = centreResult.value;
     if (centre.length !== 1)
-      return "Gluteal apex has no unique source-supported parent AP chord.";
+      return fail("Gluteal apex has no unique source-supported parent AP chord.");
     const wall: AutoMovieVector3Tuple = [
       centre[0]!.back.x,
       input.target[1],
       input.target[2],
     ];
     const amplitude: number = wall[0] - input.target[0];
-    if (!(Number.isFinite(amplitude) && amplitude > 0))
-      return `Gluteal parent leaves no positive public AP projection: ${amplitude} mm.`;
+    if (Math.abs(amplitude) === Infinity || amplitude <= 0)
+      return fail(`Gluteal parent leaves no positive public AP projection: ${amplitude} mm.`);
     const extents: number[] = [
       input.footprint[0],
       input.footprint[input.lateral === 1 ? 1 : 3],
@@ -61,19 +55,18 @@ export namespace AutoMovieHumanGlutealConnection {
         ],
       });
     } catch (error: unknown) {
-      return `Gluteal own footprint: ${error instanceof Error ? error.message : String(error)}`;
+      return fail(`Gluteal own footprint: ${error instanceof Error ? error.message : String(error)}`);
     }
-    function chordAt(phi: number): FootprintContact | string {
-      if (!Number.isFinite(phi)) return "Gluteal contact needs a finite phase.";
+    function chordAt(phi: number): IAutoMovieResult<FootprintContact> {
       const local: ReturnType<typeof read> = read(phi);
       const y: number = wall[1] + local.p[0];
       const z: number = wall[2] + local.p[1];
-      const chords: IAutoMovieHumanGlutealParent.IChord[] | string =
+      const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[]> =
         parent.chord(y, z);
-      if (typeof chords === "string") return chords;
-      return chords.length === 1
-        ? { y, z, chord: chords[0]! }
-        : `Gluteal footprint phase ${phi} has no unique source-supported parent chord.`;
+      if (!chords.success) return chords;
+      return chords.value.length === 1
+        ? { success: true, value: { y, z, chord: chords.value[0]! } }
+        : fail(`Gluteal footprint phase ${phi} has no unique source-supported parent chord.`);
     }
     let previous: [number, number] | null = null;
     const refinements: RootRefinement[] = [];
@@ -87,8 +80,9 @@ export namespace AutoMovieHumanGlutealConnection {
       let upperAt: RootLimit | null = null;
       for (let i: number = 0; i < count; i++) {
         const phase: number = (2 * Math.PI * i) / count;
-        const contact: ReturnType<typeof chordAt> = chordAt(phase);
-        if (typeof contact === "string") return contact;
+        const contactResult: IAutoMovieResult<FootprintContact> = chordAt(phase);
+        if (!contactResult.success) return contactResult;
+        const contact: FootprintContact = contactResult.value;
         if (contact.chord.back.x > lower)
           lowerAt = { footprintPhase: phase, boundary: contact.chord.back };
         if (contact.chord.front.x < upper)
@@ -96,8 +90,8 @@ export namespace AutoMovieHumanGlutealConnection {
         lower = Math.max(lower, contact.chord.back.x);
         upper = Math.min(upper, contact.chord.front.x);
       }
-      if (!(Number.isFinite(lower) && Number.isFinite(upper) && upper > lower))
-        return `Gluteal footprint has no common internal AP root interval: [${lower}, ${upper}] mm.`;
+      if (Math.abs(lower) === Infinity || Math.abs(upper) === Infinity || upper <= lower)
+        return fail(`Gluteal footprint has no common internal AP root interval: [${lower}, ${upper}] mm.`);
       if (upperAt !== null)
         refinements.push({
           phases: count,
@@ -124,7 +118,7 @@ export namespace AutoMovieHumanGlutealConnection {
           wall[1],
           wall[2],
         ];
-        return {
+        return { success: true, value: {
           parent,
           wall,
           normal: [-1, 0, 0],
@@ -135,18 +129,19 @@ export namespace AutoMovieHumanGlutealConnection {
           phases: count,
           contact(
             phi: number,
-          ): IAutoMovieHumanGlutealConnection.IContact | string {
-            const value: ReturnType<typeof chordAt> = chordAt(phi);
-            if (typeof value === "string") return value;
-            if (root[0] < value.chord.back.x || root[0] > value.chord.front.x)
-              return `Gluteal root leaves its actual parent at phase ${phi}.`;
-            return { point: [root[0], value.y, value.z], chord: value.chord };
+          ): IAutoMovieResult<IAutoMovieHumanGlutealConnection.IContact> {
+            const value: IAutoMovieResult<FootprintContact> = chordAt(phi);
+            if (!value.success) return value;
+            const { y, z, chord }: FootprintContact = value.value;
+            if (root[0] < chord.back.x || root[0] > chord.front.x)
+              return fail(`Gluteal root leaves its actual parent at phase ${phi}.`);
+            return { success: true, value: { point: [root[0], y, z], chord } };
           },
-        };
+        } };
       }
       previous = [lower, upper];
     }
-    return `Gluteal root's bounded phase refinement did not reach its declared accuracy: ${JSON.stringify(
+    return fail(`Gluteal root's bounded phase refinement did not reach its declared accuracy: ${JSON.stringify(
       {
         accuracy: ROOT_ACCURACY,
         parents: parent.sources.map(
@@ -164,8 +159,15 @@ export namespace AutoMovieHumanGlutealConnection {
         wall,
         refinements,
       },
-    )}`;
+    )}`);
   }
+}
+
+/*
+ * A refused gluteal connection with its reason.
+ */
+function fail(reason: string): IAutoMovieResult.IFailure {
+  return { success: false, reason };
 }
 
 /*

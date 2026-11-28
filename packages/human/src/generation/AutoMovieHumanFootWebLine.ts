@@ -60,11 +60,13 @@ export namespace AutoMovieHumanFootWebLine {
     // The yaw axis stands PIVOT breadths beyond the lateral border, on that line.
     const c: number = Math.cos(prior.yaw);
     const s: number = Math.sin(prior.yaw);
-    const plan = (along: number, across: number): AutoMovieVector3Tuple => [
+    function plan(along: number, across: number): AutoMovieVector3Tuple {
+      return [
       along * c - across * s,
       0,
       along * s + across * c,
     ];
+    }
     const reach: number = (1 - prior.ankle[1] + PIVOT) * frame.B;
     const o: AutoMovieVector3Tuple = plan(my + slope * (reach - mx), reach);
     const yaw: number = Math.atan(-slope);

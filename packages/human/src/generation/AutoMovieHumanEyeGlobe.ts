@@ -80,15 +80,15 @@ export namespace AutoMovieHumanEyeGlobe {
    * gaze axis: the cornea inside the limbus, the scleral ellipsoid outside.
    *
    * @param rho Distance from the gaze axis, millimetres
-   * @returns Millimetres along the gaze from the globe centre; NaN at or
-   *   beyond the globe's radial semi-axis
+   * @returns Millimetres along the gaze from the globe centre; null at or
+   *   beyond the globe's radial semi-axis, where no anterior surface stands
    */
-  export function anterior(rho: number): number {
+  export function anterior(rho: number): number | null {
     const d: typeof dimensions = dimensions;
     const g: IAutoMovieHumanEyeGlobe.IDerived = derive();
     if (rho <= d.limbusRadius)
       return g.cornealCentre + Math.sqrt(d.cornealRadius ** 2 - rho ** 2);
-    if (rho >= d.radial) return NaN;
+    if (rho >= d.radial) return null;
     return g.axial * Math.sqrt(1 - (rho / d.radial) ** 2);
   }
 
@@ -114,7 +114,8 @@ export namespace AutoMovieHumanEyeGlobe {
     let weight: number = 0;
     for (let i: number = 0; i < 100; ++i) {
       const rho: number = ((i + 0.5) / 100) * reach;
-      sum += rho * (Math.sqrt(radius ** 2 - rho ** 2) - anterior(rho));
+      // The band stays below the radial semi-axis, so the surface stands.
+      sum += rho * (Math.sqrt(radius ** 2 - rho ** 2) - anterior(rho)!);
       weight += rho;
     }
     return sum / weight;

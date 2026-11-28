@@ -57,18 +57,7 @@ export namespace IAutoMovieHumanHandPalm {
      * Source contours in native reference-world millimetres with their observed
      * closure kind.
      */
-    loops: {
-      /**
-       * Source representation or event kind, restored to the owning contour
-       * contract by the Human builder.
-       */
-      kind: string;
-      /**
-       * Closed source curve in its declared section chart; coefficient and
-       * derivative units follow that curve's parameter.
-       */
-      curve: IAutoMovieCubicBezierCurve64;
-    }[];
+    loops: IFixedSectionLoop[];
   }
 
   /**
@@ -153,18 +142,7 @@ export namespace IAutoMovieHumanHandPalm {
      * Ordered section boundary loops, retaining the original component
      * correspondence and orientation.
      */
-    loops: {
-      /**
-       * Source representation or event kind, restored to the owning contour
-       * contract by the Human builder.
-       */
-      kind: string;
-      /**
-       * Closed source curve in its declared section chart; coefficient and
-       * derivative units follow that curve's parameter.
-       */
-      curve: IFixedCurveInput;
-    }[];
+    loops: IFixedSectionValueLoop[];
   };
 
   /**
@@ -191,4 +169,32 @@ export namespace IAutoMovieHumanHandPalm {
   export type PalmOfMap = (
     q: readonly [number, number, number],
   ) => AutoMovieVector3Tuple;
+
+  /** One element of `loops` of `IFixedSection`. */
+  export interface IFixedSectionLoop {
+    /**
+     * Source representation or event kind, restored to the owning contour
+     * contract by the Human builder.
+     */
+    kind: string;
+    /**
+     * Closed source curve in its declared section chart; coefficient and
+     * derivative units follow that curve's parameter.
+     */
+    curve: IAutoMovieCubicBezierCurve64;
+  }
+
+  /** One element of `loops` of `IFixedSectionValue`. */
+  export interface IFixedSectionValueLoop {
+    /**
+     * Source representation or event kind, restored to the owning contour
+     * contract by the Human builder.
+     */
+    kind: string;
+    /**
+     * Closed source curve in its declared section chart; coefficient and
+     * derivative units follow that curve's parameter.
+     */
+    curve: IFixedCurveInput;
+  }
 }

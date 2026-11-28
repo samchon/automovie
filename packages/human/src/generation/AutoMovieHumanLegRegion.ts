@@ -30,11 +30,7 @@ export namespace AutoMovieHumanLegRegion {
       domain,
       at(station: number): IAutoMovieHumanFootSource.IStation {
         if (
-          !(
-            Number.isFinite(station) &&
-            station >= domain[0] &&
-            station <= domain[1]
-          )
+          station < domain[0] || station > domain[1]
         )
           throw new Error(
             `${controls.input.name}: query outside retained distal authority [${domain.join(", ")}] mm`,

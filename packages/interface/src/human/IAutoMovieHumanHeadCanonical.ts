@@ -29,16 +29,7 @@ export namespace IAutoMovieHumanHeadCanonical {
      * Actual eager stages; reading this does not request the upper closure or a
      * loft.
      */
-    readonly preparationMilliseconds: Readonly<{
-      /** Existing selected-tragion placement, elapsed ms. */
-      placement: number;
-      /** Complete unchanged original neck solves and declarations, elapsed ms. */
-      neckOriginal: number;
-      /** Cranial caliper alone, excluding the preceding neck stage, elapsed ms. */
-      cranialCaliper: number;
-      /** Actual base mass and original edge preparation, elapsed ms. */
-      massAndGuides: number;
-    }>;
+    readonly preparationMilliseconds: Readonly<IPreparedPreparationMilliseconds>;
     /**
      * Actual unchanged source guides and axis; no fullness or complete geometry
      * is claimed.
@@ -143,32 +134,34 @@ export namespace IAutoMovieHumanHeadCanonical {
    * cross-input cache.
    */
   export type IClosureAttempt =
-    | {
-        /**
-         * Closure lifecycle discriminant "unrequested"; the failed branch
-         * retains its thrown error.
-         */
-        readonly state: "unrequested";
-      }
-    | {
-        /**
-         * Closure lifecycle discriminant "succeeded"; the failed branch retains
-         * its thrown error.
-         */
-        readonly state: "succeeded";
-      }
-    | {
-        /**
-         * Closure lifecycle discriminant "failed"; the failed branch retains
-         * its thrown error.
-         */
-        readonly state: "failed";
-        /**
-         * Original thrown failure retained after the closure attempt; no retry
-         * or conversion is implied.
-         */
-        readonly error: unknown;
-      };
+    | IClosureUnrequested
+    | IClosureSucceeded
+    | IClosureFailed;
+
+  export interface IClosureUnrequested {
+    /**
+     * Closure lifecycle discriminant "unrequested"; the failed branch
+     * retains its thrown error.
+     */
+    readonly success: false;
+    readonly type: "unrequested";
+  }
+
+  export interface IClosureSucceeded {
+    /** The closure succeeded; only the failed branch retains a thrown error. */
+    readonly success: true;
+  }
+
+  export interface IClosureFailed {
+    /** The closure failed; this branch retains its thrown error. */
+    readonly success: false;
+    readonly type: "failed";
+    /**
+     * Original thrown failure retained after the closure attempt; no retry
+     * or conversion is implied.
+     */
+    readonly error: unknown;
+  }
 
   /**
    * Actual canonical original and its independently named calibration stages.
@@ -233,4 +226,16 @@ export namespace IAutoMovieHumanHeadCanonical {
      */
     right: number;
   };
+
+  /** The `preparationMilliseconds` of `IPrepared`. */
+  export interface IPreparedPreparationMilliseconds {
+    /** Existing selected-tragion placement, elapsed ms. */
+    placement: number;
+    /** Complete unchanged original neck solves and declarations, elapsed ms. */
+    neckOriginal: number;
+    /** Cranial caliper alone, excluding the preceding neck stage, elapsed ms. */
+    cranialCaliper: number;
+    /** Actual base mass and original edge preparation, elapsed ms. */
+    massAndGuides: number;
+  }
 }

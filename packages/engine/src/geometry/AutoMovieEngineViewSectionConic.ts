@@ -9,6 +9,7 @@ import type {
 import { AutoMovieEngineConicArc } from "./AutoMovieEngineConicArc";
 import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
+import { gaussLegendre8 } from "./internal/gaussLegendre8";
 
 /**
  * Prepares, measures and diagnoses the actual conic/G2 source without replacing
@@ -50,21 +51,23 @@ export namespace AutoMovieEngineViewSectionConic {
    * AxisScale is dimensionless, finite and nonzero; reflection has the same
    * norm. Source extents, controls, weights, native supports and partitions
    * remain unchanged. Only derivative/control differences enter the mapped
-   * norm. tolerance is a positive native estimated target, default1e-7;
-   * unresolved work/depth or nonfinite arithmetic remains NaN.
+   * norm. tolerance is a positive native estimated target, default 1e-7.
+   *
+   * @returns The length, or null for a failed source, a zero axis scale, a
+   *   nonpositive tolerance or extent, or a quadrature that exhausts its work
+   *   or depth before admitting a positive length.
    */
   export function length(
     section: Pick<IAutoMovieViewSection.ISection, "conics">,
     axisScale: readonly [number, number] = [1, 1],
     tolerance: number = 1e-7,
-  ): number {
-    if (section.conics.failure !== null) return NaN;
+  ): number | null {
+    if (section.conics.failure !== null) return null;
     if (
-      axisScale.length !== 2 ||
-      !axisScale.every((value: number): boolean => value !== 0) ||
-      !(tolerance > 0)
+      axisScale.some((value: number): boolean => value === 0) ||
+      tolerance <= 0
     )
-      return NaN;
+      return null;
     const scale: readonly [number, number] = [
       Math.abs(axisScale[0]),
       Math.abs(axisScale[1]),
@@ -77,14 +80,15 @@ export namespace AutoMovieEngineViewSectionConic {
         arc.extents[0] * scale[q % 2]!,
         arc.extents[1] * scale[(q + 1) % 2]!,
       ];
-      if (!derivativeLengths.every((value: number): boolean => value > 0))
-        return NaN;
+      if (derivativeLengths.some((value: number): boolean => value <= 0))
+        return null;
       for (const [end, patch] of [arc.start, arc.end].entries())
         if (patch !== null) {
-          const measured: number = endLength(patch, tolerance / 16, [
+          const measured: number | null = endLength(patch, tolerance / 16, [
             scale[(q + end) % 2]!,
             scale[(q + end + 1) % 2]!,
           ]);
+          if (measured === null) return null;
           total += measured;
         }
 
@@ -117,7 +121,7 @@ export namespace AutoMovieEngineViewSectionConic {
       for (let i: number = 1; i < domain.anchors.length; i++) {
         const a: number = domain.anchors[i - 1]!;
         const b: number = domain.anchors[i]!;
-        if (!(b > a)) return NaN;
+        if (b <= a) return null;
         const pending: IPanel[] = [
           {
             a,
@@ -129,7 +133,7 @@ export namespace AutoMovieEngineViewSectionConic {
           },
         ];
         while (pending.length > 0) {
-          if (++visits > 8192) return NaN;
+          if (++visits > 8192) return null;
           const current: IPanel = pending.pop()!;
           const middle: number = (current.a + current.b) / 2;
           const left: number = panel(domain.speed, current.a, middle);
@@ -150,7 +154,7 @@ export namespace AutoMovieEngineViewSectionConic {
               middle === current.a ||
               middle === current.b
             )
-              return NaN;
+              return null;
             pending.push(
               {
                 a: middle,
@@ -170,16 +174,23 @@ export namespace AutoMovieEngineViewSectionConic {
           }
         }
       }
-    return total > 0 ? total : NaN;
+    return total > 0 ? total : null;
   }
 
-  /** Actual geometry and measured-girth diagnostic, otherwise null. */
+  /**
+   * Actual geometry and measured-girth diagnostic, otherwise null. A measured
+   * section is refused when its quadrature admitted no finite girth or its
+   * girth is not positive. Judge a bare section, whose girth is unmeasured,
+   * with {@link geometryFault}.
+   */
   export function fault(
     section: Pick<IAutoMovieViewSection.ISection, "conics" | "box" | "girth">,
   ): string | null {
     if (section.conics.failure !== null) return section.conics.failure;
 
-    if (!Number.isFinite(section.girth) || !(section.girth > 0))
+    // A measured girth is a positive length, and Infinity where the quadrature
+    // admitted no finite one.
+    if (section.girth === Infinity || section.girth <= 0)
       return "the actual native arclength has no admitted finite quadrature";
     return geometryFault(section);
   }
@@ -194,17 +205,15 @@ export namespace AutoMovieEngineViewSectionConic {
       for (let k: number = 0; k <= 96; k++) {
         const start: number = (q * Math.PI) / 2;
         const phi: number = start + (k * Math.PI) / 192;
-        const [r, first, second]: IAutoMoviePolarSector.Jet =
-          AutoMovieEngineViewConic.radius(section.conics, phi);
-        if (
-          !Number.isFinite(r) ||
-          !Number.isFinite(first) ||
-          !Number.isFinite(second) ||
-          !(r > 0)
-        )
-          return `nonfinite/nonpositive radius jet ${[r, first, second]} at angle ${phi}`;
+        // A diagnostic reads the nullable ray rather than the total reader.
+        const ray: IAutoMovieViewConic.IRay | null =
+          AutoMovieEngineViewConic.read(section.conics, phi);
+        if (ray === null) return `no admitted source ray at angle ${phi}`;
+        const [r, first, second]: IAutoMoviePolarSector.Jet = ray.radial;
+        if (r <= 0)
+          return `nonpositive radius jet ${[r, first, second]} at angle ${phi}`;
         const turn: number = r * r + 2 * first * first - r * second;
-        if (!Number.isFinite(turn) || turn < -1e-12 * r * r)
+        if (turn < -1e-12 * r * r)
           return `concave or unrepresentable at angle ${phi} (curvature numerator ${turn})`;
         const along: number = r * Math.cos(phi - start);
         const across: number = r * Math.sin(phi - start);
@@ -288,12 +297,13 @@ export namespace AutoMovieEngineViewSectionConic {
    * Positive rational de Casteljau subdivision retains those premises. This
    * uses the geometric subdivision principle of Gravesen's rational-curve
    * length work (1997), not the polynomial-only estimator's degree formula.
+   * Null when the subdivision exhausts its work or depth.
    */
   function endLength(
     patch: IAutoMovieConicHermite.IPatch,
     tolerance: number,
     axisScale: readonly [number, number] = [1, 1],
-  ): number {
+  ): number | null {
     const scale: number = Math.max(...patch.weights);
     const controls: [number, number, number][] = patch.points.map(
       (
@@ -308,7 +318,7 @@ export namespace AutoMovieEngineViewSectionConic {
     let total: number = 0;
     let visits: number = 0;
     while (pending.length > 0) {
-      if (++visits > 8192) return NaN;
+      if (++visits > 8192) return null;
       const current: IEndPanel = pending.pop()!;
       const points: [number, number][] = current.controls.map(
         (point: readonly [number, number, number]): [number, number] => [
@@ -331,7 +341,7 @@ export namespace AutoMovieEngineViewSectionConic {
         total += (lower + upper) / 2;
         continue;
       }
-      if (current.depth >= 24) return NaN;
+      if (current.depth >= 24) return null;
       const rows: (readonly (readonly [number, number, number])[])[] = [
         current.controls,
       ];
@@ -388,25 +398,10 @@ export namespace AutoMovieEngineViewSectionConic {
     const half: number = (b - a) / 2;
     const middle: number = (a + b) / 2;
     let sum: number = 0;
-    for (let i: number = 0; i < NODES.length; i++)
-      sum += WEIGHTS[i]! * speed(middle + NODES[i]! * half);
+    for (let i: number = 0; i < gaussLegendre8.NODES.length; i++)
+      sum +=
+        gaussLegendre8.WEIGHTS[i]! *
+        speed(middle + gaussLegendre8.NODES[i]! * half);
     return half * sum;
   }
 }
-
-/*
- * Eight-point Gauss-Legendre abscissas, Abramowitz and Stegun table 25.4.
- */
-const NODES: readonly number[] = [
-  -0.9602898564975363, -0.7966664774136267, -0.525532409916329,
-  -0.1834346424956498, 0.1834346424956498, 0.525532409916329,
-  0.7966664774136267, 0.9602898564975363,
-];
-
-/*
- * Positive weights corresponding to NODES.
- */
-const WEIGHTS: readonly number[] = [
-  0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.362683783378362,
-  0.362683783378362, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763,
-];

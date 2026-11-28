@@ -1,11 +1,20 @@
-import { AutoMovieEngineConstructionContinuation, AutoMovieEngineLoftJet, AutoMovieEngineLoftSectionConnect, AutoMovieEngineLoftSectionSource, AutoMovieEngineViewAxis, AutoMovieEngineViewLoft, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineConstructionContinuation,
+  AutoMovieEngineLoftJet,
+  AutoMovieEngineLoftSectionConnect,
+  AutoMovieEngineLoftSectionSource,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
+  IAutoMovieFamily,
   IAutoMovieLoftChain,
-  IAutoMovieLoftSectionSource,
   IAutoMovieLoftSurfaceJet,
+  IAutoMovieResult,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -28,22 +37,22 @@ export namespace ConstructionNativeContinuation {
     direction: 1 | -1 = 1,
     scale: number = 1,
   ): IAutoMovieViewPart {
-    const outline: (sign: 1 | -1) => IAutoMovieViewPart.IOutline = (
-      sign: 1 | -1,
-    ): IAutoMovieViewPart.IOutline => ({
-      knots: [0, 1].map((t: number): IAutoMovieViewPart.IKnot => {
-        const y: number = offset / scale + direction * t;
-        return {
-          site: `original ${t}`,
-          station: scale * t,
-          value: sign * scale * (3 + y + y * y),
-          jet: {
-            first: sign * scale * direction * (1 + 2 * y),
-            second: sign * scale * 2,
-          },
-        };
-      }),
-    });
+    function outline(sign: 1 | -1): IAutoMovieViewPart.IOutline {
+      return {
+        knots: [0, 1].map((t: number): IAutoMovieViewPart.IKnot => {
+          const y: number = offset / scale + direction * t;
+          return {
+            site: `original ${t}`,
+            station: scale * t,
+            value: sign * scale * (3 + y + y * y),
+            jet: {
+              first: sign * scale * direction * (1 + 2 * y),
+              second: sign * scale * 2,
+            },
+          };
+        }),
+      };
+    }
     const shoulder: IAutoMovieViewPart.IOutline = {
       knots: [0, scale].map(
         (station: number): IAutoMovieViewPart.IKnot => ({
@@ -74,7 +83,8 @@ export namespace ConstructionNativeContinuation {
    * geometry.
    */
   export function chain(source: IAutoMovieViewPart): IAutoMovieLoftChain {
-    const result: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(source);
+    const result: IAutoMovieViewLoft.IResult =
+      AutoMovieEngineViewLoft.create(source);
     if (
       result.chain === null ||
       result.surface === null ||
@@ -148,11 +158,16 @@ export namespace ConstructionNativeContinuation {
         );
         layer.liftCurvatures = new Array<number>(current.order).fill(0.6);
       }
-    const result: IAutoMovieLoftChain | string =
-      AutoMovieEngineConstructionContinuation.apply(host, "top", part, "bottom");
-    if (typeof result === "string") throw new Error(result);
+    const result: IAutoMovieResult<IAutoMovieLoftChain> =
+      AutoMovieEngineConstructionContinuation.apply(
+        host,
+        "top",
+        part,
+        "bottom",
+      );
+    if (!result.success) throw new Error(result.reason);
     const actual: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
-      result,
+      result.value,
       0,
       0.37,
     );
@@ -183,15 +198,16 @@ export namespace ConstructionNativeContinuation {
     derivative: number,
     delta: number,
   ): void {
-    const field: IAutoMovieLoftSectionSource.IEndpoint["field"] | string =
+    const field: IAutoMovieResult<IAutoMovieFamily> =
       AutoMovieEngineLoftSectionConnect.capture(chain, chain.layers[0]!.y);
-    if (typeof field === "string" || field.kind !== "native")
-      throw new Error(String(field));
-    (field.inputs[key][quarter] as [number, number, number])[derivative]! +=
-      delta;
+    if (!field.success) throw new Error(field.reason);
+    if (field.value.kind !== "native") throw new Error(String(field.value));
+    (field.value.inputs[key][quarter] as [number, number, number])[
+      derivative
+    ]! += delta;
     chain.layers[0]!.sectionSource = AutoMovieEngineLoftSectionSource.bind(
       chain.layers[0]!,
-      field,
+      field.value,
     );
     Object.assign(chain, AutoMovieEngineLoftSectionConnect.finish(chain));
   }
@@ -282,12 +298,17 @@ export namespace ConstructionNativeContinuation {
       change(part);
       let refused: boolean = false;
       try {
-        const result: IAutoMovieLoftChain | string =
-          AutoMovieEngineConstructionContinuation.apply(host, "top", part, "bottom");
+        const result: IAutoMovieResult<IAutoMovieLoftChain> =
+          AutoMovieEngineConstructionContinuation.apply(
+            host,
+            "top",
+            part,
+            "bottom",
+          );
         refused =
-          typeof result === "string" &&
+          !result.success &&
           (!(name === "fullness interior" || name.startsWith("physical")) ||
-            result.includes("native ends differ"));
+            result.reason.includes("native ends differ"));
       } catch (error: unknown) {
         refused =
           error instanceof Error &&
@@ -306,14 +327,14 @@ export namespace ConstructionNativeContinuation {
       AutoMovieEngineViewLoft.create(singular);
     if (unavailable.chain === null)
       throw new Error(JSON.stringify(unavailable.diagnostics));
-    const result: IAutoMovieLoftChain | string =
+    const result: IAutoMovieResult<IAutoMovieLoftChain> =
       AutoMovieEngineConstructionContinuation.apply(
         host,
         "top",
         unavailable.chain,
         "bottom",
       );
-    if (typeof result !== "string" || !/unavailable|singular/i.test(result))
+    if (result.success || !/unavailable|singular/i.test(result.reason))
       failures.push(
         "Unavailable physical source2 did not keep its named refusal.",
       );
@@ -328,7 +349,12 @@ export namespace ConstructionNativeContinuation {
     });
     let caught: unknown;
     try {
-      AutoMovieEngineConstructionContinuation.apply(host, "top", getter, "bottom");
+      AutoMovieEngineConstructionContinuation.apply(
+        host,
+        "top",
+        getter,
+        "bottom",
+      );
     } catch (error: unknown) {
       caught = error;
     }

@@ -78,8 +78,9 @@ export namespace AutoMovieHumanTrunkViews {
     connection?: IAutoMovieHumanTrunkConnection.IDefinition,
   ): IAutoMovieHumanTrunkViews {
     const cervicale: number = measures.cervicaleHeight * scale;
-    const at = (share: number): number =>
-      AutoMovieHumanTrunkLandmarks.at(crotch, cervicale, share);
+    function at(share: number): number {
+      return AutoMovieHumanTrunkLandmarks.at(crotch, cervicale, share);
+    }
     const boxes: Record<
       IAutoMovieHumanBodyBox.Level,
       IAutoMovieHumanBodyBox.IBox
@@ -104,23 +105,24 @@ export namespace AutoMovieHumanTrunkViews {
 
     // A site from its height, half breadth, base depth and fullness, its
     // back on the back profile.
-    const site = (
+    function site(
       name: string,
       y: number,
       half: number,
       depth: number,
       fullness: IAutoMovieHumanTrunkViews.ISite["fullness"],
-    ): IAutoMovieHumanTrunkViews.ISite => {
+    ): IAutoMovieHumanTrunkViews.ISite {
       const back: number = laws.back(y);
       return { site: name, y, half, front: back + depth, back, fullness };
-    };
+    }
     const topHipBox: IAutoMovieHumanTrunkViewLaws.IBox = laws.lumbar(
       measures.highHipCircumference * scale,
     );
     const underbust: IAutoMovieHumanTrunkViewLaws.IBox = laws.chestWall(
       measures.underbustCircumference * scale,
     );
-    const ellipse: { shoulder: number } = {
+    const ellipse: Extract<IAutoMovieHumanTrunkViews.Fullness, { type: "shoulder" }> = {
+      type: "shoulder",
       shoulder: AutoMovieEngineViewSection.ELLIPSE,
     };
 
@@ -137,6 +139,7 @@ export namespace AutoMovieHumanTrunkViews {
         front: laws.back(buttock) + measures.buttockDepth * scale,
       },
       site("topHip", topHip, topHipBox.breadth / 2, topHipBox.depth, {
+        type: "girth",
         girth: measures.highHipCircumference * scale,
       }),
       site(
@@ -144,9 +147,10 @@ export namespace AutoMovieHumanTrunkViews {
         waist,
         (boxes.waist.breadth * scale) / 2,
         boxes.waist.depth * scale,
-        { girth: boxes.waist.tape * scale },
+        { type: "girth", girth: boxes.waist.tape * scale },
       ),
       site("underbust", fold, underbust.breadth / 2, underbust.depth, {
+        type: "girth",
         girth: measures.underbustCircumference * scale,
       }),
       site(
@@ -176,7 +180,7 @@ export namespace AutoMovieHumanTrunkViews {
             half: u.half,
             front,
             back,
-            fullness: { shoulder: u.shoulder },
+            fullness: { type: "shoulder", shoulder: u.shoulder },
           };
         },
       ),
@@ -185,7 +189,7 @@ export namespace AutoMovieHumanTrunkViews {
       [];
     for (const row of laws.backStations ?? []) {
       if (
-        !(row.y > sites[0]!.y && row.y < sites.at(-1)!.y) ||
+        row.y <= sites[0]!.y || row.y >= sites.at(-1)!.y ||
         sites.some(
           (s: IAutoMovieHumanTrunkViews.ISite): boolean => s.y === row.y,
         )

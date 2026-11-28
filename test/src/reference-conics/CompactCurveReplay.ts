@@ -68,8 +68,8 @@ export async function CompactCurveReplay(): Promise<void> {
     "test/src/reference-conics/render/NodeCanvasCamera.ts",
     "test/src/reference-conics/render/NodeCanvasRaster.ts",
   ];
-  const hashes = async (): Promise<object[]> =>
-    Promise.all(
+  async function hashes(): Promise<object[]> {
+    return Promise.all(
       codeFiles.map(
         async (file: string): Promise<object> => ({
           file,
@@ -79,6 +79,7 @@ export async function CompactCurveReplay(): Promise<void> {
         }),
       ),
     );
+  }
   const before: object[] = await hashes();
   const coefficientIdentity: object[] = [];
   const models: {
@@ -107,11 +108,11 @@ export async function CompactCurveReplay(): Promise<void> {
     meaning:
       "Previously generated original closed+open ruled scene; comparison only, never candidate fallback",
   });
-  const capture = async (
+  async function capture(
     name: string,
     loft: Pick<L.Result, "mesh" | "curves">,
     audit: unknown,
-  ): Promise<void> => {
+  ): Promise<void> {
     await fs.writeFile(
       path.join(out, "phase.json"),
       JSON.stringify({
@@ -165,7 +166,7 @@ export async function CompactCurveReplay(): Promise<void> {
         out,
       }) + "\n",
     );
-  };
+  }
   await capture("full-source-ruled", baseline, {
     originalOperator: "ruled",
     newFittingCalls: 0,
@@ -416,7 +417,7 @@ async function sizes(
       pieces: byKey.get(loop.key)!.result?.pieces ?? [],
     }),
   );
-  const encode = (curves: typeof oldCurves): object => {
+  function encode(curves: typeof oldCurves): object {
     const canonical: object = {
       schema: "world-xz-independent-coefficients-v1",
       units: "mm",
@@ -448,8 +449,9 @@ async function sizes(
       0,
     );
     const values: number[] = [];
-    const equal = (a: readonly number[], b: readonly number[]): boolean =>
-      a[0] === b[0] && a[1] === b[1];
+    function equal(a: readonly number[], b: readonly number[]): boolean {
+      return a[0] === b[0] && a[1] === b[1];
+    }
     for (const curve of curves) {
       for (let i: number = 0; i < curve.pieces.length; ++i) {
         const piece: IAutoMovieRegisteredPlanarCurvePiece = curve.pieces[i]!;
@@ -505,7 +507,7 @@ async function sizes(
       binaryMeaning:
         "Actual Float64Array of shared controls, shared domain knots, per-piece degree/weight and Y; string identities/tags and binary headers excluded",
     };
-  };
+  }
   const indexPath: string = path.join(
     root,
     ".references/curves/bezier/f1/index.json",

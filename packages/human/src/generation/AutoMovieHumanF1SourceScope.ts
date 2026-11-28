@@ -4,10 +4,30 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 export namespace AutoMovieHumanF1SourceScope {
   /** Closed production roles; supplied clock values affect sampling, not scalar functions. */
   export type Scope =
-    | { kind: "arm"; until: number; turn?: number }
-    | { kind: "hand" | "leg"; turn?: number }
-    | { kind: "trunk" | "nose"; phase: number }
-    | { kind: "breast" | "ear" };
+    | IArmScope
+    | IHandOrLegScope
+    | ITrunkOrNoseScope
+    | IBreastOrEarScope;
+
+  export interface IArmScope {
+    kind: "arm";
+    until: number;
+    turn?: number;
+  }
+
+  export type IHandOrLegScope = {
+    kind: "hand" | "leg";
+    turn?: number;
+  };
+
+  export type ITrunkOrNoseScope = {
+    kind: "trunk" | "nose";
+    phase: number;
+  };
+
+  export type IBreastOrEarScope = {
+    kind: "breast" | "ear";
+  };
 
   /** One actual family request, distinct from its cap-inclusive native source domain. */
   export interface IResult {
@@ -24,8 +44,8 @@ export namespace AutoMovieHumanF1SourceScope {
       scope.kind === "arm"
         ? Math.min(family.knots.at(-1)!, scope.until)
         : family.knots.at(-1)!;
-    if (!(Number.isFinite(from) && Number.isFinite(until) && until > from))
-      throw new Error("production wall scope must be finite and ordered");
+    if (until <= from)
+      throw new Error("production wall scope must be ordered");
     let result: IAutoMovieHumanConicLoft.IFamily = family;
     if (scope.kind === "arm" || scope.kind === "hand" || scope.kind === "leg")
       result = {

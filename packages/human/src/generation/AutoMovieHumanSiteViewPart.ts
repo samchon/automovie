@@ -52,7 +52,7 @@ export namespace AutoMovieHumanSiteViewPart {
     factory: IAutoMovieHumanSiteViewPart.LazyFactory<T>,
     owner: IAutoMovieHumanSiteViewPart.LazyOwner = (): undefined => undefined,
   ): IAutoMovieHumanSiteViewPart.LazyResult<T> {
-    let prepared: { owner: unknown; value: T } | undefined;
+    let prepared: ILazyPrepared<T> | undefined;
     return (): T => {
       const current: unknown = owner();
       if (prepared === undefined || prepared.owner !== current)
@@ -124,4 +124,6 @@ export namespace AutoMovieHumanSiteViewPart {
   ): IAutoMovieViewPart.IOutline {
     return AutoMovieHumanSiteDefinition.outline(input, quarter);
   }
+
+  interface ILazyPrepared<T> { owner: unknown; value: T }
 }

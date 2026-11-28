@@ -28,6 +28,7 @@ import {
   type IAutoMovieMark,
   type IAutoMovieOpenSolidMeshResult,
   type IAutoMoviePreparedConstructionKnownPort,
+  type IAutoMovieResult,
   type IAutoMovieSampleConstructionCurves,
   type IAutoMovieSolidAtlas,
   type IAutoMovieSolidBody,
@@ -503,15 +504,15 @@ export namespace AutoMovieEngineConstruction {
    * This reads no chain, fitted frame, lift, relief or Cartesian Taylor
    * extension. A finite jet is not a regularity, outward-orientation or
    * owned-domain proof. Closed-pole/source failures and absent axis2 return a
-   * named string. Exceptions from the actual axis callback or its returned
-   * getters keep their identity.
+   * failure naming the refused premise. Exceptions from the actual axis
+   * callback or its returned getters keep their identity.
    */
   export function loftViewWorldJet(
     source: IAutoMovieLoftViewSource.ISource,
     axis: IAutoMovieAxis,
     station: number,
     phase: number,
-  ): IAutoMovieSolidSurface.IJet | string {
+  ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
     return loftViewWorldJetImplementation(
       source,
       axis,
@@ -632,7 +633,7 @@ export namespace AutoMovieEngineConstruction {
     targetStation: number,
     targetValue: number,
     domain: readonly [number, number],
-  ): number[] | string {
+  ): IAutoMovieResult<number[]> {
     return distanceViewOutlineImplementation(
       outline,
       targetStation,
@@ -1112,7 +1113,7 @@ export namespace AutoMovieEngineConstruction {
     from: number,
     to: number,
     up: AutoMovieVector3Tuple,
-  ): IAutoMovieViewAxis.IAxis | string {
+  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
     return rollViewAxisImplementation(base, from, to, up);
   }
 
@@ -1165,7 +1166,7 @@ export namespace AutoMovieEngineConstruction {
     span: number,
     amplitude: number,
     interval?: readonly [number, number],
-  ): number[] | string {
+  ): IAutoMovieResult<number[]> {
     return rootsViewSinPolynomialImplementation(
       coefficients,
       offset,
@@ -1264,7 +1265,7 @@ export namespace AutoMovieEngineConstruction {
     slope: number,
     valueScale: number,
     domain: readonly [number, number],
-  ): number[] | string {
+  ): IAutoMovieResult<number[]> {
     return supportViewOutlineImplementation(
       outline,
       slope,

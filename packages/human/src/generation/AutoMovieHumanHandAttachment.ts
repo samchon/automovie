@@ -58,7 +58,7 @@ export namespace AutoMovieHumanHandAttachment {
     const joint: AutoMovieVector3Tuple = input.centres[0]!;
     const first: AutoMovieVector3Tuple = input.centres[1]!;
     const length: number = V.norm(V.sub(first, joint));
-    if (!(length > 0))
+    if (length <= 0)
       throw new Error(`The ${input.name} first bone has no direction`);
     const tangent: AutoMovieVector3Tuple = V.scale(
       V.sub(first, joint),
@@ -73,7 +73,7 @@ export namespace AutoMovieHumanHandAttachment {
     );
     const chordV: [number, number] = chord(section);
     const u: AutoMovieVector3Tuple = V.across(input.dorsal, tangent);
-    if (!(V.norm(u) > 0))
+    if (V.norm(u) <= 0)
       throw new Error(`No actual dorsal frame for ${input.name}`);
     const v: AutoMovieVector3Tuple = V.cross(u, tangent);
     const dorsalChord: IAutoMovieHumanHandAttachment.IConnection["dorsalChord"] =
@@ -83,7 +83,7 @@ export namespace AutoMovieHumanHandAttachment {
       };
     const lower: number = dorsalChord.lower.ordinate;
     const upper: number = dorsalChord.upper.ordinate;
-    if (!(lower < 0 && upper > 0))
+    if (lower >= 0 || upper <= 0)
       throw new Error(
         `The ${input.name} parent chord does not hold its dorsal axis`,
       );
@@ -124,7 +124,7 @@ export namespace AutoMovieHumanHandAttachment {
       ),
     ].every(
       (reading: IAutoMovieHumanHandAttachment.ISection): boolean =>
-        typeof reading.jets !== "string" && reading.axisJet !== null,
+        reading.jets.success && reading.axisJet !== null,
     );
     const proximal: IAutoMovieHumanHandAttachment.IConnection["proximal"] = {
       breadth: near.breadth,
@@ -226,10 +226,7 @@ function chord(
     AutoMovieHumanHandParentRead.section(section.values);
   const across: number = section.local[0];
   if (
-    !(
-      across > -section.values.extents[2]! &&
-      across < section.values.extents[0]!
-    )
+    across <= -section.values.extents[2]! || across >= section.values.extents[0]!
   )
     throw new Error(
       "The hand attachment is outside the actual radial supports",
@@ -276,7 +273,7 @@ function edge(
   let outside: IAutoMovieHumanHandAttachment.ISection | null = at(high);
   for (let step: number = 0; outside !== null && outside.margin > 0; step++) {
     if (step === 64)
-      throw new Error("The actual hand-parent ray has no finite exit bracket");
+      throw new Error("The actual hand-parent ray has no exit bracket");
     low = high;
     inside = outside;
     high *= 2;

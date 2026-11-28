@@ -178,10 +178,8 @@ export namespace AutoMovieHumanHeadMassPart {
     const ux: number = Math.cos(throat);
     const uy: number = Math.sin(throat);
     const determinant: number = dx * uy - dy * ux;
-    if (determinant === 0 || !Number.isFinite(determinant))
-      throw new Error(
-        "Head clinical Gn' has no finite Sn-Pg'/C-Me' intersection",
-      );
+    if (determinant === 0)
+      throw new Error("Head clinical Gn' has no Sn-Pg'/C-Me' intersection");
     const t: number =
       ((m.menton[0] - m.pogonion[0]) * uy -
         (m.menton[1] - m.pogonion[1]) * ux) /
@@ -254,46 +252,6 @@ export namespace AutoMovieHumanHeadMassPart {
     return frontReading(part, y, z).radius;
   }
 
-  /** One actual front point and its analytic planar curvature share the original section and inverse. */
-  function frontReading(
-    part: IAutoMovieViewPart,
-    y: number,
-    z: number,
-  ): { forward: number; radius: number } {
-    const { section, frame, extents }: ReturnType<typeof sectionAt> = sectionAt(
-      part,
-      y,
-    );
-    const centre: number = frame.origin[0];
-    const side: number = extents[1];
-    const target: number = Math.abs(z - frame.origin[2]);
-    if (target > side)
-      throw new Error(
-        `Head attachment lateral place ${z} is outside its source section at ${y}`,
-      );
-    const lateral: (phi: number) => number = (phi: number): number =>
-      AutoMovieEngineViewSection.radius(section, phi)[0] * Math.sin(phi);
-    let lo: number = 0;
-    let hi: number = Math.PI / 2;
-    for (let k: number = 0; k < 50; k++) {
-      const mid: number = (lo + hi) / 2;
-      if (lateral(mid) < target) lo = mid;
-      else hi = mid;
-    }
-    const phi: number = target === side ? Math.PI / 2 : (lo + hi) / 2;
-    const [r, first, second]: [number, number, number] =
-      AutoMovieEngineViewSection.radius(section, phi);
-    const turn: number = r * r + 2 * first * first - r * second;
-    if (!(turn > 0))
-      throw new Error(
-        `Head attachment has no positive transverse curvature at ${y}/${z}`,
-      );
-    return {
-      forward: centre + r * Math.cos(phi),
-      radius: (r * r + first * first) ** 1.5 / turn,
-    };
-  }
-
   /**
    * Scalp point on the identical original level section, at a chosen X/Y.
    * A lateral line is the explicit geometric direction used for the ear's
@@ -341,84 +299,12 @@ export namespace AutoMovieHumanHeadMassPart {
     ];
   }
 
-  /** Prepare the original source section shared by anatomical point readers. */
-  function sectionAt(
-    part: IAutoMovieViewPart,
-    y: number,
-  ): {
-    section: IAutoMovieViewSection.ISection;
-    frame: IAutoMovieLoftSectionFrame;
-    extents: [number, number, number, number];
-  } {
-    const source: IAutoMovieViewCurves.IResult =
-      AutoMovieEngineViewCurves.create(part);
-    const scalar: (index: number) => number = (index: number): number => {
-      const outline: IAutoMovieViewOutline.IOutline | null =
-        source.curves[index]!.outline;
-      if (outline === null)
-        throw new Error(
-          `Head attachment: ${source.diagnostics.map((d: IAutoMovieViewCurves.IResult["diagnostics"][number]): string => d.detail).join("; ")}`,
-        );
-      const value: number | string = AutoMovieEngineViewOutline.value(outline, y);
-      if (typeof value === "string")
-        throw new Error(`Head attachment: ${value}`);
-      return value;
-    };
-    const extents: [number, number, number, number] = [
-      scalar(0),
-      scalar(2),
-      -scalar(1),
-      -scalar(3),
-    ];
-    if (!extents.every((value: number): boolean => value > 0))
-      throw new Error(
-        `Head attachment: source axis outside its box [${extents}] at ${y}`,
-      );
-    if (part.fullness.kind !== "shoulder")
-      throw new Error(
-        "Head attachment requires the head mass's stated shoulder source",
-      );
-    const read: (outline: IAutoMovieViewPart.IOutline) => number = (
-      outline: IAutoMovieViewPart.IOutline,
-    ): number => {
-      const prepared:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(outline);
-      if ("detail" in prepared)
-        throw new Error(`Head attachment fullness: ${prepared.detail}`);
-      const value: number | string = AutoMovieEngineViewOutline.value(prepared, y);
-      if (typeof value === "string")
-        throw new Error(`Head attachment fullness: ${value}`);
-      return value;
-    };
-    const common: number = read(part.fullness.shoulder);
-    const departure: (q: number) => number = (q: number): number =>
-      part.fullness.kind === "shoulder" &&
-      part.fullness.departures !== undefined
-        ? read(part.fullness.departures[q]!)
-        : 0;
-    const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-      { extents },
-      [
-        common + departure(0),
-        common + departure(1),
-        common + departure(2),
-        common + departure(3),
-      ],
-    );
-    const fault: string | null = AutoMovieEngineViewSection.geometryFault(section);
-    if (fault !== null)
-      throw new Error(`Head attachment section at ${y}: ${fault}`);
-    return { section, extents, frame: part.axis.at(y) };
-  }
-
   /**
-   * The front-view silhouette L's half width at a height: the parts merged
-   * onto the head mass add to it (the zygoma at the zygion).
+   * The front-view silhouette L's half width at a height: the parts merged onto
+   * the head mass add to it (the zygoma at the zygion).
    *
    * @param plan The landmark skeleton.
    * @param y Height, mm.
-   *
    * @evidence contracts/common.md#principled-implementation Reads the retained analytic vault/base/jaw width convention for HeadMasses' separate relief transfer.
    * @evidence contracts/common.md#clear-and-simple-design This template helper is distinct from emitted source constraints and actual native section readers.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts It is neither an actual mesh width nor proof of a named emitted caliper.
@@ -453,5 +339,125 @@ export namespace AutoMovieHumanHeadMassPart {
           (go - y) / Math.max(1, go - plan.y0),
         )
     );
+  }
+
+  /*
+   * One actual front point and its analytic planar curvature share the original
+   * section and inverse.
+   */
+  function frontReading(
+    part: IAutoMovieViewPart,
+    y: number,
+    z: number,
+  ): IFrontReadingResult {
+    const { section, frame, extents }: ReturnType<typeof sectionAt> = sectionAt(
+      part,
+      y,
+    );
+    const centre: number = frame.origin[0];
+    const side: number = extents[1];
+    const target: number = Math.abs(z - frame.origin[2]);
+    if (target > side)
+      throw new Error(
+        `Head attachment lateral place ${z} is outside its source section at ${y}`,
+      );
+    function lateral(phi: number): number {
+      return AutoMovieEngineViewSection.radius(section, phi)[0] * Math.sin(phi);
+    }
+    let lo: number = 0;
+    let hi: number = Math.PI / 2;
+    for (let k: number = 0; k < 50; k++) {
+      const mid: number = (lo + hi) / 2;
+      if (lateral(mid) < target) lo = mid;
+      else hi = mid;
+    }
+    const phi: number = target === side ? Math.PI / 2 : (lo + hi) / 2;
+    const [r, first, second]: [number, number, number] =
+      AutoMovieEngineViewSection.radius(section, phi);
+    const turn: number = r * r + 2 * first * first - r * second;
+    if (turn <= 0)
+      throw new Error(
+        `Head attachment has no positive transverse curvature at ${y}/${z}`,
+      );
+    return {
+      forward: centre + r * Math.cos(phi),
+      radius: (r * r + first * first) ** 1.5 / turn,
+    };
+  }
+
+  /*
+   * Prepare the original source section shared by anatomical point readers.
+   */
+  function sectionAt(
+    part: IAutoMovieViewPart,
+    y: number,
+  ): ISectionAtResult {
+    const source: IAutoMovieViewCurves.IResult =
+      AutoMovieEngineViewCurves.create(part);
+    function scalar(index: number): number {
+      const outline: IAutoMovieViewOutline.IOutline | null =
+        source.curves[index]!.outline;
+      if (outline === null)
+        throw new Error(
+          `Head attachment: ${source.diagnostics.map((d: IAutoMovieViewCurves.IResult["diagnostics"][number]): string => d.detail).join("; ")}`,
+        );
+      const valueResult = AutoMovieEngineViewOutline.value(outline, y);
+      if (!valueResult.success)
+        throw new Error(`Head attachment: ${valueResult.reason}`);
+      return valueResult.value;
+    }
+    const extents: [number, number, number, number] = [
+      scalar(0),
+      scalar(2),
+      -scalar(1),
+      -scalar(3),
+    ];
+    if (!extents.every((value: number): boolean => value > 0))
+      throw new Error(
+        `Head attachment: source axis outside its box [${extents}] at ${y}`,
+      );
+    if (part.fullness.kind !== "shoulder")
+      throw new Error(
+        "Head attachment requires the head mass's stated shoulder source",
+      );
+    function read(outline: IAutoMovieViewPart.IOutline): number {
+      const preparedResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(outline);
+      if (!preparedResult.success)
+        throw new Error(`Head attachment fullness: ${preparedResult.detail}`);
+      const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
+      const valueResult = AutoMovieEngineViewOutline.value(prepared, y);
+      if (!valueResult.success)
+        throw new Error(`Head attachment fullness: ${valueResult.reason}`);
+      return valueResult.value;
+    }
+    const common: number = read(part.fullness.shoulder);
+    function departure(q: number): number {
+      return part.fullness.kind === "shoulder" &&
+        part.fullness.departures !== undefined
+        ? read(part.fullness.departures[q]!)
+        : 0;
+    }
+    const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
+      { extents },
+      [
+        common + departure(0),
+        common + departure(1),
+        common + departure(2),
+        common + departure(3),
+      ],
+    );
+    const fault: string | null = AutoMovieEngineViewSection.geometryFault(section);
+    if (fault !== null)
+      throw new Error(`Head attachment section at ${y}: ${fault}`);
+    return { section, extents, frame: part.axis.at(y) };
+  }
+
+  interface IFrontReadingResult { forward: number; radius: number }
+
+  interface ISectionAtResult {
+    section: IAutoMovieViewSection.ISection;
+    frame: IAutoMovieLoftSectionFrame;
+    extents: [number, number, number, number];
   }
 }

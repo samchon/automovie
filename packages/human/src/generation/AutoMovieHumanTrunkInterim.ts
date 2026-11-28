@@ -50,12 +50,14 @@ export namespace AutoMovieHumanTrunkInterim {
     const T: typeof AutoMovieHumanReferenceOutlines =
       AutoMovieHumanReferenceOutlines;
     const top: number = measures.cervicaleHeight * scale;
-    const table = (
+    function table(
       site: string,
       y: number,
-    ): IAutoMovieHumanTrunkViewLaws.ILaws["upper"][number] => {
+    ): IAutoMovieHumanTrunkViewLaws.ILaws["upper"][number] {
       const share: number = (y - crotch) / (top - crotch);
-      const read = (column: string): number => T.at(T.TRUNK, column, share);
+      function read(column: string): number {
+        return T.at(T.TRUNK, column, share);
+      }
       return {
         site,
         y,
@@ -64,7 +66,7 @@ export namespace AutoMovieHumanTrunkInterim {
         back: cervicale + read("back") * stature,
         shoulder: (read("shoulderFront") + read("shoulderBack")) / 2,
       };
-    };
+    }
     const seat: IAutoMovieHumanTrunkSolution["seat"] = solution.seat;
     const chest: number = solution.landmarks.bustPoint[1];
     const gap: number = AutoMovieHumanTrunkViewPart.GAP;

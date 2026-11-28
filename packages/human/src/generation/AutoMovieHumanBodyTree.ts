@@ -12,6 +12,7 @@ import type {
   IAutoMovieHumanSourceRealization,
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -126,11 +127,11 @@ export namespace AutoMovieHumanBodyTree {
         detail =
           "The actual mass original or its consumed parent connection is unavailable";
       else {
-        const seed: IAutoMovieHumanMassSource.ISeed | string =
+        const seed: IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> =
           AutoMovieHumanMassSource.seed(source.part, source.massConnection);
-        if (typeof seed !== "string")
-          return { ...fold, hostFace: seed.owner, sourceSeed: seed };
-        detail = seed;
+        if (seed.success)
+          return { ...fold, hostFace: seed.value.owner, sourceSeed: seed.value };
+        detail = seed.reason;
       }
     } catch (error: unknown) {
       detail = error instanceof Error ? error.message : String(error);

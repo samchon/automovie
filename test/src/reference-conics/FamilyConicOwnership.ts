@@ -76,7 +76,7 @@ namespace FamilyConicOwnership {
     root: string,
   ): Promise<{ file: string; sha256: string }[]> {
     const out: { file: string; sha256: string }[] = [];
-    const walk = async (directory: string): Promise<void> => {
+    async function walk(directory: string): Promise<void> {
       const entries: import("node:fs").Dirent[] = await fs.readdir(directory, {
         withFileTypes: true,
       });
@@ -91,7 +91,7 @@ namespace FamilyConicOwnership {
             sha256: hash(await fs.readFile(file)),
           });
       }
-    };
+    }
     await walk(path.join(root, "packages/human/src/generation"));
     await walk(path.join(root, "packages/engine/src/geometry/construction"));
     return out;
@@ -155,11 +155,16 @@ namespace FamilyConicOwnership {
                 unavailable: "native physical2 unavailable",
               },
           ),
-          world2: read((): unknown =>
-            source === null
-              ? { unavailable: "direct scalar source unavailable" }
-              : AutoMovieEngineConstruction.loftViewWorldJet(source, part.axis, station, phase),
-          ),
+          world2: read((): unknown => {
+            if (source === null)
+              return { unavailable: "direct scalar source unavailable" };
+            const result: ReturnType<typeof AutoMovieEngineConstruction.loftViewWorldJet> =
+              AutoMovieEngineConstruction.loftViewWorldJet(
+                source, part.axis, station, phase,
+              );
+            // Receipts retain their original scalar rejection or numeric jet.
+            return !result.success ? result.reason : result.value;
+          }),
         })),
       })),
     };
@@ -167,10 +172,11 @@ namespace FamilyConicOwnership {
 
   /** Capture old API output, or compare a new invocation with the immutable old receipt. */
   export async function main(): Promise<void> {
-    const option = (name: string): string | undefined =>
-      process.argv
+    function option(name: string): string | undefined {
+      return process.argv
         .find((argument: string): boolean => argument.startsWith(name + "="))
         ?.slice(name.length + 1);
+    }
     const output: string | undefined = option("--out");
     if (output === undefined || !path.isAbsolute(output))
       throw new Error("--out must be an absolute receipt path");

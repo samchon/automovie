@@ -124,15 +124,15 @@ export namespace AutoMovieHumanF1Frames {
     L: IAutoMovieHumanF1Frames.ILandmarks = AutoMovieHumanF1Landmarks,
   ): IAutoMovieHumanF1Frames.ISegment[] {
     const out: IAutoMovieHumanF1Frames.ISegment[] = [];
-    const add = (
+    function add(
       name: string,
       parent: string | null,
       rule: string,
       frame: IAutoMovieHumanSegmentFrame,
-    ): IAutoMovieHumanSegmentFrame => {
+    ): IAutoMovieHumanSegmentFrame {
       out.push({ name, parent, rule, frame });
       return frame;
-    };
+    }
 
     // The trunk's three frames: ISB's pelvis needs the iliac spines and its thorax the xiphoid, T8 and C7, none of which the skin shows.
     const pelvis: IAutoMovieHumanSegmentFrame = add(

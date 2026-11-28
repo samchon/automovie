@@ -76,20 +76,7 @@ export namespace IAutoMovieHumanHeadComposer {
      * Independent originals outside the skin tree; each loft getter is an
      * explicit selected raw request.
      */
-    studies: {
-      /**
-       * Geometric part with its original axis and section laws; its declared
-       * source frame and units apply.
-       */
-      part: IAutoMovieViewPart;
-      /**
-       * The same part expressed as the canonical construction view, with
-       * physical lengths in metres.
-       */
-      view: IAutoMovieConstructionView;
-      /** Result of lofting this exact geometric part, including its diagnostics. */
-      readonly loft: IAutoMovieViewLoft.IResult;
-    }[];
+    studies: IOutputStudy[];
 
     /**
      * Canonical source-edge and already-requested raw diagnostics; this
@@ -308,4 +295,20 @@ export namespace IAutoMovieHumanHeadComposer {
      */
     right: number;
   };
+
+  /** One element of `studies` of `IOutput`. */
+  export interface IOutputStudy {
+    /**
+     * Geometric part with its original axis and section laws; its declared
+     * source frame and units apply.
+     */
+    part: IAutoMovieViewPart;
+    /**
+     * The same part expressed as the canonical construction view, with
+     * physical lengths in metres.
+     */
+    view: IAutoMovieConstructionView;
+    /** Result of lofting this exact geometric part, including its diagnostics. */
+    readonly loft: IAutoMovieViewLoft.IResult;
+  }
 }

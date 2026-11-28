@@ -46,14 +46,7 @@ export namespace AutoMovieHumanHeadTapeBrow {
     mode: IAutoMovieHumanHeadTapeBrow.Mode = "complete",
   ): IAutoMovieHumanHeadTape.ICourse {
     if (
-      !(
-        reader.source.domain[0] <= first &&
-        first < brow &&
-        brow < reader.source.domain[1] &&
-        attachments.every((point: IAutoMovieHumanHeadTapeBrow.P2): boolean =>
-          point.every(Number.isFinite),
-        )
-      )
+      reader.source.domain[0] > first || first >= brow || brow >= reader.source.domain[1]
     )
       throw new Error(
         "Head brow tape has no ordered regular upper-source interval",
@@ -63,7 +56,7 @@ export namespace AutoMovieHumanHeadTapeBrow {
       new Map();
     let evaluations: number = 0;
     function evaluate(back: number): IAutoMovieHumanHeadTape.ICourse | null {
-      if (!(Number.isFinite(back) && back >= first && back <= brow))
+      if (back < first || back > brow)
         throw new Error(
           "Head brow tape candidate lies outside its upper-source ownership interval",
         );
@@ -200,7 +193,7 @@ export namespace AutoMovieHumanHeadTapeBrow {
         const m: number = (a + b) / 2;
         if (Math.abs(x - m) <= 2 * tolerance - (b - a) / 2) return;
         let parabolic: boolean = false;
-        if (Math.abs(e) > tolerance && [gx, gw, gv].every(Number.isFinite)) {
+        if (Math.abs(e) > tolerance && [gx, gw, gv].every((value: number): boolean => Math.abs(value) !== Infinity)) {
           // Vertex of the parabola through (v, gv), (w, gw), (x, gx).
           const r: number = (x - w) * (gx - gv);
           let q: number = (x - v) * (gx - gw);

@@ -45,10 +45,11 @@ namespace FamilyConicTurns {
   /** Least turn reported, degrees per mm: below it a crease does not read on the clay. */
   const LEAST: number = 0.6;
 
-  const argument = (name: string): string | undefined =>
-    process.argv
+  function argument(name: string): string | undefined {
+    return process.argv
       .find((a: string): boolean => a.startsWith("--" + name + "="))
       ?.slice(name.length + 3);
+  }
 
   /** Read the turns of the named part's surface and write them. */
   export async function main(): Promise<void> {
@@ -103,9 +104,10 @@ namespace FamilyConicTurns {
         ],
       ]),
     ];
-    const point = (c: IAutoMovieLoftChain, s: number, t: number): V3 =>
-      AutoMovieEngineLoftChain.point(c, s, t) as V3;
-    const turn = (a: V3, b: V3, d: V3): number => {
+    function point(c: IAutoMovieLoftChain, s: number, t: number): V3 {
+      return AutoMovieEngineLoftChain.point(c, s, t) as V3;
+    }
+    function turn(a: V3, b: V3, d: V3): number {
       const u: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
       const w: V3 = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
       const lu: number = Math.hypot(...u);
@@ -115,11 +117,11 @@ namespace FamilyConicTurns {
         Math.min(1, (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (lu * lw)),
       );
       return (Math.acos(cosine) * 180) / Math.PI / (0.5 * (lu + lw));
-    };
-    const peaks = (
+    }
+    function peaks(
       values: number[],
       at: (i: number) => [number, number],
-    ): IPeak[] => {
+    ): IPeak[] {
       const found: IPeak[] = [];
       for (let i: number = 12; i + 12 < values.length; ++i) {
         const around: number = (values[i - 12]! + values[i + 12]!) / 2;
@@ -132,7 +134,7 @@ namespace FamilyConicTurns {
           found.push({ turn: values[i]!, around, s: at(i)[0], t: at(i)[1] });
       }
       return found;
-    };
+    }
     const lines: string[] = [
       part +
         " from " +
@@ -154,18 +156,20 @@ namespace FamilyConicTurns {
       .filter((text: string): boolean => text.length > 0)) {
       const [s, t] = pair.split(",").map(Number) as [number, number];
       const cells: string[] = variants.map(([name, chain]): string => {
-        const along = (x: number): number =>
-          turn(
+        function along(x: number): number {
+          return turn(
             point(chain, x - 0.25, t),
             point(chain, x, t),
             point(chain, x + 0.25, t),
           );
-        const round = (y: number): number =>
-          turn(
+        }
+        function round(y: number): number {
+          return turn(
             point(chain, s, y - 0.0025),
             point(chain, s, y),
             point(chain, s, y + 0.0025),
           );
+        }
         return (
           name +
           " " +
@@ -227,8 +231,8 @@ namespace FamilyConicTurns {
           ),
         );
       }
-      const show = (list: IPeak[]): string =>
-        list
+      function show(list: IPeak[]): string {
+        return list
           .sort((a: IPeak, b: IPeak): number => b.turn - a.turn)
           .slice(0, 8)
           .map(
@@ -247,6 +251,7 @@ namespace FamilyConicTurns {
               "]",
           )
           .join(" | ") || "none";
+      }
       lines.push(
         "  " +
           name +

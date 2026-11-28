@@ -195,17 +195,19 @@ export namespace IAutoMovieHumanF1NativeRoot {
      * Original and transported endpoint/midpoint controls with world residuals
      * and original root clocks.
      */
-    controls: {
-      original: [number, number];
-      actual: [number, number];
-      target: AutoMovieVector3Tuple;
-      point: AutoMovieVector3Tuple;
-      residual: AutoMovieVector3Tuple;
-      sourceClock: number | null;
-    }[];
+    controls: ISeedTransportControl[];
     /** Explicit approximation and unavailable acceptance-budget statement. */
     qualification: string;
   }
+
+  export type ISeedTransportControl = {
+    original: [number, number];
+    actual: [number, number];
+    target: AutoMovieVector3Tuple;
+    point: AutoMovieVector3Tuple;
+    residual: AutoMovieVector3Tuple;
+    sourceClock: number | null;
+  };
 
   /** One root's candidate source axes and deferred resolution. */
   export interface IPrepared {
@@ -240,14 +242,21 @@ export namespace IAutoMovieHumanF1NativeRoot {
    * A signed residual projected on a regular source normal and tangent plane,
    * or an explicit unavailable reason.
    */
-  export type IProjection =
-    | { normal: number; tangent: AutoMovieVector3Tuple }
-    | { unavailable: string };
+  export type IProjection = IProjectedResidual | IUnavailableProjection;
+
+  export type IProjectedResidual = {
+    normal: number;
+    tangent: AutoMovieVector3Tuple;
+  };
+
+  export type IUnavailableProjection = {
+    unavailable: string;
+  };
 
   /** A root inspection column with source jets and residuals available. */
   export interface IInspected extends IRootRow {
     /** The full source2 capabilities used by this row are available. */
-    kind: "available";
+    success: true;
     /** New target-curve clock2, distinct from physical source derivatives. */
     targetClock2: IInspectedTargetClock2;
     /** Emitted rail station minus the raw desired native station, mm. */
@@ -309,7 +318,7 @@ export namespace IAutoMovieHumanF1NativeRoot {
   /** A root inspection column whose physical source derivatives are unavailable. */
   export interface IUnavailable extends IRootRow {
     /** Missing physical source2 remains explicit. */
-    kind: "unavailable";
+    success: false;
     /** Original reader/admission failure, without a fabricated zero derivative. */
     unavailable: string;
   }

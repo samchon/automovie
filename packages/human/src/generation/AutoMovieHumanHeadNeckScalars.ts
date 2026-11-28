@@ -16,20 +16,12 @@ export namespace AutoMovieHumanHeadNeckScalars {
     const x: number = neck.x;
     const y: number = neck.level;
     const m: number = neck.backSlope;
-    if (![x, y, m].every(Number.isFinite))
-      throw new Error(
-        "Shared lower-neck axis needs finite generating coefficients",
-      );
     return {
       parameter: "physical-Y-mm",
       anchor: [x, y, 0],
       first: [m, 1, 0],
       second: [0, 0, 0],
       point(station: number): [number, number, number] {
-        if (!Number.isFinite(station))
-          throw new Error(
-            "Shared lower-neck axis needs a finite physical station",
-          );
         return [x + m * (station - y), station, 0];
       },
     };
@@ -98,13 +90,10 @@ export namespace AutoMovieHumanHeadNeckScalars {
       ),
     };
     const clock: number = input.base.girth;
-    const radius: (
-      base: number,
-      normal?: number,
-    ) => IAutoMovieViewPart.IOutline = (
+    function radius(
       base: number,
       normal: number = r,
-    ): IAutoMovieViewPart.IOutline => {
+    ): IAutoMovieViewPart.IOutline {
       const rows: [string, number, number][] = [
         ["neck.radius.bottom", first, base],
         ["base.front", input.base.suprasternaleHeight, base],
@@ -131,7 +120,7 @@ export namespace AutoMovieHumanHeadNeckScalars {
             }),
           ),
       };
-    };
+    }
 
     // The authored zero jets and fixed parameter make every radius value
 
@@ -161,7 +150,7 @@ export namespace AutoMovieHumanHeadNeckScalars {
    * @evidence contracts/common.md#clear-and-simple-design This control author performs no root search, source evaluation or geometry preparation; its explicit phase comes from the one trial owner.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Contains no fixed anatomical angle, person selector, copied coordinate, target adjustment or sampled refit.
    * @evidence contracts/common.md#meaningful-documentation States the parameter clock, named heights, authoring jets and distinction from native quarters or measured clinical sites.
-   * @evidence contracts/performance.md#efficient-algorithms Copies exactly five scalar knots after finite open-half phase admission.
+   * @evidence contracts/performance.md#efficient-algorithms Copies exactly five scalar knots after open-half phase admission.
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work This fixed-size control declaration coordinates no repeated source request or preparation.
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns a caller-owned numeric knot array and retains no callback, prepared source or process.
    */
@@ -169,7 +158,7 @@ export namespace AutoMovieHumanHeadNeckScalars {
     input: IAutoMovieHumanHeadNeckCurves.IInputs,
     side: number,
   ): IAutoMovieViewPart.IOutline {
-    if (!(Number.isFinite(side) && side > 0 && side < Math.PI))
+    if (side <= 0 || side >= Math.PI)
       throw new Error(
         "Neck side height needs a distinct original half-profile phase",
       );
@@ -211,9 +200,9 @@ export namespace AutoMovieHumanHeadNeckScalars {
 function prepare(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieViewOutline.IOutline {
-  const prepared: ReturnType<typeof AutoMovieEngineViewOutline.create> =
+  const preparedResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(outline);
-  if ("detail" in prepared)
-    throw new Error("Neck original source: " + prepared.detail);
-  return prepared;
+  if (!preparedResult.success)
+    throw new Error("Neck original source: " + preparedResult.detail);
+  return preparedResult.value;
 }

@@ -52,10 +52,7 @@ export namespace AutoMovieHumanHeadEyeParts {
     const seat: number =
       AutoMovieHumanHeadMedianProfile.profileAt(plan, plan.nasion) -
       face.eyeRecess * k;
-    const fissures: {
-      part: IAutoMovieViewPart;
-      pupil: [number, number, number];
-    }[] = openings(plan, seat);
+    const fissures: IOfFissure[] = openings(plan, seat);
     const globes: IAutoMovieViewPart[] = (["left", "right"] as const).map(
       (side: "left" | "right", index: number): IAutoMovieViewPart => {
         const r: readonly [number, number, number] = RADII[side];
@@ -162,7 +159,7 @@ export namespace AutoMovieHumanHeadEyeParts {
   function openings(
     plan: IAutoMovieHumanHeadLayout,
     seat: number,
-  ): { part: IAutoMovieViewPart; pupil: [number, number, number] }[] {
+  ): IOpeningsResultItem[] {
     const controls: readonly (readonly [number, number])[] =
       AutoMovieHumanReferenceOutlines.SHIN_UPPER_LID[
         plan.sex === 1 ? "female" : "male"
@@ -396,4 +393,11 @@ export namespace AutoMovieHumanHeadEyeParts {
    * Fixed chart-coordinate records accepted by the engine source-axis owner.
    */
   type IOrigin = Parameters<typeof AutoMovieHumanHeadSourceAxis.of>[0];
+
+  interface IOfFissure {
+    part: IAutoMovieViewPart;
+    pupil: [number, number, number];
+  }
+
+  interface IOpeningsResultItem { part: IAutoMovieViewPart; pupil: [number, number, number] }
 }

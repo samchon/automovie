@@ -166,12 +166,12 @@ export namespace AutoMovieHumanArmLaw {
     const prior: IAutoMovieHumanArmPrior.IArm =
       AutoMovieHumanArmPrior.PRIOR.arm;
     if (
-      !(inputs.upper > 0) ||
-      !(inputs.lower > 0) ||
-      !(inputs.bicep > 0) ||
-      !(inputs.elbow > 0) ||
-      !(inputs.forearm > 0) ||
-      !(inputs.wrist > 0)
+      inputs.upper <= 0 ||
+      inputs.lower <= 0 ||
+      inputs.bicep <= 0 ||
+      inputs.elbow <= 0 ||
+      inputs.forearm <= 0 ||
+      inputs.wrist <= 0
     )
       throw new Error("An arm needs positive lengths and tapes");
 
@@ -235,18 +235,20 @@ export namespace AutoMovieHumanArmLaw {
     // from where the walk crosses its plane than the scye's diameter, so a
     // secant root beyond that is another crossing of a bent tube.
     const reach: number = 2 * ring.radius;
-    const off = (
+    function off(
       s: number,
       point: AutoMovieVector3Tuple,
       normal: AutoMovieVector3Tuple,
       theta: number,
-    ): number => dot(sub(tube.surface(s, theta), point), normal);
-    const cut = (
+    ): number {
+      return dot(sub(tube.surface(s, theta), point), normal);
+    }
+    function cut(
       point: AutoMovieVector3Tuple,
       normal: AutoMovieVector3Tuple,
       theta: number,
       guess: number,
-    ): AutoMovieVector3Tuple => {
+    ): AutoMovieVector3Tuple {
       let s0: number = guess;
       let f0: number = off(s0, point, normal, theta);
       let s1: number = guess + CUT_PROBE * inputs.scale;
@@ -278,15 +280,17 @@ export namespace AutoMovieHumanArmLaw {
         else hi = mid;
       }
       return tube.surface((lo + hi) / 2, theta);
-    };
+    }
     const wrist: AutoMovieVector3Tuple = axis.at(stylion);
-    const angle = (t: number): number => prior.phase + prior.sense * t;
+    function angle(t: number): number {
+      return prior.phase + prior.sense * t;
+    }
 
     // The walk's distance at which it crosses a plane.
-    const crossing = (
+    function crossing(
       point: AutoMovieVector3Tuple,
       normal: AutoMovieVector3Tuple,
-    ): number => {
+    ): number {
       let lo: number = 0;
       let hi: number = end;
       for (let i: number = 0; i < BISECTIONS; i++) {
@@ -295,7 +299,7 @@ export namespace AutoMovieHumanArmLaw {
         else hi = mid;
       }
       return (lo + hi) / 2;
-    };
+    }
 
     // The hand's map: the centre of the form's section at the crease stands on
     // the tube's wrist, so the heel grows out of the forearm about its own axis
@@ -311,20 +315,21 @@ export namespace AutoMovieHumanArmLaw {
       -handPrior.along[1],
       -handPrior.along[2],
     ];
-    const map = (q: readonly [number, number, number]): AutoMovieVector3Tuple =>
-      handPoint(q, hand, origin);
+    function map(q: readonly [number, number, number]): AutoMovieVector3Tuple {
+      return handPoint(q, hand, origin);
+    }
     const creaseAt: number = handPrior.crease;
 
     // A heel station's plane is crossed by the walk once, kept for every phase.
     const heelWalks: Map<number, number> = new Map();
-    const heelWalk = (b: number): number => {
+    function heelWalk(b: number): number {
       let s: number | undefined = heelWalks.get(b);
       if (s === undefined)
         heelWalks.set(b, (s = crossing(map([b, 0, 0]), square)));
       return s;
-    };
-    const heel = (a: number, t: number): AutoMovieVector3Tuple =>
-      AutoMovieHumanHandHeel.point(
+    }
+    function heel(a: number, t: number): AutoMovieVector3Tuple {
+      return AutoMovieHumanHandHeel.point(
         {
           form: shape,
           map,
@@ -334,12 +339,14 @@ export namespace AutoMovieHumanArmLaw {
         a,
         t,
       );
+    }
 
     // Above the crease the planes leave the hand's axis and follow the walk.
     const join: number = -creaseAt;
     const joinWalk: number = crossing(map([creaseAt, 0, 0]), square);
-    const walkOf: (q: number) => number = (q: number): number =>
-      joinWalk - (q - join);
+    function walkOf(q: number): number {
+      return joinWalk - (q - join);
+    }
 
     // The arm's own sections stop one scye radius down the walk from where it
     // crosses the ring's lowest point, square to the walk; from there the
@@ -393,33 +400,30 @@ export namespace AutoMovieHumanArmLaw {
     // curvature at either end.
     const level: AutoMovieVector3Tuple = [0, 1, 0];
     const squareOwn: AutoMovieVector3Tuple = scale(axis.heading(ownWalk), -1);
-    const stripNormal: (w: number) => AutoMovieVector3Tuple = (
-      w: number,
-    ): AutoMovieVector3Tuple => {
+    function stripNormal(w: number): AutoMovieVector3Tuple {
       const x: number = smoother(w);
       return unit([
         level[0] + x * (squareOwn[0] - level[0]),
         level[1] + x * (squareOwn[1] - level[1]),
         level[2] + x * (squareOwn[2] - level[2]),
       ]);
-    };
+    }
     const qTop: number = qOwn + chord;
-    const wOf: (q: number) => number = (q: number): number =>
-      (qTop - q) / chord;
+    function wOf(q: number): number {
+      return (qTop - q) / chord;
+    }
     const rings: Map<number, AutoMovieVector3Tuple[]> = new Map<
       number,
       AutoMovieVector3Tuple[]
     >();
-    const stripRing: (q: number) => AutoMovieVector3Tuple[] = (
-      q: number,
-    ): AutoMovieVector3Tuple[] => {
+    function stripRing(q: number): AutoMovieVector3Tuple[] {
       let found: AutoMovieVector3Tuple[] | undefined = rings.get(q);
       if (found === undefined) rings.set(q, (found = strip.ring(wOf(q))));
       return found;
-    };
-    const normal: (q: number) => AutoMovieVector3Tuple = (
+    }
+    function normal(
       q: number,
-    ): AutoMovieVector3Tuple => {
+    ): AutoMovieVector3Tuple {
       if (q <= join) return square;
       if (q > qOwn) return stripNormal(wOf(q));
       const s: number = walkOf(q);
@@ -430,21 +434,19 @@ export namespace AutoMovieHumanArmLaw {
         square[1] + w * (bone[1] - square[1]),
         square[2] + w * (bone[2] - square[2]),
       ]);
-    };
-    const anchor: (q: number) => AutoMovieVector3Tuple = (
-      q: number,
-    ): AutoMovieVector3Tuple => {
+    }
+    function anchor(q: number): AutoMovieVector3Tuple {
       if (q <= join) return map([-q, 0, 0]);
       if (q > qOwn) {
         const r: AutoMovieVector3Tuple[] = stripRing(q);
         return [mean(r, 0), mean(r, 1), mean(r, 2)];
       }
       return axis.at(walkOf(q));
-    };
-    const point: (q: number, t: number) => AutoMovieVector3Tuple = (
+    }
+    function point(
       q: number,
       t: number,
-    ): AutoMovieVector3Tuple => {
+    ): AutoMovieVector3Tuple {
       if (q <= join) return heel(-q, t);
       if (q > qOwn)
         return stripRing(q)[
@@ -453,7 +455,7 @@ export namespace AutoMovieHumanArmLaw {
             prior.order
         ]!;
       return cut(axis.at(walkOf(q)), normal(q), angle(t), walkOf(q));
-    };
+    }
 
     // Layers: the heel's own stations in the hand, the arm's own from the join
     // up to its last square section, then the strip's up to the ring, each in
@@ -482,10 +484,10 @@ export namespace AutoMovieHumanArmLaw {
     );
 
     // A section of the tube by a plane: its hull's perimeter, the tape.
-    const girth = (
+    function girth(
       at: AutoMovieVector3Tuple,
       n: AutoMovieVector3Tuple,
-    ): number => {
+    ): number {
       const u: AutoMovieVector3Tuple = across([1, 0, 0], n);
       const v: AutoMovieVector3Tuple = cross(n, u);
       const walk: number = crossing(at, n);
@@ -501,7 +503,7 @@ export namespace AutoMovieHumanArmLaw {
           },
         ),
       );
-    };
+    }
 
     return {
       wrist: origin,

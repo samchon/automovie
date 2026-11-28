@@ -259,14 +259,16 @@ namespace FamilyConicLandmarks {
       slab.push({ t, lateral, medial });
       if (t % 5 === 0) ankle.push(loop);
     }
-    const along = (p: V): number => dot(sub(p, J.foot), ankleAxis);
+    function along(p: V): number {
+      return dot(sub(p, J.foot), ankleAxis);
+    }
     const lmRow: IRow = slab.reduce(
       (a: IRow, b: IRow): IRow => (along(b.lateral) > along(a.lateral) ? b : a),
     );
     const mmRow: IRow = slab.reduce(
       (a: IRow, b: IRow): IRow => (along(b.medial) < along(a.medial) ? b : a),
     );
-    const ends = (pick: number, side: (row: IRow) => number): string => {
+    function ends(pick: number, side: (row: IRow) => number): string {
       const drop: number = Math.min(
         Math.abs(side(slab[0]!) - pick),
         Math.abs(side(slab.at(-1)!) - pick),
@@ -274,7 +276,7 @@ namespace FamilyConicLandmarks {
       return drop >= 0.5
         ? "interior, " + drop.toFixed(2) + " mm beyond the nearer slab end"
         : "REJECTED, AT THE SLAB'S END (" + drop.toFixed(2) + " mm)";
-    };
+    }
     const lm: V = lmRow.lateral;
     const mm: V = mmRow.medial;
     const lmCheck: string =
@@ -418,7 +420,7 @@ namespace FamilyConicLandmarks {
   function median(source: R.ISource): IReading[] {
     // The median section's outer loop round a point inside the neck (the body and head skins meet at the neck, so the cut bridges their
     // rims), and the head's outer loop round a point inside the head: the chart is (x, y) about each point.
-    const outer = (mesh: IAutoMovieMillimeterMesh, inside: V): C.P[] => {
+    function outer(mesh: IAutoMovieMillimeterMesh, inside: V): C.P[] {
       const loop: C.P[] | null = R.cut(mesh, {
         origin: inside,
         u: [1, 0, 0],
@@ -427,24 +429,24 @@ namespace FamilyConicLandmarks {
       if (loop === null)
         throw new Error("No median loop round " + inside.join(","));
       return loop.map((p: C.P): C.P => [p[0] + inside[0], p[1] + inside[1]]);
-    };
+    }
     const body: C.P[] = outer(source.all, [0, 1400, 0]);
     const head: C.P[][] = [outer(source.all, [40, 1560, 0])];
-    const profile = (loops: C.P[][], y: number, sense: 1 | -1): number => {
+    function profile(loops: C.P[][], y: number, sense: 1 | -1): number {
       const crossings: number[] = loops.flatMap((loop: C.P[]): number[] =>
         level(loop, y).map((x: number): number => sense * x),
       );
       return crossings.length === 0
         ? Number.NaN
         : Math.max(...crossings) * sense;
-    };
-    const search = (
+    }
+    function search(
       loops: C.P[][],
       y0: number,
       y1: number,
       sense: 1 | -1,
       goal: "max" | "min",
-    ): { y: number; x: number; check: string; trace: V[] } => {
+    ): { y: number; x: number; check: string; trace: V[] } {
       const rows: [number, number][] = [];
       for (let y: number = y0; y <= y1 + 1e-9; y += 0.25)
         rows.push([y, profile(loops, y, sense)]);
@@ -473,7 +475,7 @@ namespace FamilyConicLandmarks {
           " mm",
         trace: rows.map(([y, x]: [number, number]): V => [x, y, 0]),
       };
-    };
+    }
 
     // IJ: the front median profile's pit between the larynx and the sternum.
     const ij = search([body], 1330, 1430, 1, "min");
@@ -507,8 +509,8 @@ namespace FamilyConicLandmarks {
     let stature: number = 0;
     for (let i: number = 1; i < source.all.positions.length; i += 3)
       stature = Math.max(stature, source.all.positions[i]!);
-    const ratio = (y: number, mean: number, sd: number): string =>
-      (y / stature).toFixed(4) +
+    function ratio(y: number, mean: number, sd: number): string {
+      return (y / stature).toFixed(4) +
       " of stature " +
       stature.toFixed(1) +
       " mm against " +
@@ -518,6 +520,7 @@ namespace FamilyConicLandmarks {
       " (ANSUR II women): " +
       ((y / stature - mean) / sd).toFixed(1) +
       " SD";
+    }
     ij.check += "; height " + ratio(ij.y, 0.8164, 0.0071);
     const c7check: string =
       "height " +
@@ -677,7 +680,9 @@ namespace FamilyConicLandmarks {
 
   /** A section's two extremes along `axis`: the one farthest along it first. */
   function extremes(loop: V[], origin: V, axis: V): [V, V] {
-    const along = (p: V): number => dot(sub(p, origin), axis);
+    function along(p: V): number {
+      return dot(sub(p, origin), axis);
+    }
     return [
       loop.reduce((a: V, b: V): V => (along(b) > along(a) ? b : a)),
       loop.reduce((a: V, b: V): V => (along(b) < along(a) ? b : a)),
@@ -731,8 +736,8 @@ namespace FamilyConicLandmarks {
     const positions: number[] = [];
     const indices: number[] = [];
     const remap: Map<number, number> = new Map();
-    const near = (i: number): boolean =>
-      distance(
+    function near(i: number): boolean {
+      return distance(
         [
           mesh.positions[3 * i]!,
           mesh.positions[3 * i + 1]!,
@@ -740,6 +745,7 @@ namespace FamilyConicLandmarks {
         ],
         centre,
       ) <= radius;
+    }
     for (let t: number = 0; t + 2 < mesh.indices.length; t += 3) {
       const tri: number[] = [
         mesh.indices[t]!,

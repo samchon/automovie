@@ -177,8 +177,9 @@ export namespace FamilyConicFair {
    */
   const SEAM: number = Math.PI / 4;
 
-  const wrap = (x: number): number =>
-    ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  function wrap(x: number): number {
+    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  }
 
   /** The faired section as the converter's source: radius by phase about the origin, faired; breaks at its inflections and the closure's ends. */
   export function curve(
@@ -217,7 +218,7 @@ export namespace FamilyConicFair {
         sine[n * M + k] = Math.sin((2 * Math.PI * n * k) / M);
       }
     // The spline of the samples `data`: each harmonic of the data shrunk by its weight, and its values back at the samples.
-    const fit = (data: readonly number[]): number[] => {
+    function fit(data: readonly number[]): number[] {
       for (let n: number = 0; n <= H; ++n) {
         let a: number = 0,
           b: number = 0;
@@ -236,7 +237,7 @@ export namespace FamilyConicFair {
             W[n]! * (A[n]! * cosine[n * M + k]! + B[n]! * sine[n * M + k]!);
         return sum;
       });
-    };
+    }
     // An invented closure is faired with the skin. It is never evidence of skin: no arc on it counts as a groove or in acceptance, and no
     // skin is judged there (`IArc.closure`). Faired with the skin, it only regularises the spline across the opening. Weighted zero
     // instead, as the fit tool treats it (`FamilyConicFit.IRow.free` and `side`), the nose's half-section closure left the spline's low
@@ -250,7 +251,7 @@ export namespace FamilyConicFair {
     // (`FamilyConicConvert.bridge`), which is where it is checked: a window that runs into a closure edge must not misplace its line.
     fit(radii);
     // r's derivative of an order: each harmonic's a cos + b sin turned by the order's quarter turns, its own number to the order a factor.
-    const rAt = (phi: number, order: number): number => {
+    function rAt(phi: number, order: number): number {
       const c1: number = Math.cos(phi),
         s1: number = Math.sin(phi);
       let c: number = 1,
@@ -264,18 +265,19 @@ export namespace FamilyConicFair {
         [c, s] = [c * c1 - s * s1, s * c1 + c * s1];
       }
       return [even, odd, -even, -odd][order % 4]!;
-    };
+    }
     // The curve p(phi) = r(phi) e(phi), e = (cos, sin): its derivatives by Leibniz's rule, e's k-th derivative being e turned by k quarter turns.
-    const binomial = (n: number, k: number): number =>
-      k === 0 || k === n ? 1 : binomial(n - 1, k - 1) + binomial(n - 1, k);
+    function binomial(n: number, k: number): number {
+      return k === 0 || k === n ? 1 : binomial(n - 1, k - 1) + binomial(n - 1, k);
+    }
     const domain: IAutoMoviePlanarCurveSource["domain"] = {
       start: SEAM,
       end: SEAM + 2 * Math.PI,
     };
-    const derivative = (
+    function derivative(
       phi: number,
       order: 1 | 2 | 3 | 4 | 5,
-    ): Readonly<AutoMovieVector2Tuple> => {
+    ): Readonly<AutoMovieVector2Tuple> {
       let x: number = 0,
         y: number = 0;
       for (let j: number = 0; j <= order; ++j) {
@@ -285,7 +287,7 @@ export namespace FamilyConicFair {
         y += c * Math.sin(phi + (q * Math.PI) / 2);
       }
       return [x, y];
-    };
+    }
     // The faired curve's inflections, the sign changes of cross(p', p''), are the converter's breaks: it never fits an interval whose
     // curvature changes sign, so without them it bisects toward each inflection to its depth limit and a section of 28 spent its arc budget
     // (f1's chest at a 20 mm fairing). Recovery's own cubic adapter hands it the same roots (`AutoMovieRecoveryConicApproximation`
@@ -295,11 +297,11 @@ export namespace FamilyConicFair {
     // bracketed on eight samples a cutoff wavelength those roots went unseen, the converter met them inside its intervals, refused and
     // bisected, and 16 of 443 sections ran out of arcs. A pair of them costs two short arcs.
     const breaks: number[] = [];
-    const numerator = (phi: number): number => {
+    function numerator(phi: number): number {
       const d1: Readonly<AutoMovieVector2Tuple> = derivative(phi, 1),
         d2: Readonly<AutoMovieVector2Tuple> = derivative(phi, 2);
       return d1[0] * d2[1] - d1[1] * d2[0];
-    };
+    }
     const steps: number = 16 * H;
     for (let i: number = 0; i < steps; ++i) {
       let lo: number = domain.start + (2 * Math.PI * i) / steps,
@@ -485,10 +487,11 @@ export namespace FamilyConicFair {
         toleranceMm: options.toleranceMm,
         ...LIMITS,
       });
-    const onClosure = (phi: number): boolean =>
-      (options.closures ?? []).some(
+    function onClosure(phi: number): boolean {
+      return (options.closures ?? []).some(
         ([a, b]): boolean => wrap(phi - a) < wrap(b - a),
       );
+    }
     const arcs: IArc[] = [...result.arcs]
       .sort(
         (
@@ -542,10 +545,10 @@ export namespace FamilyConicFair {
   export function grooves(arcs: readonly IArc[]): IGroove[] {
     const n: number = arcs.length;
     if (n === 0) return [];
-    const inward = (k: number): boolean => {
+    function inward(k: number): boolean {
       const a: IArc = arcs[((k % n) + n) % n]!;
       return !a.closure && a.bend < 0;
-    };
+    }
     const start: number =
       Array.from({ length: n }, (_: unknown, k: number): number => k).find(
         (k: number): boolean => !inward(k),

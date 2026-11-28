@@ -48,11 +48,11 @@ export namespace AutoMovieHumanStandingRoot {
     if (roots.length !== 1) throw new Error("standing root needs a chain with exactly one root, found " + roots.length);
 
     // The support's height on each chain at its reference rotations: the standing pose both chains were authored in.
-    const height = (chain: readonly IAutoMovieHumanSegmentJoint[]): number => {
+    function height(chain: readonly IAutoMovieHumanSegmentJoint[]): number {
       const frame: IAutoMovieHumanSegmentFrame | undefined = F.world(chain, (): undefined => undefined).get(support);
       if (frame === undefined) throw new Error("standing root's supporting segment is absent: " + support);
       return F.dot(frame.origin, up);
-    };
+    }
     const rise: number = height(reference) - height(person);
     if (rise === 0) return person;
 

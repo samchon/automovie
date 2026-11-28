@@ -3,7 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
   IAutoMovieHumanHeadTapeStation,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -20,7 +19,7 @@ import { AutoMovieHumanHeadTapeStation } from "./AutoMovieHumanHeadTapeStation";
  *
  * @evidence contracts/common.md#principled-implementation Reads original supports/fullness and actual frame jets, implicitly differentiates the specified plane/source intersection and integrates its world derivative through the engine's shared curve-length owner.
  * @evidence contracts/common.md#clear-and-simple-design Original admission, a plane record and its source-course reader are separate from anatomical maximum search.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Uses no mesh, polyline tape, fitted tilt, private loft or unavailable derivative replacement; singular/nonfinite course premises fail explicitly.
+ * @evidence contracts/common.md#prohibited-implementation-shortcuts Uses no mesh, polyline tape, fitted tilt, private loft or unavailable derivative replacement; singular or overflowing course premises fail explicitly.
  * @evidence contracts/common.md#meaningful-documentation States anatomical frame, physical units, permitted plane family, transversality and numerical quadrature limits.
  * @evidence contracts/performance.md#efficient-algorithms Each source admits once; bounded bracketed point solves precede one actual source2 read per quadrature query. Horizontal courses need only phase values.
  * @evidence contracts/performance.md#reuse-equivalent-work All planes borrow the same admitted original source; point-only inversion shares the two exact endpoint station readers and carries its selected trial into the final phase read.
@@ -67,13 +66,7 @@ export namespace AutoMovieHumanHeadTapeSource {
     back: number,
   ): IAutoMovieHumanHeadTapeSource.IPlane {
     if (
-      !(
-        Number.isFinite(front) &&
-        Number.isFinite(back) &&
-        front >= back &&
-        back >= reader.source.domain[0] &&
-        front <= reader.source.domain[1]
-      )
+      front < back || back < reader.source.domain[0] || front > reader.source.domain[1]
     )
       throw new Error(
         "Head tape needs ordered original stations inside its domain",
@@ -86,7 +79,7 @@ export namespace AutoMovieHumanHeadTapeSource {
       reader,
       back,
     ).point(Math.PI);
-    if (!(p[0] > q[0] && p[1] >= q[1]))
+    if (p[0] <= q[0] || p[1] < q[1])
       throw new Error(
         "Head tape has no front-higher positive sagittal anchor span",
       );
@@ -106,7 +99,7 @@ export namespace AutoMovieHumanHeadTapeSource {
    * @evidence contracts/common.md#principled-implementation The exact plane residual selects an original source station; total differentiation gives ds/dphi=-(Pphi.y-b*Pphi.x)/(Ps.y-b*Ps.x), then P'=Pphi+Ps*ds/dphi.
    * @evidence contracts/common.md#clear-and-simple-design Value-only station solving precedes one physical source2/frame read; a horizontal member needs phase geometry only.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts No finite differences, missing derivative, sampled replacement field or out-of-domain cap extension supplies the tangent.
-   * @evidence contracts/common.md#meaningful-documentation Requires a finite positive station-plane derivative and reports unresolved source roots explicitly; this is not a global intersection certificate.
+   * @evidence contracts/common.md#meaningful-documentation Requires a positive station-plane derivative and reports unresolved source roots explicitly; this is not a global intersection certificate.
    * @evidence contracts/performance.md#efficient-algorithms At most48 safeguarded secant/bisection queries and one native physical2 read; a horizontal course has constant work.
    * @evidence contracts/performance.md#reuse-equivalent-work The final value read supplies the original frame and point used with the same source's analytic tangent.
    * @evidence contracts/performance.md#bound-retention-and-release-resources Numerical scratch and all returned vectors belong to the call; no course cache survives.
@@ -194,17 +187,16 @@ export namespace AutoMovieHumanHeadTapeSource {
     );
     if (plane.b === 0)
       return { station, point: original.point, derivative: turn };
-    const inputs: IAutoMovieLoftViewRead.IJets | string =
-      AutoMovieEngineLoftViewRead.jets(reader.source, station);
+    const inputs = AutoMovieEngineLoftViewRead.jets(reader.source, station);
     const frame:
       | ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>>
       | undefined = reader.part.axis.jet?.(station);
-    if (typeof inputs === "string" || frame === null || frame === undefined)
+    if (!inputs.success || frame === null || frame === undefined)
       throw new Error(
-        `Head tape physical source/frame derivative unavailable: ${typeof inputs === "string" ? inputs : station}`,
+        `Head tape physical source/frame derivative unavailable: ${!inputs.success ? inputs.reason : station}`,
       );
     const local: ReturnType<ReturnType<typeof AutoMovieEngineLoftSectionNative.jet>> =
-      AutoMovieEngineLoftSectionNative.jet(inputs)(phase);
+      AutoMovieEngineLoftSectionNative.jet(inputs.value)(phase);
     const along: AutoMovieVector3Tuple = frame.first.origin.map(
       (x: number, i: number): number =>
         x +
@@ -214,7 +206,7 @@ export namespace AutoMovieHumanHeadTapeSource {
         frame.value.v[i]! * local.s[1],
     ) as AutoMovieVector3Tuple;
     const denominator: number = along[1] - plane.b * along[0];
-    if (!(denominator > 0 && Number.isFinite(denominator)))
+    if (denominator <= 0 || Math.abs(denominator) === Infinity)
       throw new Error(
         "Head tape plane is not a regular positively oriented source loop",
       );
@@ -222,8 +214,8 @@ export namespace AutoMovieHumanHeadTapeSource {
     const derivative: AutoMovieVector3Tuple = turn.map(
       (x: number, i: number): number => x + rate * along[i]!,
     ) as AutoMovieVector3Tuple;
-    if (!derivative.every(Number.isFinite))
-      throw new Error("Head tape has a nonfinite original world tangent");
+    if (!derivative.every((value: number): boolean => Math.abs(value) !== Infinity))
+      throw new Error("Head tape has an overflowed original world tangent");
     return { station, point: original.point, derivative };
   }
 
@@ -260,7 +252,7 @@ export namespace AutoMovieHumanHeadTapeSource {
     let b: IResidual = residual(high);
     if (a.value === 0) return { station: low, source: a.source };
     if (b.value === 0) return { station: high, source: b.source };
-    if (!(a.value < 0 && b.value > 0))
+    if (a.value >= 0 || b.value <= 0)
       throw new Error(
         "Head tape phase does not bracket its original plane intersection",
       );
@@ -288,8 +280,8 @@ export namespace AutoMovieHumanHeadTapeSource {
     for (let iteration: number = 0; iteration < 48; iteration++) {
       let middle: number =
         low - (weightLow * (high - low)) / (weightHigh - weightLow);
-      if (!(middle > low && middle < high)) middle = (low + high) / 2;
-      if (!(middle > low && middle < high)) break;
+      if (middle <= low || middle >= high) middle = (low + high) / 2;
+      if (middle <= low || middle >= high) break;
       const at: IResidual = residual(middle);
       if (Math.abs(at.value) <= allowance)
         return { station: middle, source: at.source };

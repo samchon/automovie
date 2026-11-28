@@ -117,35 +117,39 @@ export namespace IAutoMovieHumanFootPrior {
      * Lateral-malleolus relief window; its height defines the reference
      * malleolus datum.
      */
-    lateral: {
-      /**
-       * Malleolus centre height divided by the lateral-malleolus height; the
-       * lateral centre is 1 by definition.
-       */
-      height: number;
-      /**
-       * Malleolus outward relief prominence, millimetres; the retained prior
-       * treats this as a construction convention.
-       */
-      prominence: number;
-      /** Malleolus relief-window radius, millimetres. */
-      radius: number;
-    };
+    lateral: IPriorMalleoliLateral;
     /** Medial-malleolus relief window, positioned above the lateral datum. */
-    medial: {
-      /**
-       * Malleolus centre height divided by the lateral-malleolus height; the
-       * lateral centre is 1 by definition.
-       */
-      height: number;
-      /**
-       * Malleolus outward relief prominence, millimetres; the retained prior
-       * treats this as a construction convention.
-       */
-      prominence: number;
-      /** Malleolus relief-window radius, millimetres. */
-      radius: number;
-    };
+    medial: IPriorMalleoliMedial;
+  };
+
+  export type IPriorMalleoliMedial = {
+    /**
+     * Malleolus centre height divided by the lateral-malleolus height; the
+     * lateral centre is 1 by definition.
+     */
+    height: number;
+    /**
+     * Malleolus outward relief prominence, millimetres; the retained prior
+     * treats this as a construction convention.
+     */
+    prominence: number;
+    /** Malleolus relief-window radius, millimetres. */
+    radius: number;
+  };
+
+  export type IPriorMalleoliLateral = {
+    /**
+     * Malleolus centre height divided by the lateral-malleolus height; the
+     * lateral centre is 1 by definition.
+     */
+    height: number;
+    /**
+     * Malleolus outward relief prominence, millimetres; the retained prior
+     * treats this as a construction convention.
+     */
+    prominence: number;
+    /** Malleolus relief-window radius, millimetres. */
+    radius: number;
   };
 
   /** The expected object of {@link IPrior}. */

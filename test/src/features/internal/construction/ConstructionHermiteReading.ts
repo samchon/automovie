@@ -1,14 +1,25 @@
-import { AutoMovieEngineViewHermite, AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewHermite,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieViewHermite,
+  IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { nclose } from "../nclose";
 
-/** Independent quintic and strict separate/combined source reading checks, owned by the existing source-lookup question. */
+/**
+ * Independent quintic and strict separate/combined source reading checks, owned
+ * by the existing source-lookup question.
+ */
 export namespace ConstructionHermiteReading {
-  /** Exercise physical scaling, genuine knot jets, exact knots, tangent extensions and nonfinite direct queries without a speed assertion. */
+  /**
+   * Exercise physical scaling, genuine knot jets, exact knots, tangent
+   * extensions and nonfinite direct queries without a speed assertion.
+   */
   export function check(failures: string[]): void {
     for (const unit of [0.001, 1, 1000]) {
       const raw: IAutoMovieViewPart.IOutline = {
@@ -22,9 +33,10 @@ export namespace ConstructionHermiteReading {
           },
         ],
       };
-      const source: ReturnType<typeof AutoMovieEngineViewOutline.create> =
+      const prepared: IAutoMovieViewOutline.IResult =
         AutoMovieEngineViewOutline.create(raw);
-      if ("detail" in source) throw new Error(source.detail);
+      if (!prepared.success) throw new Error(prepared.detail);
+      const source: IAutoMovieViewOutline.IOutline = prepared.value;
       if (source.hermite === undefined)
         throw new Error("Requested quintic is absent");
       for (const t of [-1, 0, 0.125, 0.5, 0.875, 1, 2]) {
@@ -39,16 +51,16 @@ export namespace ConstructionHermiteReading {
                   1 + 4 * t - 9 * t * t + 4 * t ** 3 + 2.5 * t ** 4,
                   4 - 18 * t + 12 * t * t + 10 * t ** 3,
                 ];
-        const at: ReturnType<typeof AutoMovieEngineViewOutline.at> =
+        const at: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
           AutoMovieEngineViewOutline.at(source, x);
-        if (typeof at === "string" || at.stationJet === null)
+        if (!at.success || at.value.stationJet === null)
           failures.push("Quintic qualified reading absent " + unit + "/" + t);
         else if (
           !(
-            nclose(at.value, exact[0], 2e-11) &&
-            nclose(at.stationJet[0], exact[1] / unit, 2e-11 / unit) &&
+            nclose(at.value.value, exact[0], 2e-11) &&
+            nclose(at.value.stationJet[0], exact[1] / unit, 2e-11 / unit) &&
             nclose(
-              at.stationJet[1],
+              at.value.stationJet[1],
               exact[2] / unit / unit,
               2e-11 / unit / unit,
             )
@@ -65,7 +77,7 @@ export namespace ConstructionHermiteReading {
 
     // Unequal spans and a signed-zero start distinguish exact knot reads
     // from an extension or the neighbouring interval's rounded polynomial.
-    const source: ReturnType<typeof AutoMovieEngineViewOutline.create> =
+    const prepared: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create({
         knots: [
           { site: "a", station: -2, value: -0, jet: { first: -3, second: 2 } },
@@ -73,7 +85,8 @@ export namespace ConstructionHermiteReading {
           { site: "c", station: 4, value: -1, jet: { first: 0, second: 3 } },
         ],
       });
-    if ("detail" in source) throw new Error(source.detail);
+    if (!prepared.success) throw new Error(prepared.detail);
+    const source: IAutoMovieViewOutline.IOutline = prepared.value;
     if (source.hermite === undefined)
       throw new Error("Multi-span quintic is absent");
     for (const x of [-3, -2, -0, 0.5, 0.5000000000000001, 2.25, 4, 5, NaN])
@@ -81,7 +94,10 @@ export namespace ConstructionHermiteReading {
   }
 }
 
-/** Separate original APIs remain a strict binary64 oracle for the combined capability, including signed zero and NaN. */
+/**
+ * Separate original APIs remain a strict binary64 oracle for the combined
+ * capability, including signed zero and NaN.
+ */
 function same(
   curve: IAutoMovieViewHermite.ICurve,
   x: number,

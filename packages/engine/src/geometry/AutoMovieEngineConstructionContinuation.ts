@@ -1,10 +1,10 @@
 import type {
+  IAutoMovieFamily,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionSource,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { constructionBoundary } from "./construction/internal/constructionBoundary";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
@@ -12,6 +12,7 @@ import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
 import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
+import { constructionBoundary } from "./construction/internal/constructionBoundary";
 
 /**
  * A continuation's shared end layer: the host chain's end layer re-expressed as
@@ -66,40 +67,52 @@ export namespace AutoMovieEngineConstructionContinuation {
     hostEnd: "bottom" | "top",
     part: IAutoMovieLoftChain,
     partEnd: "bottom" | "top",
-  ): IAutoMovieLoftChain | string {
+  ): IAutoMovieResult<IAutoMovieLoftChain> {
     if (host.basis !== "spline" || part.basis !== "spline")
-      return "both chains must carry spline sections";
+      return {
+        success: false,
+        reason: "both chains must carry spline sections",
+      };
     /*
      * A real pole cannot serve as an open continuation ring.
      */
-    const closed: (
+    function closed(
       chain: IAutoMovieLoftChain,
       end: "bottom" | "top",
-    ) => boolean = (
-      chain: IAutoMovieLoftChain,
-      end: "bottom" | "top",
-    ): boolean => chain.pole?.end === end || chain.opposite?.end === end;
+    ): boolean {
+      return chain.pole?.end === end || chain.opposite?.end === end;
+    }
     if (closed(host, hostEnd))
-      return `the host's ${hostEnd} end closes in a pole`;
+      return {
+        success: false,
+        reason: `the host's ${hostEnd} end closes in a pole`,
+      };
     if (closed(part, partEnd))
-      return `the part's ${partEnd} end closes in a pole`;
+      return {
+        success: false,
+        reason: `the part's ${partEnd} end closes in a pole`,
+      };
 
     // An already shared native boundary keeps both original density-specific
     // representations and every adjacent interval; copying rows cannot do so.
     if (host.order !== part.order) {
       try {
-        return (
-          constructionBoundary(
-            host,
-            hostEnd,
-            part,
-            partEnd,
-            sign(hostEnd, partEnd),
-          ) ?? part
+        const reason: string | null = constructionBoundary(
+          host,
+          hostEnd,
+          part,
+          partEnd,
+          sign(hostEnd, partEnd),
         );
+        return reason === null
+          ? { success: true, value: part }
+          : { success: false, reason };
       } catch (error: unknown) {
         if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
-        return `Continuation source of ${part.name}: ${error.message}`;
+        return {
+          success: false,
+          reason: `Continuation source of ${part.name}: ${error.message}`,
+        };
       }
     }
     const source: IAutoMovieLoftChain.ILayer =
@@ -121,19 +134,28 @@ export namespace AutoMovieEngineConstructionContinuation {
       !AutoMovieEngineLoftSection.present(host) &&
       !AutoMovieEngineLoftSection.present(part)
     )
-      return { ...part, layers };
-    const field: IAutoMovieLoftSectionSource.IEndpoint["field"] | string =
+      return { success: true, value: { ...part, layers } };
+    const field: IAutoMovieResult<IAutoMovieFamily> =
       AutoMovieEngineLoftSectionConnect.capture(
         host,
         source.y,
         sign(hostEnd, partEnd),
       );
-    if (typeof field === "string") return field;
-    layer.sectionSource = AutoMovieEngineLoftSectionSource.bind(layer, field);
+    if (!field.success) return field;
+    layer.sectionSource = AutoMovieEngineLoftSectionSource.bind(
+      layer,
+      field.value,
+    );
     try {
-      return AutoMovieEngineLoftSectionConnect.finish({ ...part, layers });
+      return {
+        success: true,
+        value: AutoMovieEngineLoftSectionConnect.finish({ ...part, layers }),
+      };
     } catch (error: unknown) {
-      return `Continuation source of ${part.name}: ${error instanceof Error ? error.message : String(error)}`;
+      return {
+        success: false,
+        reason: `Continuation source of ${part.name}: ${error instanceof Error ? error.message : String(error)}`,
+      };
     }
   }
 
@@ -163,11 +185,7 @@ export namespace AutoMovieEngineConstructionContinuation {
      * Reindex the periodic control row into the reversed chart without
      * observing geometry.
      */
-    const points: (c: readonly number[], kx: number, kz: number) => number[] = (
-      c: readonly number[],
-      kx: number,
-      kz: number,
-    ): number[] => {
+    function points(c: readonly number[], kx: number, kz: number): number[] {
       const out: number[] = new Array<number>(2 * n);
       for (let m: number = 0; m < n; m++) {
         const j: number = (n - m) % n;
@@ -175,41 +193,41 @@ export namespace AutoMovieEngineConstructionContinuation {
         out[n + m] = kz * c[n + j]!;
       }
       return out;
-    };
+    }
     /*
      * Scalar lift controls follow the same phase reversal and explicit normal
      * sign.
      */
-    const values: (c: readonly number[], k: number) => number[] = (
-      c: readonly number[],
-      k: number,
-    ): number[] =>
-      Array.from(
+    function values(c: readonly number[], k: number): number[] {
+      return Array.from(
         { length: n },
         (_: unknown, m: number): number => k * c[(n - m) % n]!,
       );
+    }
     /*
      * Value and derivative frame records follow their separate station/chart
      * signs.
      */
-    const frame: (
+    function frame(
       f: IAutoMovieLoftSectionFrame,
       ko: number,
       ku: number,
       kv: number,
-    ) => IAutoMovieLoftSectionFrame = (
-      f: IAutoMovieLoftSectionFrame,
-      ko: number,
-      ku: number,
-      kv: number,
-    ): IAutoMovieLoftSectionFrame => ({
-      origin: [ko * f.origin[0], ko * f.origin[1], ko * f.origin[2]],
-      u: [ku * f.u[0], ku * f.u[1], ku * f.u[2]],
-      v: [kv * f.v[0], kv * f.v[1], kv * f.v[2]],
-    });
+    ): IAutoMovieLoftSectionFrame {
+      return {
+        origin: [ko * f.origin[0], ko * f.origin[1], ko * f.origin[2]],
+        u: [ku * f.u[0], ku * f.u[1], ku * f.u[2]],
+        v: [kv * f.v[0], kv * f.v[1], kv * f.v[2]],
+      };
+    }
     return {
       y,
-      frame: frame(l.frame ?? AutoMovieEngineLoftFrame.horizontal(l.y), 1, 1, -1),
+      frame: frame(
+        l.frame ?? AutoMovieEngineLoftFrame.horizontal(l.y),
+        1,
+        1,
+        -1,
+      ),
       coefficients: points(l.coefficients, 1, -1),
       slopes: points(l.slopes, -1, 1),
       ...(l.curvatures === undefined

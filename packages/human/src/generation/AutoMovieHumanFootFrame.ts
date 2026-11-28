@@ -30,7 +30,7 @@ export namespace AutoMovieHumanFootFrame {
   export function of(
     d: IAutoMovieHumanFootFrame.IDimensions,
   ): IAutoMovieHumanFootFrame.IFrame {
-    if (!(d.length > 0) || !(d.breadth > 0) || !(d.ankle > 0))
+    if (d.length <= 0 || d.breadth <= 0 || d.ankle <= 0)
       throw new Error("A foot needs positive dimensions");
     const prior: IAutoMovieHumanFootPrior.IPrior =
       AutoMovieHumanFootPrior.PRIOR;
@@ -39,11 +39,11 @@ export namespace AutoMovieHumanFootFrame {
 
     // The plan point of the foot's own coordinates, turned out by the yaw
     // about the ankle's centre.
-    const at = (a: number, u: number, y: number): AutoMovieVector3Tuple => {
+    function at(a: number, u: number, y: number): AutoMovieVector3Tuple {
       const along: number = (a - prior.ankle[0]) * d.length;
       const across: number = (u - prior.ankle[1]) * d.breadth;
       return [along * c - across * s, y, along * s + across * c];
-    };
+    }
 
     return {
       L: d.length,

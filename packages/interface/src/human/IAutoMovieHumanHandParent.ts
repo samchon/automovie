@@ -47,16 +47,7 @@ export namespace IAutoMovieHumanHandParent {
      * Actual original frames only in this chart, reused to bracket its
      * normal-plane roots.
      */
-    stations: {
-      /** Original physical station, calibration mm. */
-      station: number;
-
-      /** Actual shared frame mapping at this station. */
-      frame: Frame;
-
-      /** Normal used only to bracket the original coordinate equation. */
-      normal: AutoMovieVector3Tuple;
-    }[];
+    stations: IOutputStation[];
   }
 
   /** The coordinates object of {@link IOutput}. */
@@ -76,4 +67,16 @@ export namespace IAutoMovieHumanHandParent {
 
   /** Original normal-plane frame, before any skin or mesh. */
   export type Frame = ReturnType<IAutoMovieViewPart["axis"]["at"]>;
+
+  /** One element of `stations` of `IOutput`. */
+  export interface IOutputStation {
+    /** Original physical station, calibration mm. */
+    station: number;
+
+    /** Actual shared frame mapping at this station. */
+    frame: Frame;
+
+    /** Normal used only to bracket the original coordinate equation. */
+    normal: AutoMovieVector3Tuple;
+  }
 }

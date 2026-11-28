@@ -1,10 +1,13 @@
 import type {
   IAutoMovieAxis,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieLoftWorldJetWorld,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftSectionNative } from "../../AutoMovieEngineLoftSectionNative";
@@ -27,64 +30,61 @@ export function loftViewWorldJet(
   axis: IAutoMovieAxis,
   station: number,
   phase: number,
-): IAutoMovieSolidSurface.IJet | string {
+): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
   const readAxis: IAutoMovieAxis["jet"] = axis.jet;
   if (readAxis === undefined)
-    return "Original view world2 requires actual axis2, not frame values alone.";
-  const inputs: IAutoMovieLoftViewRead.IJets | string =
+    return {
+      success: false,
+      reason:
+        "Original view world2 requires actual axis2, not frame values alone.",
+    };
+  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
     AutoMovieEngineLoftViewRead.jets(source, station);
-  if (typeof inputs === "string") return `Original view world2: ${inputs}`;
+  if (!inputs.success)
+    return { success: false, reason: `Original view world2: ${inputs.reason}` };
 
-  // Foreign code and getters remain outside the numeric admission boundary.
-  const frame: unknown = readAxis.call(axis, station);
-  const rows: number[][] | null = frameRows(frame);
-  if (rows === null)
-    return `Original view world2 has no complete finite axis2 at station ${station} mm.`;
+  const frame: IAutoMovieViewAxisJet.IJet | null = readAxis.call(axis, station);
+  if (frame === null)
+    return {
+      success: false,
+      reason: `Original view world2 has no axis2 at station ${station} mm.`,
+    };
+  const rows: number[][] = frameRows(frame);
 
   // Both callees below read only the freshly owned numeric arrays above.
   try {
-    const local: ReturnType<(phi: number) => IAutoMovieLoftSectionJet> =
-      AutoMovieEngineLoftSectionNative.jet(inputs)(phase);
-    const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(
-      local,
-      rows,
-    );
+    const local: IAutoMovieLoftSectionJet =
+      AutoMovieEngineLoftSectionNative.jet(inputs.value)(phase);
+    const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(local, rows);
     return {
-      p: world.p,
-      u: world.s,
-      v: world.t,
-      uu: world.ss,
-      uv: world.st,
-      vv: world.tt,
+      success: true,
+      value: {
+        p: world.p,
+        u: world.s,
+        v: world.t,
+        uu: world.ss,
+        uv: world.st,
+        vv: world.tt,
+      },
     };
   } catch (error: unknown) {
-    return `Original view world2: ${error instanceof Error ? error.message : String(error)}`;
+    return {
+      success: false,
+      reason: `Original view world2: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
 /*
- * Copy value/first/second origin/u/v data without inventing an absent
- * component.
+ * Copy value/first/second origin/u/v data into owned rows, so later callback
+ * getters cannot change what the world jet reads.
  */
-function frameRows(value: unknown): number[][] | null {
-  if (value === null || typeof value !== "object") return null;
-  const jet: Record<string, unknown> = value as Record<string, unknown>;
-  const rows: number[][] = [];
-  for (const order of ["value", "first", "second"]) {
-    const frame: unknown = jet[order];
-    if (frame === null || typeof frame !== "object") return null;
-    const data: Record<string, unknown> = frame as Record<string, unknown>;
-    const row: number[] = [];
-    for (const key of ["origin", "u", "v"]) {
-      const vector: unknown = data[key];
-      if (!Array.isArray(vector) || vector.length !== 3) return null;
-      for (const index of [0, 1, 2]) {
-        const component: unknown = vector[index];
-        if (typeof component !== "number") return null;
-        row.push(component);
-      }
-    }
-    rows.push(row);
-  }
-  return rows;
+function frameRows(jet: IAutoMovieViewAxisJet.IJet): number[][] {
+  return [jet.value, jet.first, jet.second].map(
+    (frame: IAutoMovieLoftSectionFrame): number[] => [
+      ...frame.origin,
+      ...frame.u,
+      ...frame.v,
+    ],
+  );
 }

@@ -247,7 +247,7 @@ export namespace PartConicProfile {
       }
       lengths.push(lengths[i]! + Math.sqrt(square));
     }
-    const sample = (s: number): T.P => {
+    function sample(s: number): T.P {
       const wrapped: number =
         ((s % lengths.at(-1)!) + lengths.at(-1)!) % lengths.at(-1)!;
       let i: number = 0;
@@ -260,7 +260,7 @@ export namespace PartConicProfile {
         points[i]![1] +
           t * (points[(i + 1) % points.length]![1] - points[i]![1]),
       ];
-    };
+    }
     const a: T.P = sample(at - 2);
     const b: T.P = sample(at + 2);
     return [b[0] - a[0], b[1] - a[1]];

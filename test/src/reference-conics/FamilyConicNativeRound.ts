@@ -71,7 +71,7 @@ namespace FamilyConicNativeRound {
   /** Generation hashes exclude capture code and every private/reference asset. */
   async function sourceHashes(root: string): Promise<Record<string, string>> {
     const result: Record<string, string> = {};
-    const walk = async (directory: string): Promise<void> => {
+    async function walk(directory: string): Promise<void> {
       for (const entry of (
         await fs.readdir(directory, { withFileTypes: true })
       ).sort((a, b): number => a.name.localeCompare(b.name))) {
@@ -82,7 +82,7 @@ namespace FamilyConicNativeRound {
             await fs.readFile(file),
           );
       }
-    };
+    }
     for (const directory of [
       "packages/human/src",
       "packages/engine/src",
@@ -509,7 +509,7 @@ namespace FamilyConicNativeRound {
       calibrationMs: number = preparation.calibration.milliseconds;
     const measurements: unknown[] = [],
       baseHash = Identity.dataHash(base);
-    const measure = (fields: IAutoMovieHumanF1NativeLaw.IFields): IAutoMovieHumanF1Engineering.IReading => {
+    function measure(fields: IAutoMovieHumanF1NativeLaw.IFields): IAutoMovieHumanF1Engineering.IReading {
       const began: number = performance.now(),
         identity: boolean = Identity.dataHash(fields) === baseHash;
       const families = identity
@@ -520,13 +520,14 @@ namespace FamilyConicNativeRound {
             breastProjection: fields.breastProjection,
           });
       const prepared: number = performance.now();
-      const part = (name: "trunk" | "breast"): IAutoMovieViewPart =>
-        identity
+      function part(name: "trunk" | "breast"): IAutoMovieViewPart {
+        return identity
           ? originals.get(original.body[name].name)!
           : Loft.part(
               { ...families[name], turn: undefined },
               originals.get(original.body[name].name)!.stations,
             );
+      }
       const parts = { trunk: part("trunk"), breast: part("breast") },
         generated: number = performance.now();
       let counts: unknown;
@@ -553,7 +554,7 @@ namespace FamilyConicNativeRound {
           "same trunk/breast builders as full generation; bare native tape, finite128phase/65station apex and plane roots; no other candidate families or whole skin",
       });
       return result;
-    };
+    }
     let baseline: IAutoMovieHumanF1Engineering.IReading | null = null,
       baselineFailure: string | null = null;
     try {

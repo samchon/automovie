@@ -90,9 +90,15 @@ export namespace FamilyConicHeadParts {
   /** How far past each canthus the eye's course runs, mm: it ends inside the wall, past the fissure's rounded end. */
   export const PAST_CANTHUS_MM: number = 8;
 
-  const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const along = (o: V, d: V, t: number): V => [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
+  function sub(a: V, b: V): V {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function dot(a: V, b: V): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function along(o: V, d: V, t: number): V {
+    return [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
+  }
 
   /**
    * The head's wall, the +Z eye and the lips.

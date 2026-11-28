@@ -49,13 +49,19 @@ import path from "node:path";
  */
 namespace FamilyConicArmscyeJoin {
   type V = [number, number, number];
-  const sub = (a: readonly number[], b: readonly number[]): V => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const cross = (a: readonly number[], b: readonly number[]): V => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
-  const unit = (a: readonly number[]): V => {
+  function sub(a: readonly number[], b: readonly number[]): V {
+    return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  }
+  function dot(a: readonly number[], b: readonly number[]): number {
+    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  }
+  function cross(a: readonly number[], b: readonly number[]): V {
+    return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+  }
+  function unit(a: readonly number[]): V {
     const l: number = Math.hypot(a[0]!, a[1]!, a[2]!);
     return [a[0]! / l, a[1]! / l, a[2]! / l];
-  };
+  }
 
   /** Planes read, mm from the median plane. */
   const PLANES: readonly number[] = [151, 153, 158, 163];
@@ -64,11 +70,15 @@ namespace FamilyConicArmscyeJoin {
   const STATIONS: { from: number; to: number; step: number } = { from: 440, to: 670, step: 2 };
 
   /** A surface normal that may point either way: the two sources' chart orientations are not compared here, only the planes' turn. */
-  const normal = (jet: IAutoMovieSolidSurface.IJet): V => unit(cross(jet.u, jet.v));
+  function normal(jet: IAutoMovieSolidSurface.IJet): V {
+    return unit(cross(jet.u, jet.v));
+  }
 
   /** The phase in `[low, high]` where the trunk's skin at `station` stands at `z = c`, by bisection; null when the ends do not bracket it. */
   function phaseAt(at: (t: number) => V, c: number, low: number, high: number): number | null {
-    const f = (t: number): number => at(t)[2] - c;
+    function f(t: number): number {
+      return at(t)[2] - c;
+    }
     let [a, b]: [number, number] = [low, high];
     let [fa, fb]: [number, number] = [f(a), f(b)];
     if (!(fa * fb <= 0)) return null;
@@ -104,22 +114,26 @@ namespace FamilyConicArmscyeJoin {
     const grid: Nearest.IGrid = Nearest.grid([(await R.load(path.resolve(process.cwd(), ".."))).all]);
     const foot: IAutoMovieLoftSectionFrame = trunkPart.axis.at(0);
     const tangent: V = unit(cross(foot.v, foot.u));
-    const address = (p: readonly number[]): [number, number, number] => {
+    function address(p: readonly number[]): [number, number, number] {
       const q: V = sub(p, foot.origin);
       return [dot(q, tangent), Math.atan2(dot(q, foot.v), dot(q, foot.u)), Math.hypot(dot(q, foot.u), dot(q, foot.v))];
-    };
-    const depth = (p: readonly number[]): number => {
+    }
+    function depth(p: readonly number[]): number {
       const [s, t, r]: [number, number, number] = address(p);
       if (s < trunk!.domain[0] || s > trunk!.domain[1]) return -r;
       const skin: V = sub(trunk!.point(s, t), trunkPart.axis.at(s).origin);
       return Math.hypot(dot(skin, foot.u), dot(skin, foot.v)) - r;
-    };
-    const near = (x: readonly number[]): string => (Nearest.distance(grid, [x[0]!, x[1]!, x[2]!])?.toFixed(2) ?? "far");
+    }
+    function near(x: readonly number[]): string {
+      return (Nearest.distance(grid, [x[0]!, x[1]!, x[2]!])?.toFixed(2) ?? "far");
+    }
     const out: string[] = [`== contact of ${family.name} "${file ?? "stored"}" (knots ${family.knots[0]} to ${family.knots.at(-1)}, carried ${carried} mm) with the stored trunk ==`];
     out.push("arm phase deg | crossings (station:way) | first out: point x, y, z | arm to reference mm | trunk drop to reference mm | turn deg");
     for (let k: number = 0; k < 72; ++k) {
       const phase: number = (2 * Math.PI * k) / 72;
-      const at = (s: number): number => depth(arm!.point(s, phase));
+      function at(s: number): number {
+        return depth(arm!.point(s, phase));
+      }
       const crossings: [number, string][] = [];
       let previous: number = at(from);
       const step: number = reach / 400;
@@ -178,8 +192,10 @@ namespace FamilyConicArmscyeJoin {
         const normal: [number, number] = [-(b![1] - a![1]) / width, (b![0] - a![0]) / width];
         let deepest: [number, number] = a!;
         let depth: number = 0;
-        const index = (q: [number, number]): number => loop.findIndex((p: [number, number]): boolean => p[0] === q[0] && p[1] === q[1]);
-        const [ia, ib]: [number, number] = [index(a!), index(b!)];
+        function index(within: [number, number][], q: [number, number]): number {
+          return within.findIndex((p: [number, number]): boolean => p[0] === q[0] && p[1] === q[1]);
+        }
+        const [ia, ib]: [number, number] = [index(loop, a!), index(loop, b!)];
         if (ia < 0 || ib < 0) continue;
 
         // The loop's own run under the bridge: the shorter way round between the bridge's two ends.
@@ -211,8 +227,10 @@ namespace FamilyConicArmscyeJoin {
       return contact(stored);
     }
     const sources: ReadonlyMap<string, IAutoMovieViewPart> = AutoMovieHumanF1.construction().sources;
-    const [trunkPart, armPart]: (IAutoMovieViewPart | undefined)[] = [sources.get("trunk"), sources.get("arm")];
-    if (trunkPart === undefined || armPart === undefined) throw new Error("f1 has no trunk or arm source: " + [...sources.keys()].join(", "));
+    const [trunkFound, armPart]: (IAutoMovieViewPart | undefined)[] = [sources.get("trunk"), sources.get("arm")];
+    if (trunkFound === undefined || armPart === undefined) throw new Error("f1 has no trunk or arm source: " + [...sources.keys()].join(", "));
+    // The hoisted depth reader below sees the trunk the refusal established.
+    const trunkPart: IAutoMovieViewPart = trunkFound;
     const [trunk, arm]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(trunkPart), Full.create(armPart)];
     const out: string[] = [];
     out.push(`trunk domain ${trunk!.domain.join(" to ")} mm, reliefs ${(trunkPart.reliefs ?? []).length}; arm domain ${arm!.domain.join(" to ")} mm, reliefs ${(armPart.reliefs ?? []).length}`);
@@ -237,7 +255,7 @@ namespace FamilyConicArmscyeJoin {
         const q: V = sub(readArm(phase), frame.origin);
         return { angle: Math.atan2(dot(q, frame.v), dot(q, frame.u)), radius: Math.hypot(dot(q, frame.u), dot(q, frame.v)), phase };
       });
-      const armAt = (angle: number): { radius: number; phase: number } => {
+      function armAt(angle: number): { radius: number; phase: number } {
         let best: { angle: number; radius: number; phase: number } = ring[0]!;
         let least: number = Infinity;
         for (const p of ring) {
@@ -245,7 +263,7 @@ namespace FamilyConicArmscyeJoin {
           if (d < least) [least, best] = [d, p];
         }
         return best;
-      };
+      }
 
       // The trunk's cut: at each station the phase of its widest point, then one root in front of it and one behind.
       out.push("trunk station | side | point x, y | arm-chart angle deg | trunk radius | arm radius | gap (trunk - arm) | turn between normals deg");
@@ -285,20 +303,22 @@ namespace FamilyConicArmscyeJoin {
     // sections are level about its vertical course, so a point's trunk station is its height above the course's foot and its phase the
     // polar angle of (x, z); it is inside where it stands nearer the course than the trunk's skin at that address.
     const foot: IAutoMovieLoftSectionFrame = trunkPart.axis.at(0);
-    const depth = (p: readonly number[]): number | null => {
+    function depth(p: readonly number[]): number | null {
       const q: V = sub(p, foot.origin);
       const s: number = dot(q, unit(cross(foot.v, foot.u)));
       if (s < trunk!.domain[0] || s > trunk!.domain[1]) return null;
       const t: number = Math.atan2(dot(q, foot.v), dot(q, foot.u));
       const skin: V = sub(trunk!.point(s, t), trunkPart.axis.at(s).origin);
       return Math.hypot(dot(skin, foot.u), dot(skin, foot.v)) - Math.hypot(dot(q, foot.u), dot(q, foot.v));
-    };
+    }
     out.push("");
     out.push("== where the arm's wall leaves the trunk's solid, by arm phase ==");
     out.push("arm phase deg | arm station of the crossing | point x, y, z | turn between normals deg (none: the station line is outside the trunk from the arm's first station, or inside to 140 mm)");
     for (let k: number = 0; k < 36; ++k) {
       const phase: number = (2 * Math.PI * k) / 36;
-      const inside = (s: number): number | null => depth(arm!.point(s, phase));
+      function inside(s: number): number | null {
+        return depth(arm!.point(s, phase));
+      }
       const first: number | null = inside(arm!.domain[0]);
       let found: string = first === null ? "outside the trunk's stations" : first <= 0 ? `outside at the first station by ${(-first).toFixed(2)} mm` : "inside to 140 mm";
       if (first !== null && first > 0)
@@ -329,13 +349,13 @@ namespace FamilyConicArmscyeJoin {
     const family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.arm;
     const course: IAutoMovieViewAxis.IAxis = H.axis(family);
     const read: (s: number) => number[] = H.reader(family);
-    const wall = (s: number, angle: number): V => {
+    function wall(s: number, angle: number): V {
       const frame: IAutoMovieLoftSectionFrame = course.at(s);
       const section: IAutoMovieViewChain.ISection = S.chain(read(s), family.layout);
       if (section.fault !== null) throw new Error("the carried arm's section at " + s + " is not admitted: " + section.fault);
       const r: number = AutoMovieEngineViewChain.radius(section, angle);
       return [0, 1, 2].map((k: number): number => frame.origin[k]! + r * (Math.cos(angle) * frame.u[k]! + Math.sin(angle) * frame.v[k]!)) as V;
-    };
+    }
     out.push("");
     out.push(`== the stored arm's bare wall carried inward from station ${CARRIED.from} (first knot ${family.knots[0]}) ==`);
     out.push("arm chart angle deg | crossing station | point x, y, z | or: nearest approach mm at station (positive: the arm's wall inside the trunk)");
@@ -377,7 +397,9 @@ namespace FamilyConicArmscyeJoin {
     let worst: number = 0;
     for (let k: number = 0; k < 72; ++k) {
       const phase: number = (2 * Math.PI * k) / 72;
-      const at = (s: number): number => depth(carried.point(s, phase)) ?? NaN;
+      function at(s: number): number {
+        return depth(carried.point(s, phase)) ?? NaN;
+      }
       const ring: number = at(RING);
       let crossing: number | null = null;
       for (let step: number = 0.25; step <= 30 && crossing === null; step += 0.25)
@@ -430,7 +452,9 @@ namespace FamilyConicArmscyeJoin {
       const p: readonly number[] = arm!.point(station, phase);
       const q: V = sub(p, foot.origin);
       const drop: readonly number[] = trunk!.point(dot(q, unit(cross(foot.v, foot.u))), Math.atan2(dot(q, foot.v), dot(q, foot.u)));
-      const near = (x: readonly number[]): string => (Nearest.distance(grid, [x[0]!, x[1]!, x[2]!])?.toFixed(2) ?? "far");
+      function near(x: readonly number[]): string {
+        return (Nearest.distance(grid, [x[0]!, x[1]!, x[2]!])?.toFixed(2) ?? "far");
+      }
       const fine: boolean = k * 2.5 <= 30 || k * 2.5 >= 330;
       if (k % 2 === 0 || fine)
         out.push(`${(k * 2.5).toFixed(1)} | ${station.toFixed(2)} ${station >= family.knots[0]! ? "fitted" : "carried"} | ${p[0]!.toFixed(1)}, ${p[1]!.toFixed(1)}, ${p[2]!.toFixed(1)} | ${near(p)} | ${near(drop)} | ${Math.hypot(p[0]! - drop[0]!, p[1]! - drop[1]!, p[2]! - drop[2]!).toFixed(2)} | ${(depth(arm!.point(Armscye.RING_MM, phase)) ?? NaN).toFixed(2)}`);
@@ -446,7 +470,9 @@ namespace FamilyConicArmscyeJoin {
   async function realize(family: IAutoMovieHumanConicLoft.IFamily): Promise<void> {
     const out: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--out="))?.slice(6);
     if (out === undefined) throw new Error("--realize needs --out=<directory>");
-    const option = (name: string, fallback: number): number => Number(process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3) ?? fallback);
+    function option(name: string, fallback: number): number {
+      return Number(process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3) ?? fallback);
+    }
     const count: number = option("count", 96);
 
     // `--arm=<arm.family.json> --outermost=<mm>`: a candidate arm in place of the stored one, its contact read as its outermost leaving.
@@ -483,7 +509,9 @@ namespace FamilyConicArmscyeJoin {
       const grid: Nearest.IGrid = Nearest.grid([(await R.load(path.resolve(process.cwd(), ".."))).all]);
       const [armReader, trunkReader]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(sources.get("arm")!), Full.create(sources.get("trunk")!)];
       const foot: IAutoMovieLoftSectionFrame = sources.get("trunk")!.axis.at(0);
-      const near = (x: readonly number[]): string => (Nearest.distance(grid, [x[0]!, x[1]!, x[2]!])?.toFixed(2) ?? "far");
+      function near(x: readonly number[]): string {
+        return (Nearest.distance(grid, [x[0]!, x[1]!, x[2]!])?.toFixed(2) ?? "far");
+      }
       const rows: string[] = ["part phase deg | loop station | part point x, y, z | part point to reference mm | host drop to reference mm | gap mm | turn deg"];
       const every: number = contact.stations.length / 72;
       for (let k: number = 0; k < 72; ++k) {

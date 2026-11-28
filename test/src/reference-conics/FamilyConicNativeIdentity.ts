@@ -124,9 +124,9 @@ namespace FamilyConicNativeIdentity {
         out.push(name + ": present " + (a === undefined ? "before only" : "now only"));
         continue;
       }
-      const say = (what: string, most: number): void => {
+      function say(what: string, most: number): void {
         if (most !== 0) out.push(name + " " + what + ": greatest difference " + most);
-      };
+      }
       say("knots", gap(a.knots, b.knots));
       say("values", gap(a.values.flat(), b.values.flat()));
       if (a.tips !== b.tips) out.push(name + " tips: " + a.tips + " against " + b.tips);
@@ -148,7 +148,9 @@ namespace FamilyConicNativeIdentity {
   export async function main(): Promise<void> {
     const root: string = path.resolve(process.cwd(), "..");
     const args: string[] = process.argv.slice(2);
-    const option = (name: string): string | undefined => args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+    function option(name: string): string | undefined {
+      return args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+    }
     const label: string = option("label") ?? new Date().toISOString().replaceAll(":", "-");
     const out: string = path.join(root, "packages/human/.shots/body-one-shot/native-identity");
     await fs.mkdir(out, { recursive: true });

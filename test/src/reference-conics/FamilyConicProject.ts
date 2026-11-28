@@ -213,8 +213,8 @@ export namespace FamilyConicProject {
             r[b]! + (symmetric && b < middle ? r[columns - 1 - b]! : 0),
         ),
     );
-    const gram = (M: number[][]): number[][] =>
-      M[0]!.map((_: number, p: number): number[] =>
+    function gram(M: number[][]): number[][] {
+      return M[0]!.map((_: number, p: number): number[] =>
         M[0]!.map((__: number, q: number): number =>
           M.reduce(
             (sum: number, r: number[]): number => sum + r[p]! * r[q]!,
@@ -222,6 +222,7 @@ export namespace FamilyConicProject {
           ),
         ),
       );
+    }
     const AtF: number[][] = freeRows.map((_: number, p: number): number[] =>
       F[0]!.map((__: number, j: number): number =>
         A.reduce(
@@ -304,12 +305,12 @@ export namespace FamilyConicProject {
       columns,
       heights: [],
     });
-    const weights = (x: number, count: number): number[] => {
+    function weights(x: number, count: number): number[] {
       const out: number[] = new Array<number>(count).fill(0);
       const [i, w]: [number, number[]] = basis(x, count);
       for (let c: number = 0; c < 4; ++c) out[i + c]! += w[c]!;
       return out;
-    };
+    }
     const freeRows: number[] = Array.from(
       { length: rows - 6 },
       (_: unknown, k: number): number => k + 3,
@@ -340,8 +341,8 @@ export namespace FamilyConicProject {
           w[b]! + (symmetric && b < middle ? w[columns - 1 - b]! : 0),
       );
     });
-    const gram = (M: number[][]): number[][] =>
-      M[0]!.map((_: number, p: number): number[] =>
+    function gram(M: number[][]): number[][] {
+      return M[0]!.map((_: number, p: number): number[] =>
         M[0]!.map((__: number, q: number): number =>
           M.reduce(
             (sum: number, r: number[]): number => sum + r[p]! * r[q]!,
@@ -349,6 +350,7 @@ export namespace FamilyConicProject {
           ),
         ),
       );
+    }
     const [GA, GB]: number[][][] = [gram(A), gram(B)];
     // A free control with no sample under its span has a zero diagonal and no least-squares value.
     if (

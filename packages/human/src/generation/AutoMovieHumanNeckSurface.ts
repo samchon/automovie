@@ -79,7 +79,7 @@ export namespace AutoMovieHumanNeckSurface {
     publicTargetCircumferenceMm: number | null,
     publicLengthMm: number | null,
   ): IAutoMovieHumanNeckSurface.IOutput {
-    if (!(Number.isFinite(scale) && scale > 0))
+    if (scale <= 0)
       throw new Error("Neck exterior requires a positive physical scale");
 
     const upper: IAutoMovieLoftChain | undefined = body.chains.find(
@@ -90,7 +90,7 @@ export namespace AutoMovieHumanNeckSurface {
 
     if (
       publicLengthMm === null ||
-      !(Number.isFinite(publicLengthMm) && publicLengthMm > 0)
+      publicLengthMm <= 0
     )
       throw new Error(
         "Neck exterior display requires a positive neck-length input",
@@ -158,8 +158,8 @@ export namespace AutoMovieHumanNeckSurface {
       sections[sections.length - 1]!.centre[1] / scale;
     if (
       crown === undefined ||
-      !crown.point.every(Number.isFinite) ||
-      !(crown.point[1] > neckTopHeight)
+      !crown.point.every((value: number): boolean => Math.abs(value) !== Infinity) ||
+      crown.point[1] <= neckTopHeight
     )
       throw new Error(
         "Head exterior display requires its source crown above the neck",

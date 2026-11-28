@@ -72,12 +72,11 @@ export namespace AutoMovieHumanHeadEarRidgeAxis {
           },
         ),
       };
-      const prepared:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(input);
-      if ("detail" in prepared)
-        throw new Error(`Ear source course ${name}: ${prepared.detail}`);
-      return prepared;
+      const preparedResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(input);
+      if (!preparedResult.success)
+        throw new Error(`Ear source course ${name}: ${preparedResult.detail}`);
+      return preparedResult.value;
     }) as IAutoMovieHumanHeadEarRidge.IRidge["coordinates"];
     const parent: IAutoMovieHumanHeadEarRidge.IPort | undefined =
       typeof ports.start === "object"
@@ -105,18 +104,17 @@ export namespace AutoMovieHumanHeadEarRidgeAxis {
           (
             outline: IAutoMovieViewOutline.IOutline,
           ): IAutoMovieViewOutline.IReading => {
-            const read: IAutoMovieViewOutline.IReading | string =
-              AutoMovieEngineViewOutline.at(outline, station);
-            if (typeof read === "string" || read.stationJet === null)
+            const read = AutoMovieEngineViewOutline.at(outline, station);
+            if (!read.success || read.value.stationJet === null)
               throw new Error(`Ear source ${name} has no regular course frame`);
-            return read;
+            return read.value;
           },
         );
         const tangent: [number, number, number] = readings.map(
           (read: IAutoMovieViewOutline.IReading): number => read.stationJet![0],
         ) as [number, number, number];
         const speed: number = Math.hypot(...tangent);
-        if (!(speed > 0 && Number.isFinite(speed)))
+        if (speed <= 0 || Math.abs(speed) === Infinity)
           throw new Error(`Ear source ${name} has a singular course tangent`);
         const t: [number, number, number] = tangent.map(
           (value: number): number => value / speed,
@@ -130,7 +128,7 @@ export namespace AutoMovieHumanHeadEarRidgeAxis {
           (value: number, i: number): number => value - dot * t[i]!,
         ) as [number, number, number];
         const length: number = Math.hypot(...projected);
-        if (!(length > 0 && Number.isFinite(length)))
+        if (length <= 0 || Math.abs(length) === Infinity)
           throw new Error(`Ear source ${name} has no projected fork normal`);
         const u: [number, number, number] = projected.map(
           (value: number): number => value / length,

@@ -29,8 +29,7 @@ export namespace AutoMovieHumanF1Engineering {
     measure: (fields: IAutoMovieHumanF1NativeLaw.IFields) => IAutoMovieHumanF1Engineering.IReading,
     tolerance: number,
   ): IAutoMovieHumanF1Engineering.IResolvedCase[] {
-    if (!(Number.isFinite(tolerance) && tolerance > 0))
-      throw new Error("source tape tolerance must be positive and finite");
+    if (tolerance <= 0) throw new Error("source tape tolerance must be positive");
     const qualification: string[] = [
       "F1 provisional bare native-source proxies; no clinical/posture equivalence is inferred.",
       "Original per-site survey ends are engineering falsifiers, not a joint whole-person percentile.",
@@ -40,11 +39,11 @@ export namespace AutoMovieHumanF1Engineering {
       "Resolved fields are not operator, anatomical, crack or visual acceptance.",
     ];
     const out: IAutoMovieHumanF1Engineering.IResolvedCase[] = [];
-    const direct = (
+    function direct(
       id: string,
       fields: IAutoMovieHumanF1NativeLaw.IFields,
       mode: "f1" | "support" | "full-field",
-    ): void => {
+    ): void {
       out.push({
         id,
         fields,
@@ -63,7 +62,7 @@ export namespace AutoMovieHumanF1Engineering {
         girthResiduals: null,
         qualification: [...qualification],
       });
-    };
+    }
     direct("f1", copy(base), "f1");
     for (const [id, sign, mode] of [
       ["bust5", -1, "bust-only"],
@@ -224,18 +223,7 @@ export namespace AutoMovieHumanF1Engineering {
   // biceps/forearm and skin source sites have different protocols: P, not a
   // newly validated clinical regression or individual population inference.
   const CVS: readonly number[] = [0.0622, 0.1045, 0.0662, 0.07, 0.0484];
-  const RESPONSES: readonly {
-    name:
-      | "upperArm"
-      | "elbow"
-      | "forearm"
-      | "wrist"
-      | "rootLeg"
-      | "knee"
-      | "calf";
-    cv: number;
-    beta: readonly number[];
-  }[] = [
+  const RESPONSES: readonly IResponse[] = [
     {
       name: "upperArm",
       cv: 0.0807,
@@ -272,12 +260,15 @@ export namespace AutoMovieHumanF1Engineering {
       beta: [0.6549, -0.2382, 0.1821, 0.0033, 0.1226],
     },
   ];
-  const scale = (size: IAutoMovieHumanF1NativeLaw.ISize, k: number): IAutoMovieHumanF1NativeLaw.ISize => ({
+  function scale(size: IAutoMovieHumanF1NativeLaw.ISize, k: number): IAutoMovieHumanF1NativeLaw.ISize {
+    return ({
     depth: size.depth * k,
     breadth: size.breadth * k,
   });
+  }
 
-  const copy = (f: IAutoMovieHumanF1NativeLaw.IFields): IAutoMovieHumanF1NativeLaw.IFields => ({
+  function copy(f: IAutoMovieHumanF1NativeLaw.IFields): IAutoMovieHumanF1NativeLaw.IFields {
+    return ({
     ...f,
     wall: { ...f.wall },
     roots: { ...f.roots },
@@ -296,6 +287,7 @@ export namespace AutoMovieHumanF1Engineering {
       ),
     },
   });
+  }
   /*
    * Segment-length falsifiers: each long bone, the hand, the foot and the fingers' bones at 0.9 and 1.1 of F1's own
    * joint-centre length, one at a time and every limb length together. They are engineering ends of the length law
@@ -378,7 +370,7 @@ export namespace AutoMovieHumanF1Engineering {
               sum + (beta * (r[KEYS[j]!] - 1)) / CVS[j]!,
             0,
           );
-      if (!(Number.isFinite(k) && k > 0))
+      if (Math.abs(k) === Infinity || k <= 0)
         throw new Error(
           "conditional source response is nonpositive: " + row.name,
         );
@@ -401,5 +393,18 @@ export namespace AutoMovieHumanF1Engineering {
       depth: base.extremities.finger.depth * wrist,
     };
     return f;
+  }
+
+  interface IResponse {
+    name:
+      | "upperArm"
+      | "elbow"
+      | "forearm"
+      | "wrist"
+      | "rootLeg"
+      | "knee"
+      | "calf";
+    cv: number;
+    beta: readonly number[];
   }
 }

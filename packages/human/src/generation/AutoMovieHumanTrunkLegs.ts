@@ -47,7 +47,9 @@ export namespace AutoMovieHumanTrunkLegs {
             (
               row: IAutoMovieHumanTrunkViews.ISite,
             ): IAutoMovieHumanTrunkViews.ISite =>
-              row.site === site.site ? { ...row, fullness: { shoulder } } : row,
+              row.site === site.site
+                ? { ...row, fullness: { type: "shoulder", shoulder } }
+                : row,
           ),
         },
         input.top,
@@ -62,7 +64,10 @@ export namespace AutoMovieHumanTrunkLegs {
         return AutoMovieHumanTrunkTape.parent(
           leg?.part?.name ?? `leg.${side}`,
           leg?.part === undefined || leg.part === null
-            ? `The coupled leg original is unavailable: ${JSON.stringify(leg?.diagnostics ?? [])}`
+            ? {
+                success: false,
+                reason: `The coupled leg original is unavailable: ${JSON.stringify(leg?.diagnostics ?? [])}`,
+              }
             : AutoMovieHumanGlutealParent.levelCutRecords(
                 leg.part,
                 site.y,

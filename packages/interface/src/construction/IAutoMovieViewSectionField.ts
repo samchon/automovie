@@ -4,28 +4,56 @@ import type { IAutoMovieViewConic } from "./IAutoMovieViewConic";
 
 /** Data and callback contracts shared by the ViewSectionField operations. */
 export namespace IAutoMovieViewSectionField {
-  /** Actual scalar [value,ds,dss] in regular physical station mm. */
+  /**
+   * One scalar's value, first and second derivatives with respect to physical
+   * station in millimetres. All three refer to the same regular station. The
+   * field role determines the scalar units.
+   */
   export type IStationJet = readonly [number, number, number];
 
-  /** Radial [value,s,phi,ss,sphi,phiphi], with polar angle in radians. */
+  /**
+   * Local radial reading ordered [radius, radius_s, radius_φ, radius_ss,
+   * radius_sφ, radius_φφ]. Radius and physical station use millimetres. Polar
+   * phase uses radians.
+   */
   export type IRadialJet = [number, number, number, number, number, number];
 
-  /** A reading's result: the radial jet, or the named failure (with `kind`). */
+  /**
+   * Result of reading an original radial field at one phase. An admitted ray
+   * returns its six radial components. A failed preparation or query returns
+   * the named failure and detail.
+   */
   export type IRead =
-    | IAutoMovieViewSectionField.IRadialJet
+    | IAutoMovieViewSectionField.IReadSuccess
     | IAutoMovieConicArcField.IFailure;
 
-  /** Immutable, value-copyable preparation of one station's original field. */
-  export interface IPrepared {
-    /** Distinguishes a successful preparation from a named failure. */
-    readonly kind: "prepared";
+  export interface IReadSuccess {
+    success: true;
+    value: IAutoMovieViewSectionField.IRadialJet;
+  }
 
-    /** Actual station source tuples; p is an explicitly constant coordinate. */
+  /**
+   * One original regular station's field geometry and derived numeric
+   * representation. Use the retained pair together and preserve it during
+   * reads. A ray obtained from its numeric geometry can be reused by the
+   * derivative reader.
+   */
+  export interface IPrepared {
+    /**
+     * Successful preparation marker carried with both source and numeric
+     * geometry.
+     */
+    readonly success: true;
+
+    /**
+     * Conic geometry with actual station derivatives. Its second independent
+     * conic coordinate is held constant during preparation.
+     */
     readonly source: IAutoMovieViewConic.ICurve<IAutoMovieConicFieldJet.IJet>;
 
     /**
-     * Numeric values of that same source, without native observation
-     * partitions.
+     * Primal conic geometry from the same prepared source, used to select the
+     * native ray.
      */
     readonly geometry: IAutoMovieViewConic.ICurve;
   }

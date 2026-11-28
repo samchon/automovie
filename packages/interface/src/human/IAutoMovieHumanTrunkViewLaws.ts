@@ -25,15 +25,7 @@ export namespace IAutoMovieHumanTrunkViewLaws {
      * Retained stations of the same back law. Bare-wall offsets transfer
      * between neighbouring named sites without a new fit.
      */
-    backStations?: readonly {
-      /**
-       * Anatomical measurement-site identity, shared by the source law and its
-       * diagnostic rows.
-       */
-      site: string;
-      /** Vertical station in the registered body frame, calibration millimetres. */
-      y: number;
-    }[];
+    backStations?: readonly ILawsBackStation[];
 
     /** The navel section's box at a girth (top hip). */
     lumbar(girth: number): IBox;
@@ -49,26 +41,7 @@ export namespace IAutoMovieHumanTrunkViewLaws {
      * front, back (the back profile's where absent) and sourced shoulder; the
      * last the trunk's open top inside the neck.
      */
-    upper: {
-      /**
-       * Anatomical measurement-site identity, shared by the source law and its
-       * diagnostic rows.
-       */
-      site: string;
-      /** Vertical station in the registered body frame, calibration millimetres. */
-      y: number;
-      /** Left half breadth at this physical site, calibration millimetres. */
-      half: number;
-      /** Front profile's forward coordinate, calibration millimetres. */
-      front: number;
-      /** Back profile's forward coordinate, calibration millimetres. */
-      back?: number;
-      /**
-       * Dimensionless native conic shoulder controlling section fullness; the
-       * owning section builder admits its range.
-       */
-      shoulder: number;
-    }[];
+    upper: ILawsUpperItem[];
   }
 
   /** A breadth and depth of a level, mm. */
@@ -91,4 +64,37 @@ export namespace IAutoMovieHumanTrunkViewLaws {
     /** Gluteal relief amplitude over its trunk base, millimetres. */
     gluteal: number;
   };
+
+  /** One element of `backStations` of `ILaws`. */
+  export interface ILawsBackStation {
+    /**
+     * Anatomical measurement-site identity, shared by the source law and its
+     * diagnostic rows.
+     */
+    site: string;
+    /** Vertical station in the registered body frame, calibration millimetres. */
+    y: number;
+  }
+
+  /** One element of `upper` of `ILaws`. */
+  export interface ILawsUpperItem {
+    /**
+     * Anatomical measurement-site identity, shared by the source law and its
+     * diagnostic rows.
+     */
+    site: string;
+    /** Vertical station in the registered body frame, calibration millimetres. */
+    y: number;
+    /** Left half breadth at this physical site, calibration millimetres. */
+    half: number;
+    /** Front profile's forward coordinate, calibration millimetres. */
+    front: number;
+    /** Back profile's forward coordinate, calibration millimetres. */
+    back?: number;
+    /**
+     * Dimensionless native conic shoulder controlling section fullness; the
+     * owning section builder admits its range.
+     */
+    shoulder: number;
+  }
 }

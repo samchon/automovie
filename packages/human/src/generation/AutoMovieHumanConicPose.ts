@@ -4,7 +4,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicPose,
-  IAutoMovieViewJointedCourse,
 } from "@automovie/interface";
 
 /**
@@ -40,8 +39,7 @@ export namespace AutoMovieHumanConicPose {
    */
   export function share(angle: number): number {
     if (angle === 0) return 1;
-    const made: IAutoMovieViewJointedCourse.ICourse | string =
-      AutoMovieEngineViewJointedCourse.prepare(
+    const madeResult = AutoMovieEngineViewJointedCourse.prepare(
         [
           [-1e6, 0, 0],
           [0, 0, 0],
@@ -49,8 +47,9 @@ export namespace AutoMovieHumanConicPose {
         ],
         [1],
       );
-    if (typeof made === "string")
-      throw new Error("pose: no turn of " + angle + " rad: " + made);
+    if (!madeResult.success)
+      throw new Error("pose: no turn of " + angle + " rad: " + madeResult.reason);
+    const made = madeResult.value;
     return made.turns[0]!.setback;
   }
 
@@ -159,7 +158,7 @@ export namespace AutoMovieHumanConicPose {
     if (
       y.some(
         (station: number, i: number): boolean =>
-          i >= 1 && !(station > y[i - 1]!) && x[i]! > x[i - 1]!,
+          i >= 1 && station <= y[i - 1]! && x[i]! > x[i - 1]!,
       )
     )
       throw new Error("pose: a turn's span is left without length");
@@ -195,9 +194,12 @@ export namespace AutoMovieHumanConicPose {
    */
   export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple): IAutoMovieHumanConicLoft.IRoll | undefined {
     // A posed course the engine does not admit has no chart to read; the family is refused with the engine's own rule when it is lofted.
-    if (typeof AutoMovieEngineViewJointedCourse.prepare(posed.centres, posed.halves) === "string") return undefined;
+    if (!AutoMovieEngineViewJointedCourse.prepare(posed.centres, posed.halves).success)
+      return undefined;
     const [from, to]: IAutoMovieHumanConicPose.ICourse[] = [course(reference.centres, reference.halves), course(posed.centres, posed.halves)];
-    const ends = (c: IAutoMovieHumanConicPose.ICourse): [number, number][] => c.lengths.map((_: number, k: number): [number, number] => [k === 0 ? 0 : c.starts[k - 1]! + 2 * c.halves[k - 1]!, k < c.starts.length ? c.starts[k]! : c.total]);
+    function ends(c: IAutoMovieHumanConicPose.ICourse): [number, number][] {
+      return c.lengths.map((_: number, k: number): [number, number] => [k === 0 ? 0 : c.starts[k - 1]! + 2 * c.halves[k - 1]!, k < c.starts.length ? c.starts[k]! : c.total]);
+    }
     const [runs, placed]: [number, number][][] = [ends(from!), ends(to!)];
     // Both charts are read as the turns alone carry them: a family's own roll rides on top of either and is no twist of a joint.
     const [stored, moved] = [AutoMovieHumanConicLoft.axis({ centres: reference.centres, halves: reference.halves, up: reference.up }), AutoMovieHumanConicLoft.axis({ centres: posed.centres, halves: posed.halves, up: posed.up })];
@@ -246,12 +248,14 @@ export namespace AutoMovieHumanConicPose {
    * mapped here and `station` is null. The pose map must not carry a length: it puts a bone's whole change of length into the span of
    * the turn before it, and refuses a bone shortened by more than that span.
    */
-  export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stations: "pose" | "material" = "pose"): { family: IAutoMovieHumanConicLoft.IFamily; station: ((station: number) => number) | null } {
+  export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" = "pose"): IAutoMovieHumanConicPose.IReposeResult {
     const posed: number[] = halves(family.centres, family.halves, centres);
     const station: ((station: number) => number) | null = centres.length < 3 || stations === "material" ? null : map(course(family.centres, family.halves), course(centres, posed));
     const twisted: IAutoMovieHumanConicLoft.IRoll | undefined = centres.length < 3 ? undefined : twist(family, { centres, halves: posed, up }, carried);
     if (twisted !== undefined && family.roll !== undefined) throw new Error("pose: " + family.name + " rolls its chart and its joints twist");
-    const tip = (end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null => (end === null || station === null ? end : { ...end, from: station(end.from), tip: station(end.tip) });
+    function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
+      return (end === null || station === null ? end : { ...end, from: station(end.from), tip: station(end.tip) });
+    }
     return {
       station,
       family: {

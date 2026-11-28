@@ -18,7 +18,9 @@ export async function SurfaceQualityExperiment(): Promise<void> {
   const out: string = path.join(root, "test/.shots/surface-quality-study", new Date().toISOString().replaceAll(":", "-").replaceAll(".", "-"));
   await fs.mkdir(out, { recursive: true });
   const files: string[] = ["test/src/reference-conics/SurfaceQualityExperiment.ts", "test/src/reference-conics/SurfaceQualityData.ts", "test/src/reference-conics/ConicPaperInput.ts", "test/src/reference-conics/CompactCurveSource.ts", "test/src/reference-conics/CompactCurveLoft.ts", "packages/engine/src/geometry/curve/internal/tessellateContourStrip64.ts", "test/src/reference-conics/render/NodeCanvasRaster.ts", "test/src/reference-conics/render/NodeCanvasCamera.ts"];
-  const identity = async (): Promise<{ file: string; sha256: string }[]> => Promise.all(files.map(async (file: string): Promise<{ file: string; sha256: string }> => ({ file, sha256: createHash("sha256").update(await fs.readFile(path.join(root, file))).digest("hex") })));
+  async function identity(): Promise<{ file: string; sha256: string }[]> {
+    return Promise.all(files.map(async (file: string): Promise<{ file: string; sha256: string }> => ({ file, sha256: createHash("sha256").update(await fs.readFile(path.join(root, file))).digest("hex") })));
+  }
   const before: Awaited<ReturnType<typeof identity>> = await identity();
   const coefficientPath: string = path.join(source, "degree-3.coefficients.json.gz");
   const bytes: Buffer = await fs.readFile(coefficientPath);
@@ -67,7 +69,9 @@ function meshNormals(mesh: N.Mesh): object {
   const normals: N.Point[] = Array.from({ length: mesh.positions.length / 3 }, (): N.Point => [0, 0, 0]);
   const faces: { ids: number[]; normal: N.Point }[] = [];
   const edge: Map<string, N.Point[]> = new Map();
-  const point = (i: number): N.Point => [mesh.positions[i * 3]!, mesh.positions[i * 3 + 1]!, mesh.positions[i * 3 + 2]!];
+  function point(i: number): N.Point {
+    return [mesh.positions[i * 3]!, mesh.positions[i * 3 + 1]!, mesh.positions[i * 3 + 2]!];
+  }
   for (let i: number = 0; i < mesh.indices.length; i += 3) {
     const ids: number[] = [mesh.indices[i]!, mesh.indices[i + 1]!, mesh.indices[i + 2]!];
     const a: N.Point = point(ids[0]!), b: N.Point = point(ids[1]!), c: N.Point = point(ids[2]!);

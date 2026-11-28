@@ -2,6 +2,7 @@ import { AutoMovieEngineViewOutline } from "@automovie/engine";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieConstructionOutlineRange,
+  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -10,9 +11,9 @@ import { TestValidator } from "@nestia/e2e";
 type Created = IAutoMovieViewOutline.IResult;
 
 /**
- * `AutoMovieEngineViewOutline.create` and `at` admit a floating-point excess within
- * the shared relative construction tolerance, 5e-3 of the outline's own extent,
- * and refuse a real excess.
+ * `AutoMovieEngineViewOutline.create` and `at` admit a floating-point excess
+ * within the shared relative construction tolerance, 5e-3 of the outline's own
+ * extent, and refuse a real excess.
  *
  * Scenarios:
  *
@@ -20,53 +21,60 @@ type Created = IAutoMovieViewOutline.IResult;
  *    one of 101 is refused by `outline`, "outside its declared range".
  * 2. Finite top pole at station 2: a closing knot of -3.55e-15 is admitted and
  *    reads exactly 0 there; one of 0.5 against values of 10 (allowance 0.05) is
- *    refused by `pole knot`, "is not 0 at the finite pole station".
+ *    refused by `pole knot`, "is not 0 at the pole station".
  * 3. Angle map over [0, 4] (allowance 0.02): station 4.004 reads the endpoint's
- *    value and parameter; station 4.1 is "not finite inside the source
- *    parameter domain".
+ *    value and parameter; station 4.1 "overflows inside the source parameter
+ *    domain".
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names accepted relative scalar excess, pole closure and parameter-domain endpoint clamping or refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Constructs and reads outlines and an angle map both slightly and materially outside their declared bounds.
+ * @evidence contracts/development/testing.md#independent-expectations A relative 5e−3 of the extent distinguishes 100.1 from 101 and 4.004 from 4.1. The finite pole's 0.05 allowance admits only the tiny negative offset.
  */
 export function test_engine_geometry_view_outline_tolerance(): void {
-  const outline = (
+  function outline(
     values: readonly number[],
     parameter?: IAutoMovieConstructionOutlineParameter,
-  ): IAutoMovieViewPart.IOutline => ({
-    knots: [0, 1, 2].map(
-      (i: number): IAutoMovieViewPart.IKnot => ({
-        site: `source.${i}`,
-        station: parameter === undefined ? i : 2 * i,
-        value: values[i]!,
-      }),
-    ),
-    ...(parameter === undefined ? {} : { parameter }),
-  });
-  const admitted = (
+  ): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [0, 1, 2].map(
+        (i: number): IAutoMovieViewPart.IKnot => ({
+          site: `source.${i}`,
+          station: parameter === undefined ? i : 2 * i,
+          value: values[i]!,
+        }),
+      ),
+      ...(parameter === undefined ? {} : { parameter }),
+    };
+  }
+  function admitted(
     label: string,
     created: Created,
-  ): IAutoMovieViewOutline.IOutline => {
-    if ("detail" in created) throw new Error(`${label}: ${created.detail}`);
-    return created;
-  };
-  const refused = (
+  ): IAutoMovieViewOutline.IOutline {
+    if (!created.success) throw new Error(`${label}: ${created.detail}`);
+    return created.value;
+  }
+  function refused(
     label: string,
     created: Created,
     contract: string,
     text: string,
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       label,
-      "detail" in created &&
+      !created.success &&
         created.contract === contract &&
         created.detail.includes(text),
     );
-  const read = (
+  }
+  function read(
     source: IAutoMovieViewOutline.IOutline,
     station: number,
-  ): IAutoMovieViewOutline.IReading => {
-    const reading: IAutoMovieViewOutline.IReading | string =
+  ): IAutoMovieViewOutline.IReading {
+    const reading: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
       AutoMovieEngineViewOutline.at(source, station);
-    if (typeof reading === "string") throw new Error(reading);
-    return reading;
-  };
+    if (!reading.success) throw new Error(reading.reason);
+    return reading.value;
+  }
   const range: IAutoMovieConstructionOutlineRange = {
     minimum: 0,
     maximum: 100,
@@ -87,16 +95,19 @@ export function test_engine_geometry_view_outline_tolerance(): void {
   // 2.
   const pole: IAutoMovieViewOutline.IOutline = admitted(
     "pole -3.55e-15",
-    AutoMovieEngineViewOutline.create(outline([5, 10, -3.552713678800501e-15]), {
-      top: 2,
-    }),
+    AutoMovieEngineViewOutline.create(
+      outline([5, 10, -3.552713678800501e-15]),
+      {
+        top: 2,
+      },
+    ),
   );
   TestValidator.equals("pole reads 0", read(pole, 2).value, 0);
   refused(
     "pole 0.5",
     AutoMovieEngineViewOutline.create(outline([5, 10, 0.5]), { top: 2 }),
     "pole knot",
-    "is not 0 at the finite pole station",
+    "is not 0 at the pole station",
   );
 
   // 3.
@@ -113,13 +124,11 @@ export function test_engine_geometry_view_outline_tolerance(): void {
     [near.value, near.parameter],
     [end.value, end.parameter],
   );
-  const far: IAutoMovieViewOutline.IReading | string = AutoMovieEngineViewOutline.at(
-    angle,
-    4.1,
-  );
+  const far: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
+    AutoMovieEngineViewOutline.at(angle, 4.1);
   TestValidator.predicate(
     "4.1 outside the domain",
-    typeof far === "string" &&
-      far.includes("not finite inside the source parameter domain"),
+    !far.success &&
+      far.reason.includes("overflows inside the source parameter domain"),
   );
 }

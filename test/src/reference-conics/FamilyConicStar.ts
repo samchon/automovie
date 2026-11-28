@@ -139,12 +139,14 @@ export namespace FamilyConicStar {
       const loop: C.P[] | null = R.cut(mesh, frame).loop;
       if (loop === null) continue;
       const region: IReach = reach(trial, axis, s);
-      const inside = (p: C.P): boolean => {
+      function inside(p: C.P): boolean {
         const w: number[] = [0, 1, 2].map((c: number): number => frame.origin[c]! + p[0] * frame.u[c]! + p[1] * frame.v[c]!);
         return w[0]! >= x0 && w[0]! <= x1 && w[1]! >= y0 && w[1]! <= y1 && w[2]! >= z0 && w[2]! <= z1 && region.inside(p);
-      };
-      const phase = (p: C.P): number => Math.atan2(p[1], p[0]);
-      const closed = (piece: C.P[]): C.P[] => {
+      }
+      function phase(p: C.P): number {
+        return Math.atan2(p[1], p[0]);
+      }
+      function closed(piece: C.P[]): C.P[] {
         if (trial.radius === undefined) return piece;
         const from: number = phase(piece.at(-1)!);
         const turn: number = (((phase(piece[0]!) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -154,7 +156,7 @@ export namespace FamilyConicStar {
           arc.push([r * Math.cos(from + a), r * Math.sin(from + a)]);
         }
         return [...piece, ...arc];
-      };
+      }
       const runs: C.P[][] = pieces(loop, inside);
       const k: number = runs.findIndex((run: C.P[]): boolean => X.star(closed(run), RAYS, "inner")?.folds === 0);
       if (k < 0) continue;
@@ -180,13 +182,13 @@ export namespace FamilyConicStar {
   export function components(mesh: R.ISource["all"], least: number): IComponents {
     const count: number = mesh.positions.length / 3;
     const parent: number[] = Array.from({ length: count }, (_: unknown, i: number): number => i);
-    const find = (i: number): number => {
+    function find(i: number): number {
       while (parent[i] !== i) {
         parent[i] = parent[parent[i]!]!;
         i = parent[i]!;
       }
       return i;
-    };
+    }
     for (let t: number = 0; t + 2 < mesh.indices.length; t += 3) {
       const a: number = find(mesh.indices[t]!);
       for (const k of [1, 2]) {
@@ -211,10 +213,14 @@ export namespace FamilyConicStar {
    */
   export function measure(section: IRegionSection, frame: { origin: readonly number[]; u: readonly number[]; v: readonly number[] }): string {
     const points: C.P[] = section.points;
-    const world = (p: C.P): string => "[" + [0, 1, 2].map((c: number): string => (frame.origin[c]! + p[0] * frame.u[c]! + p[1] * frame.v[c]!).toFixed(1)).join(", ") + "]";
+    function world(p: C.P): string {
+      return "[" + [0, 1, 2].map((c: number): string => (frame.origin[c]! + p[0] * frame.u[c]! + p[1] * frame.v[c]!).toFixed(1)).join(", ") + "]";
+    }
     const turn: number = (((section.closure[1] - section.closure[0]) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     // An edge is the closure's when its middle's phase lies within the closure's turn.
-    const onClosure = (p: C.P): boolean => (((Math.atan2(p[1], p[0]) - section.closure[0]) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) < turn;
+    function onClosure(p: C.P): boolean {
+      return (((Math.atan2(p[1], p[0]) - section.closure[0]) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) < turn;
+    }
     let skin: number = 0;
     let closure: number = 0;
     let longest: number = 0;
@@ -255,11 +261,13 @@ export namespace FamilyConicStar {
       for (let s: number = 0; s <= length + 1e-9; s += trial.step) {
         const frame = axis.at(s);
         const loop: C.P[] | null = R.cut(mesh, frame).loop;
-        const world = (p: C.P): number[] => [0, 1, 2].map((c: number): number => frame.origin[c]! + p[0] * frame.u[c]! + p[1] * frame.v[c]!);
-        const inside = (p: C.P): boolean => {
+        function world(p: C.P): number[] {
+          return [0, 1, 2].map((c: number): number => frame.origin[c]! + p[0] * frame.u[c]! + p[1] * frame.v[c]!);
+        }
+        function inside(p: C.P): boolean {
           const w: number[] = world(p);
           return w[0]! >= x0 && w[0]! <= x1 && w[1]! >= y0 && w[1]! <= y1 && w[2]! >= z0 && w[2]! <= z1 && (trial.radius === undefined || Math.hypot(p[0], p[1]) <= trial.radius);
-        };
+        }
         const found: C.P[][] = loop === null ? [] : pieces(loop, inside);
         if (found.length === 0) {
           ++empty;

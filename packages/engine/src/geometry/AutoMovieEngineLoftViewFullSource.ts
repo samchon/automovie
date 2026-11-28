@@ -5,6 +5,7 @@ import type {
   IAutoMovieLoftViewFullSource,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -15,9 +16,6 @@ import { AutoMovieEngineLoftSectionNative } from "./AutoMovieEngineLoftSectionNa
 import { AutoMovieEngineLoftViewRead } from "./AutoMovieEngineLoftViewRead";
 import { AutoMovieEngineLoftViewSource } from "./AutoMovieEngineLoftViewSource";
 import { loftViewWorldJet } from "./construction/internal/loftViewWorldJet";
-
-/** A fresh world coordinate or derivative vector. */
-type V = AutoMovieVector3Tuple;
 
 /**
  * Original native field values and physical2 before any loft or mesh.
@@ -44,21 +42,27 @@ export namespace AutoMovieEngineLoftViewFullSource {
     const axis: IAutoMovieLoftViewFullSource.IInput["axis"] = input.axis;
     const reliefs: NonNullable<IAutoMovieLoftViewFullSource.IInput["reliefs"]> =
       [...(input.reliefs ?? [])];
-    /** Each capability admits the actual owned physical domain before reading. */
-    const admit = (s: number): void => {
+
+    /*
+     * Each capability admits the actual owned physical domain before reading.
+     */
+    function admit(s: number): void {
       if (s < domain[0] || s > domain[1])
         throw new AutoMovieEngineLoftAdmissionError(
           "Full native query is outside its actual source domain.",
         );
-    };
+    }
 
-    /** Value preparation requests no physical-station derivatives. */
-    const pointAt = (s: number): ((t: number) => V) => {
+    /*
+     * Value preparation requests no physical-station derivatives.
+     */
+    function pointAt(s: number): (t: number) => V {
       admit(s);
-      const values: IAutoMovieLoftViewRead.IValues | string =
+      const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
         AutoMovieEngineLoftViewRead.values(source, s);
-      if (typeof values === "string")
-        throw new AutoMovieEngineLoftAdmissionError(values);
+      if (!reading.success)
+        throw new AutoMovieEngineLoftAdmissionError(reading.reason);
+      const values: IAutoMovieLoftViewRead.IValues = reading.value;
       const frame: IAutoMovieLoftSectionFrame = axis.at(s);
 
       const pole: boolean = source.caps.some(
@@ -72,9 +76,11 @@ export namespace AutoMovieEngineLoftViewFullSource {
         throw new AutoMovieEngineLoftAdmissionError(
           "The original cap tip differs from its actual collapsed source.",
         );
-      const sample = pole ? null : AutoMovieEngineLoftSectionNative.point(values);
+      const sample: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> | null =
+        pole ? null : AutoMovieEngineLoftSectionNative.point(values);
       return (t: number): V => {
-        const local = sample === null ? null : sample(t);
+        const local: [number, number] | null =
+          sample === null ? null : sample(t);
         const p: V =
           local === null
             ? [...frame.origin]
@@ -82,7 +88,7 @@ export namespace AutoMovieEngineLoftViewFullSource {
         AutoMovieEngineLoftReliefCompose.point(p, reliefs, s, t, pole);
         return p;
       };
-    };
+    }
 
     return {
       domain,
@@ -99,10 +105,11 @@ export namespace AutoMovieEngineLoftViewFullSource {
           throw new AutoMovieEngineLoftAdmissionError(
             "The collapsed original pole has no regular physical2 chart.",
           );
-        const bare: IAutoMovieSolidSurface.IJet | string =
+        const original: IAutoMovieResult<IAutoMovieSolidSurface.IJet> =
           loftViewWorldJet(source, axis, s, t);
-        if (typeof bare === "string")
-          throw new AutoMovieEngineLoftAdmissionError(bare);
+        if (!original.success)
+          throw new AutoMovieEngineLoftAdmissionError(original.reason);
+        const bare: IAutoMovieSolidSurface.IJet = original.value;
         const full: IAutoMovieLoftSurfaceJet = {
           p: bare.p,
           s: bare.u,
@@ -125,3 +132,7 @@ export namespace AutoMovieEngineLoftViewFullSource {
   }
 }
 
+/*
+ * A fresh world coordinate or derivative vector.
+ */
+type V = AutoMovieVector3Tuple;

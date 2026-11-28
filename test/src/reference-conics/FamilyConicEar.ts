@@ -41,7 +41,7 @@ namespace FamilyConicEar {
     }
 
     // Distance along -Z from a point to the first triangle met, searched 6 mm to the side of the point as well; null when none is met.
-    const depth = (p: V3): number | null => {
+    function depth(p: V3): number | null {
       let best: number | null = null;
       for (const [a, b, c] of triangles) {
         const d: number = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -55,10 +55,10 @@ namespace FamilyConicEar {
         if (best === null || t < best) best = t;
       }
       return best;
-    };
+    }
     // `--map`: the outermost reference skin over the ear's box, its side distance by height (rows, top first) and by forward position (columns).
     if (process.argv.includes("--map")) {
-      const outer = (x: number, y: number): number | null => {
+      function outer(x: number, y: number): number | null {
         let best: number | null = null;
         for (const [a, b, c] of triangles) {
           const d: number = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -70,7 +70,7 @@ namespace FamilyConicEar {
           if (best === null || z > best) best = z;
         }
         return best;
-      };
+      }
       const xs: number[] = Array.from({ length: 19 }, (_: unknown, i: number): number => -8 + 2 * i);
       process.stdout.write("   y\\x " + xs.map((x: number): string => String(x).padStart(4)).join("") + "\n");
       for (let y: number = 1604; y >= 1536; y -= 3) process.stdout.write(String(y).padStart(6) + " " + xs.map((x: number): string => (outer(x, y) ?? 0).toFixed(0).padStart(4)).join("") + "\n");

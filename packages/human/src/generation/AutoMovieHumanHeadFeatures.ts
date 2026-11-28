@@ -245,15 +245,15 @@ export namespace AutoMovieHumanHeadFeatures {
             if (wanted !== null && !wanted.has(name)) return [];
             const previous: IAttempt | undefined = retained.get(name);
             if (previous !== undefined) {
-              if (previous.kind === "threw") throw previous.error;
+              if (!previous.success) throw previous.error;
               return previous.parts;
             }
             try {
               const parts: IAutoMovieHumanHeadFeatures.IFeature[] = make();
-              retained.set(name, { kind: "returned", parts });
+              retained.set(name, { success: true, parts });
               return parts;
             } catch (error: unknown) {
-              retained.set(name, { kind: "threw", error });
+              retained.set(name, { success: false, error });
               throw error;
             }
           },
@@ -267,8 +267,8 @@ export namespace AutoMovieHumanHeadFeatures {
    * preparation.
    */
   type IAttempt =
-    | { kind: "returned"; parts: IAutoMovieHumanHeadFeatures.IFeature[] }
-    | { kind: "threw"; error: unknown };
+    | IAttemptReturned
+    | IAttemptThrew;
 
   /*
    * One dome feature.
@@ -327,4 +327,8 @@ export namespace AutoMovieHumanHeadFeatures {
           },
         ];
   }
+
+  interface IAttemptReturned { success: true; parts: IAutoMovieHumanHeadFeatures.IFeature[] }
+
+  interface IAttemptThrew { success: false; error: unknown }
 }

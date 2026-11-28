@@ -106,9 +106,9 @@ export namespace PartConicFields {
       };
       prepared = fields.map(
         (knots: IAutoMovieViewPart.IKnot[]): IAutoMovieViewOutline.IOutline => {
-          const outline: ReturnType<typeof O.create> = O.create({ knots });
-          if ("contract" in outline) throw new Error(outline.detail);
-          return outline;
+          const outline: IAutoMovieViewOutline.IResult = O.create({ knots });
+          if (!outline.success) throw new Error(outline.detail);
+          return outline.value;
         },
       );
       const additions: number[] = [];
@@ -184,9 +184,11 @@ export namespace PartConicFields {
     coefficients: Coefficients,
     stations: number[],
   ): IAutoMovieViewLoft.IResult {
-    const outline = (field: number): IAutoMovieViewPart.IOutline => ({
+    function outline(field: number): IAutoMovieViewPart.IOutline {
+      return ({
       knots: coefficients.fields[field]!,
     });
+    }
     const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
       [outline(8), outline(9), outline(10), outline(11)];
     const touch: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> = [
@@ -230,9 +232,9 @@ export namespace PartConicFields {
   /** Evaluate the prepared scalar owner, preserving its real failure rather than substituting a value. */
   function read(fields: IAutoMovieViewOutline.IOutline[], s: number): number[] {
     return fields.map((field: IAutoMovieViewOutline.IOutline): number => {
-      const value: number | string = O.value(field, s);
-      if (typeof value === "string") throw new Error(value);
-      return value;
+      const result: ReturnType<typeof O.value> = O.value(field, s);
+      if (!result.success) throw new Error(result.reason);
+      return result.value;
     });
   }
 }

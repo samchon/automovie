@@ -68,7 +68,9 @@ export namespace AutoMovieHumanTrunkChains {
       );
     const top: IAutoMovieLoftChain.ILayer =
       AutoMovieHumanTrunkNeckSeat.layer(neck);
-    const spacing = (): number => AutoMovieHumanTrunkRows.MAX_GAP;
+    function spacing(): number {
+      return AutoMovieHumanTrunkRows.MAX_GAP;
+    }
 
     // Rows of each chain between its ends, the landmarks kept; the vault is
     // both chains' end and one row.
@@ -100,10 +102,10 @@ export namespace AutoMovieHumanTrunkChains {
 
     // A family: its rings at the vault and above it, the neck's layer on top,
     // under the station rule with the neck's copied layer kept.
-    const family = (
+    function family(
       name: string,
       ring: (y: number) => number[],
-    ): IAutoMovieLoftChain => {
+    ): IAutoMovieLoftChain {
       const layers: IAutoMovieLoftChain.ILayer[] = rows.map(
         (y: number, k: number): IAutoMovieLoftChain.ILayer => {
           if (k === rows.length - 1) return top;
@@ -133,7 +135,7 @@ export namespace AutoMovieHumanTrunkChains {
         },
         [rows.length - 1],
       );
-    };
+    }
 
     // The trunk's family reads the torso at the vault and the shoulders' wall
     // without the arm above it; the shoulders' family its own ring from the vault up.

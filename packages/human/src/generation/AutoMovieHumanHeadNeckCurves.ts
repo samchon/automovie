@@ -70,10 +70,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
       input.neck.x + m * (input.base.cervicaleHeight - yc) - input.neck.back;
     const trials: Map<
       number,
-      {
-        section: IAutoMovieViewSection.ISection;
-        measured: ReturnType<typeof AutoMovieEngineViewSection.measure>;
-      }
+      IDefineTrialsEntry
     > = new Map();
     function normal(
       front: number,
@@ -95,16 +92,10 @@ export namespace AutoMovieHumanHeadNeckCurves {
       return measured;
     }
     if (
-      !(
-        Number.isFinite(back) &&
-        back > 0 &&
-        r > 0 &&
-        Number.isFinite(r) &&
-        Number.isFinite(m)
-      )
+      back <= 0 || r <= 0
     )
       throw new Error(
-        "Neck mean origin has no positive finite posterior/lateral source support",
+        "Neck mean origin has no positive posterior/lateral source support",
       );
     const frontLo: number = back;
     let frontHi: number = 2 * r;
@@ -116,11 +107,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
     )
       frontHi *= 2;
     if (
-      !(
-        Number.isFinite(frontHi) &&
-        normal(frontLo).lengthMm <= normalTarget &&
-        normal(frontHi).lengthMm >= normalTarget
-      )
+      Math.abs(frontHi) === Infinity || normal(frontLo).lengthMm > normalTarget || normal(frontHi).lengthMm < normalTarget
     )
       throw new Error(
         "Neck normal conic has no selected positive anterior-reach bracket",
@@ -132,9 +119,9 @@ export namespace AutoMovieHumanHeadNeckCurves {
       128 * Number.EPSILON * normalTarget,
       64,
     );
-    if (front === null || !Number.isFinite(front))
+    if (front === null || Math.abs(front) === Infinity)
       throw new Error(
-        "Neck normal conic has no selected finite anterior-reach root",
+        "Neck normal conic has no selected anterior-reach root",
       );
     const extents: [number, number, number, number] = [front, r, back, r];
     const normalMeasured: ReturnType<typeof AutoMovieEngineViewSection.measure> =
@@ -155,19 +142,10 @@ export namespace AutoMovieHumanHeadNeckCurves {
     );
     const x0: number = input.neck.x;
     if (
-      ![r, m, h, yc, lower, upper, x0, input.menton, input.crown].every(
-        Number.isFinite,
-      ) ||
-      !(
-        r > 0 &&
-        lower <= upper &&
-        upper < input.menton &&
-        upper < input.tragion &&
-        input.tragion < input.crown
-      )
+      r <= 0 || lower > upper || upper >= input.menton || upper >= input.tragion || input.tragion >= input.crown
     )
       throw new Error(
-        "Neck normal source has no finite conic band below menton",
+        "Neck normal source has no conic band below menton",
       );
     if (
       Math.abs(normalMeasured.lengthMm - normalTarget) >
@@ -205,24 +183,10 @@ export namespace AutoMovieHumanHeadNeckCurves {
       band: [lower, upper],
     }: IAutoMovieHumanHeadNeckCurves.IDefinition = definition;
     if (
-      ![
-        first,
-        input.base.girth,
-        input.base.suprasternaleHeight,
-        input.base.cervicaleHeight,
-        input.base.sideNeckPointHeight,
-      ].every(Number.isFinite) ||
-      !(
-        input.base.girth > 0 &&
-        first < lower &&
-        input.base.suprasternaleHeight < lower &&
-        input.base.cervicaleHeight >= lower &&
-        Math.max(input.base.cervicaleHeight, input.base.sideNeckPointHeight) <=
-          upper
-      )
+      input.base.girth <= 0 || first >= lower || input.base.suprasternaleHeight >= lower || input.base.cervicaleHeight < lower || Math.max(input.base.cervicaleHeight, input.base.sideNeckPointHeight) > upper
     )
       throw new Error(
-        "Neck lower family has no compatible finite band with its unchanged named base heights",
+        "Neck lower family has no compatible band with its unchanged named base heights",
       );
     const baseStarted: number = performance.now();
     const base: ReturnType<typeof AutoMovieHumanHeadNeckBase.create> =
@@ -280,16 +244,21 @@ export namespace AutoMovieHumanHeadNeckCurves {
    * Read the unchanged native conic in the exact fixed normal-plane metric. Its
    * original derivative [du/(1+m²), -m*du/(1+m²), dv] has norm
    * hypot(du/hypot(1,m), dv). Two native targets supply a real difference; this
-   * is not the former polar GL8 K/2K observation. Numeric refusal throws.
+   * is not the former polar GL8 K/2K observation. The engine measure throws
+   * when either target admits no length.
    */
   function normalLength(
     source: IAutoMovieViewSection.ISection,
     slope: number,
   ): ReturnType<typeof AutoMovieEngineViewSection.measure> {
-    const measured: ReturnType<typeof AutoMovieEngineViewSection.measure> =
-      AutoMovieEngineViewSection.measure(source, [1 / Math.hypot(1, slope), 1]);
-    if (![measured.lengthMm, measured.differenceMm].every(Number.isFinite))
-      throw new Error("Neck normal original-source native metric failed");
-    return measured;
+    return AutoMovieEngineViewSection.measure(source, [
+      1 / Math.hypot(1, slope),
+      1,
+    ]);
+  }
+
+  interface IDefineTrialsEntry {
+    section: IAutoMovieViewSection.ISection;
+    measured: ReturnType<typeof AutoMovieEngineViewSection.measure>;
   }
 }

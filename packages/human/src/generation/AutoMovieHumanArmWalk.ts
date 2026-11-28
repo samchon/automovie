@@ -12,6 +12,7 @@ import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
@@ -108,20 +109,22 @@ export namespace AutoMovieHumanArmWalk {
     measuring?: IAutoMovieHumanArmWalk.IMeasuring,
     connection?: IAutoMovieHumanArmWalk.IShared,
   ): IAutoMovieHumanArmWalk.IPrepared {
-    const arrangement: IAutoMovieHumanArmFrame.IOutput | string =
-      connection?.frame ??
-      AutoMovieHumanArmFrame.create({
-        name,
-        bones,
-        knuckle,
-        reach,
-        sites,
-        joints,
-        gap,
-        crease,
-        radial,
-        order: ORDER,
-      });
+    // A shared frame is one its owner already created successfully.
+    const arranged: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> =
+      connection !== undefined
+        ? { success: true, value: connection.frame }
+        : AutoMovieHumanArmFrame.create({
+            name,
+            bones,
+            knuckle,
+            reach,
+            sites,
+            joints,
+            gap,
+            crease,
+            radial,
+            order: ORDER,
+          });
     function fail(detail: string): IAutoMovieHumanArmWalk.IPrepared {
       return {
         controls: null,
@@ -135,7 +138,8 @@ export namespace AutoMovieHumanArmWalk {
         ],
       };
     }
-    if (typeof arrangement === "string") return fail(arrangement);
+    if (!arranged.success) return fail(arranged.reason);
+    const arrangement: IAutoMovieHumanArmFrame.IOutput = arranged.value;
     const source: IAutoMovieHumanWalkPart.ISource = arrangement.source;
     const run: number = arrangement.run;
     const d: number = arrangement.humerus;
@@ -193,11 +197,11 @@ export namespace AutoMovieHumanArmWalk {
       0,
       (run + measuring.humerus / 2) / (run + d),
     );
-    if (!(end <= source.runs[0]!.end))
+    if (end > source.runs[0]!.end)
       return fail(
         "The selected deltoid measuring domain enters the elbow turn",
       );
-    const normalized: IAutoMovieHumanArmBreadth.IResult | string =
+    const normalized: IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult> =
       AutoMovieHumanArmBreadth.fit(
         connected,
         name.endsWith("left") ? "left" : "right",
@@ -205,9 +209,9 @@ export namespace AutoMovieHumanArmWalk {
         measuring.breadth,
         measuring.lateral,
       );
-    return typeof normalized === "string"
-      ? fail(normalized)
-      : prepareInput(normalized.input);
+    return !normalized.success
+      ? fail(normalized.reason)
+      : prepareInput(normalized.value.input);
   }
 
   /**

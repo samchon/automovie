@@ -32,19 +32,15 @@ export namespace AutoMovieHumanF1NativeBuild {
    * partial figure.
    */
   export type Request =
-    | { scope: "all"; fields: IAutoMovieHumanF1NativeLaw.IFields }
-    | { scope: "tapes"; fields: IAutoMovieHumanF1NativeLaw.ITapeFields };
+    | IRequestAll
+    | IRequestTapes;
   /*
    * Complete assembly or the two exact tape-family definitions from that same
    * builder.
    */
   export type Result =
-    | { scope: "all"; assembly: IAutoMovieHumanF1.IAssembly }
-    | {
-        scope: "tapes";
-        trunk: IAutoMovieHumanConicLoft.IFamily;
-        breast: IAutoMovieHumanConicLoft.IFamily;
-      };
+    | IResultAll
+    | IResultTapes;
   /*
    * Build the shared original source definitions and dependent complete
    * assembly without lofting.
@@ -72,20 +68,13 @@ export namespace AutoMovieHumanF1NativeBuild {
     for (const [group, entries] of Object.entries(groups))
       for (const [name, value] of Object.entries(entries))
         if (
-          !(
-            Number.isFinite(value.depth) &&
-            Number.isFinite(value.breadth) &&
-            value.depth > 0 &&
-            value.breadth > 0
-          )
+          value.depth <= 0 || value.breadth <= 0
         )
           throw new Error(
-            "positive finite native calipers required at " + group + "." + name,
+            "positive native calipers required at " + group + "." + name,
           );
-    if (
-      !(Number.isFinite(fields.breastProjection) && fields.breastProjection > 0)
-    )
-      throw new Error("breastProjection must be finite and positive");
+    if (fields.breastProjection <= 0)
+      throw new Error("breastProjection must be positive");
     // Lengths enter through each family's course in material stations (NativeCourse); a trunk length is refused there.
     if (request.scope === "all")
       LengthCourse.admit(request.fields.lengths, zero.lengths);
@@ -123,7 +112,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         ),
       );
     }
-    const maps: Map<string, { forward: (s: number) => number }> = new Map();
+    const maps: Map<string, ICreateMapsEntry> = new Map();
     function identity(s: number): number {
       return s;
     }
@@ -558,7 +547,7 @@ export namespace AutoMovieHumanF1NativeBuild {
           nostril,
         ],
         station: (name: string, from: number, length?: number): number => {
-          const map: { forward: (s: number) => number } | undefined =
+          const map: ICreateMap | undefined =
             maps.get(name);
           if (map === undefined)
             throw new Error("native material map absent for " + name);
@@ -576,9 +565,29 @@ export namespace AutoMovieHumanF1NativeBuild {
     };
   }
 
+  /** The `scope: "all"` variant of `Request`. */
+  export interface IRequestAll { scope: "all"; fields: IAutoMovieHumanF1NativeLaw.IFields }
+
+  /** The `scope: "tapes"` variant of `Request`. */
+  export interface IRequestTapes { scope: "tapes"; fields: IAutoMovieHumanF1NativeLaw.ITapeFields }
+
+  /** The `scope: "all"` variant of `Result`. */
+  export interface IResultAll { scope: "all"; assembly: IAutoMovieHumanF1.IAssembly }
+
+  /** The `scope: "tapes"` variant of `Result`. */
+  export interface IResultTapes {
+    scope: "tapes";
+    trunk: IAutoMovieHumanConicLoft.IFamily;
+    breast: IAutoMovieHumanConicLoft.IFamily;
+  }
+
   const { ARM, EXTREMITIES, WALL, profile, ratio, same, translated } =
     Calibration;
   type IFields = IAutoMovieHumanF1NativeLaw.IFields;
 
   type ISize = IAutoMovieHumanF1NativeLaw.ISize;
+
+  interface ICreateMapsEntry { forward: (s: number) => number }
+
+  interface ICreateMap { forward: (s: number) => number }
 }

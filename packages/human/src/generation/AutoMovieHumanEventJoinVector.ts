@@ -1,3 +1,4 @@
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -7,8 +8,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 export namespace AutoMovieHumanEventJoinVector {
   /** Smoothstep on [0, 1], clamped. */
   export function smooth(x: number): number {
-    const t: number = Math.min(1, Math.max(0, x));
-    return t * t * (3 - 2 * t);
+    return AutoMovieEngineEnvelope.smooth(x);
   }
 
   /** Difference. */

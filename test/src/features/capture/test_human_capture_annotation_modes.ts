@@ -24,17 +24,13 @@ export async function test_human_capture_annotation_modes(): Promise<void> {
   const failures: string[] = [];
 
   /** Collect every caption phenomenon before the shared gate reports this cause. */
-  const check: (value: boolean, message: string) => void = (
+  function check(
     value: boolean,
     message: string,
-  ): void => {
+  ): void {
     if (!value) failures.push(message);
-  };
-  const points: N.Point[] = [
-    [0, 0, 0],
-    [0, 1, 0],
-    [0, 0, 1],
-  ];
+  }
+  const points: N.Point[] = [[0, 0, 0], [0, 1, 0], [0, 0, 1]];
   const camera: N.Camera = Camera.fit("front", points, 640, 320);
   const mesh: N.Mesh = {
     id: "literal-triangle",

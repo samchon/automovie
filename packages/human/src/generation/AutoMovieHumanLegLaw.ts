@@ -81,10 +81,11 @@ export namespace AutoMovieHumanLegLaw {
     );
     const crotchWorld: AutoMovieVector3Tuple[] =
       AutoMovieHumanLegCrotchRoot.ring(calibration, side);
-    const planar = (
+    function planar(
       ring: readonly AutoMovieVector3Tuple[],
-    ): [number, number][] =>
-      ring.map((p: AutoMovieVector3Tuple): [number, number] => [p[0], p[2]]);
+    ): [number, number][] {
+      return ring.map((p: AutoMovieVector3Tuple): [number, number] => [p[0], p[2]]);
+    }
     const ankle: [number, number][] = planar(ankleWorld);
     const crotch: [number, number][] = crotchWorld.map(
       (p: AutoMovieVector3Tuple): [number, number] => [p[0], sign * p[2]],
@@ -96,16 +97,17 @@ export namespace AutoMovieHumanLegLaw {
     const bottom: number = level(ankleWorld);
     const length: number = level(crotchWorld) - bottom;
     if (
-      !(length > 0) ||
-      !(inputs.calf > 0) ||
-      !(inputs.knee > 0) ||
-      !(inputs.thigh > 0)
+      length <= 0 ||
+      inputs.calf <= 0 ||
+      inputs.knee <= 0 ||
+      inputs.thigh <= 0
     )
       throw new Error("A leg needs a positive length and positive tapes");
 
     // The prior's channels.
-    const spline = (values: readonly number[]): IAutoMovieNaturalCubicSpline =>
-      AutoMovieEngineNaturalSpline.create(prior.stations, values);
+    function spline(values: readonly number[]): IAutoMovieNaturalCubicSpline {
+      return AutoMovieEngineNaturalSpline.create(prior.stations, values);
+    }
     const shape: IAutoMovieNaturalCubicSpline[] = prior.shape[0]!.map(
       (_: number, k: number): IAutoMovieNaturalCubicSpline =>
         spline(prior.shape.map((row: readonly number[]): number => row[k]!)),
@@ -114,14 +116,14 @@ export namespace AutoMovieHumanLegLaw {
 
     // Radius keys: the ankle ring's own radius, then each tape against the
     // hull of the section it wraps.
-    const key = (u: number, girth: number, ratio: number): [number, number] => {
+    function key(u: number, girth: number, ratio: number): [number, number] {
       const hull: number = AutoMovieHumanPolarSection.girth(unit(shape, u));
       return [
         u,
         Math.log((girth * ratio) / hull / length) -
           AutoMovieEngineNaturalSpline.evaluate(profile, u),
       ];
-    };
+    }
 
     // Above its tape the thigh keeps the tape's correction on the prior's own
     // flare: the crotch ring is the skin's way into the trunk, not a section of
@@ -248,8 +250,9 @@ export namespace AutoMovieHumanLegLaw {
     length: number,
     inputs: IAutoMovieHumanLegConstruction.IInputs,
   ): number {
-    const value = (i: number): number =>
-      AutoMovieEngineNaturalSpline.evaluate(axis[i]!, u);
+    function value(i: number): number {
+      return AutoMovieEngineNaturalSpline.evaluate(axis[i]!, u);
+    }
     return (
       value(0) * inputs.scale +
       value(1) * length +
@@ -295,8 +298,9 @@ export namespace AutoMovieHumanLegLaw {
     family: IAutoMovieHumanLegLaw.IFamily,
     u: number,
   ): IAutoMovieHumanLegLaw.IBare {
-    const value = (s: IAutoMovieNaturalCubicSpline): number =>
-      AutoMovieEngineNaturalSpline.evaluate(s, u);
+    function value(s: IAutoMovieNaturalCubicSpline): number {
+      return AutoMovieEngineNaturalSpline.evaluate(s, u);
+    }
     const L: number = family.length;
     const radii: number[] = unit(family.shape, u);
     const R: number =

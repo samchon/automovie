@@ -1,7 +1,9 @@
 import type { IAutoMovieHumanBodyCalibration } from "./IAutoMovieHumanBodyCalibration";
 import type { IAutoMovieHumanBodySources } from "./IAutoMovieHumanBodySources";
 import type { IAutoMovieHumanSkeletonLaw } from "./IAutoMovieHumanSkeletonLaw";
+import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConnection";
 import type { IAutoMovieHumanTrunkConstruction } from "./IAutoMovieHumanTrunkConstruction";
+import type { IAutoMovieHumanTrunkNeckSeat } from "./IAutoMovieHumanTrunkNeckSeat";
 import type { IAutoMovieHumanHeadLane } from "./IAutoMovieHumanHeadLane";
 
 /**
@@ -24,14 +26,10 @@ export namespace IAutoMovieHumanBodyPreparation {
      * Actual completed receiver boundary, requested only by production or
      * legacy body consumers.
      */
-    readonly neckConnection: ReturnType<
-      IAutoMovieHumanBodySources.IOriginal["neckBoundary"]
-    >["connection"];
+    readonly neckConnection: IAutoMovieHumanTrunkConnection.IDefinition;
 
     /** Same original cut's legacy support interpretation. */
-    readonly seat: ReturnType<
-      IAutoMovieHumanBodySources.IOriginal["neckBoundary"]
-    >["seat"];
+    readonly seat: IAutoMovieHumanTrunkNeckSeat.ISeat;
 
     /** Actual prepared head, requested by complete. */
     readonly head: IAutoMovieHumanHeadLane.IPrepared;

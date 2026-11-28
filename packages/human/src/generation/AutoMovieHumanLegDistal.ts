@@ -23,7 +23,7 @@ export namespace AutoMovieHumanLegDistal {
     thigh: number,
   ): IAutoMovieHumanFootSource.IRegion {
     const last: number = part.stations.at(-1)!;
-    if (!(Number.isFinite(thigh) && thigh >= part.stations[0]! && thigh < last))
+    if (thigh < part.stations[0]! || thigh >= last)
       throw new Error(
         "The retained distal authority needs its actual named thigh inside the original domain",
       );
@@ -35,11 +35,7 @@ export namespace AutoMovieHumanLegDistal {
       domain,
       at(station: number): IAutoMovieHumanFootSource.IStation {
         if (
-          !(
-            Number.isFinite(station) &&
-            station >= domain[0] &&
-            station <= domain[1]
-          )
+          station < domain[0] || station > domain[1]
         )
           throw new Error(
             `${part.name}: query outside retained distal authority [${domain.join(", ")}] mm`,

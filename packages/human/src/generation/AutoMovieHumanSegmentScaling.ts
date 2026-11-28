@@ -16,7 +16,20 @@ import type {
  */
 export namespace AutoMovieHumanSegmentScaling {
   /** One joint's offset edit: a ratio, or an along/across map in the parent's frame. */
-  export type IScale = number | ((offset: AutoMovieVector3Tuple) => AutoMovieVector3Tuple);
+  export type IScale = IUniform | IOffset;
+
+  export interface IUniform {
+    type: "uniform";
+    ratio: number;
+    transform?: never;
+  }
+
+  export interface IOffset {
+    type: "offset";
+    transform: (offset: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
+    ratio?: never;
+  }
+
 
   /**
    * A local vector scaled along the unit `a` by `along` and along the unit `b`, square to `a`, by `across`; the third direction kept.
@@ -24,14 +37,14 @@ export namespace AutoMovieHumanSegmentScaling {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The limb law's `scaleIn`: `p + (along - 1)(p.a)a + (across - 1)(p.b)b`.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One closed-form map.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nonpositive or nonfinite ratios and axes that are not unit and square are refused.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nonpositive ratios and axes that are not unit and square are refused.
    * @evidence contracts/development/implementation.md#efficient-algorithms Constant work per vector.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains two axes and two ratios.
    */
   export function spread(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, along: number, across: number): (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
-    if (![along, across].every((k: number): boolean => Number.isFinite(k) && k > 0))
-      throw new Error("segment scaling ratios must be finite and positive");
+    if (along <= 0 || across <= 0)
+      throw new Error("segment scaling ratios must be positive");
     if (Math.abs(F.dot(a, a) - 1) > 1e-9 || Math.abs(F.dot(b, b) - 1) > 1e-9 || Math.abs(F.dot(a, b)) > 1e-9)
       throw new Error("segment scaling axes must be unit and square");
     return (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
@@ -48,12 +61,15 @@ export namespace AutoMovieHumanSegmentScaling {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The offset of the joint at a segment's far end is the segment in its parent's frame; scaling it moves that joint and its descendants by composition.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over the chain.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A named joint the chain lacks, or a nonpositive or nonfinite ratio, is refused; rotations are never touched.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A named joint the chain lacks, or a nonpositive ratio, is refused; rotations are never touched.
    * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the chain's length.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Unchanged records and the unchanged chain are borrowed.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources A changed result owns one array and the edited records.
    */
-  export function chain(base: readonly IAutoMovieHumanSegmentJoint[], scales: ReadonlyMap<string, IScale>): readonly IAutoMovieHumanSegmentJoint[] {
+  export function chain(
+    base: readonly IAutoMovieHumanSegmentJoint[],
+    scales: ReadonlyMap<string, IScale>,
+  ): readonly IAutoMovieHumanSegmentJoint[] {
     for (const name of scales.keys())
       if (!base.some((joint: IAutoMovieHumanSegmentJoint): boolean => joint.name === name))
         throw new Error("segment scaling names a joint the chain lacks: " + name);
@@ -61,10 +77,12 @@ export namespace AutoMovieHumanSegmentScaling {
     const out: IAutoMovieHumanSegmentJoint[] = base.map((joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint => {
       const scale: IScale | undefined = scales.get(joint.name);
       if (scale === undefined) return joint;
-      if (typeof scale === "number" && !(Number.isFinite(scale) && scale > 0))
-        throw new Error("segment length ratio must be finite and positive: " + joint.name);
-      if (scale === 1) return joint;
-      const offset: AutoMovieVector3Tuple = typeof scale === "number" ? F.scale(joint.offset, scale) : scale(joint.offset);
+      if (scale.type === "uniform" && scale.ratio <= 0)
+        throw new Error(`segment length ratio must be positive: ${joint.name}`);
+      if (scale.type === "uniform" && scale.ratio === 1) return joint;
+      const offset: AutoMovieVector3Tuple = scale.type === "uniform"
+        ? F.scale(joint.offset, scale.ratio)
+        : scale.transform(joint.offset);
       if (offset === joint.offset) return joint;
       changed = true;
       return { ...joint, offset };

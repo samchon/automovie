@@ -177,11 +177,12 @@ namespace FamilyConicRebase {
   }
 
   /** A polyline datum's centres by name: `helix.0`, `helix.1`, and so on. */
-  const line = (name: string, count: number): string[] =>
-    Array.from(
+  function line(name: string, count: number): string[] {
+    return Array.from(
       { length: count },
       (_: unknown, k: number): string => name + "." + k,
     );
+  }
 
   /**
    * Every family's course as datum names. A course's end past its last joint is a datum of its own (`handEnd`, `footEnd`, a digit's
@@ -307,26 +308,30 @@ namespace FamilyConicRebase {
 
   const F1: string = "packages/human/src/generation/f1";
   const GENERATION: string = "packages/human/src/generation";
-  const same = (a: readonly number[], b: readonly number[]): boolean =>
-    a.length === b.length &&
+  function same(a: readonly number[], b: readonly number[]): boolean {
+    return a.length === b.length &&
     a.every((x: number, i: number): boolean => Object.is(x, b[i]));
-  const far = (a: readonly number[], b: readonly number[]): number =>
-    Math.max(...a.map((x: number, i: number): number => Math.abs(x - b[i]!)));
+  }
+  function far(a: readonly number[], b: readonly number[]): number {
+    return Math.max(...a.map((x: number, i: number): number => Math.abs(x - b[i]!)));
+  }
 
   /** The stored tables parsed from the package module's text; null when it is not written yet. */
   async function stored(root: string): Promise<ITables | null> {
-    const text: string | null = await fs
+    const written: string | null = await fs
       .readFile(path.join(root, GENERATION, "AutoMovieHumanF1Placing.ts"), "utf8")
       .catch((): null => null);
-    if (text === null) return null;
-    const read = <X>(name: string, open: string, close: string): X => {
+    if (written === null) return null;
+    // The hoisted table reader below sees the module text the return established.
+    const text: string = written;
+    function read<X>(name: string, open: string, close: string): X {
       const from: number =
         text.indexOf("= " + open, text.indexOf("export const " + name + ":")) +
         2;
       return JSON.parse(
         text.slice(from, text.indexOf("\n  " + close + ";", from) + 4),
       ) as X;
-    };
+    }
     return {
       chain: read("CHAIN", "[", "]"),
       points: read("POINTS", "{", "}"),
@@ -371,10 +376,11 @@ namespace FamilyConicRebase {
   /** Every V3 and V3[] a datum namespace exports, flattened by name. */
   function datums(table: object): Record<string, V3> {
     const out: Record<string, V3> = {};
-    const point = (x: unknown): x is V3 =>
-      Array.isArray(x) &&
+    function point(x: unknown): x is V3 {
+      return Array.isArray(x) &&
       x.length === 3 &&
       x.every((c: unknown): boolean => typeof c === "number");
+    }
     for (const [name, value] of Object.entries(table)) {
       if (point(value)) out[name] = value;
       else if (Array.isArray(value) && value.length > 0 && value.every(point))
@@ -487,7 +493,7 @@ namespace FamilyConicRebase {
     Object.assign(world, given.points);
 
     // The datum tables with the given points laid over them, for the rules that read them.
-    const laid = <X extends object>(table: X): X => {
+    function laid<X extends object>(table: X): X {
       const out: Record<string, unknown> = Object.fromEntries(
         Object.entries(table),
       );
@@ -501,7 +507,7 @@ namespace FamilyConicRebase {
           );
       }
       return out as X;
-    };
+    }
 
     // The course ends by their rules: rebuilt from the given points when any is given, and held to the rules within rounding otherwise.
     for (const [name, p] of Object.entries(
@@ -531,11 +537,12 @@ namespace FamilyConicRebase {
             KEEP_MM,
       );
     let zeroed: number = 0;
-    const zero = (v: readonly number[], limit: number): number[] =>
-      v.map((x: number): number => {
+    function zero(v: readonly number[], limit: number): number[] {
+      return v.map((x: number): number => {
         if (x !== 0 && Math.abs(x) < limit) ++zeroed;
         return Math.abs(x) < limit ? 0 : x;
       });
+    }
     const chain: IAutoMovieHumanSegmentJoint[] = (
       kept ? before!.chain : ruled
     ).map(
@@ -560,12 +567,12 @@ namespace FamilyConicRebase {
       chain,
       (): undefined => undefined,
     );
-    const frame = (name: string): IAutoMovieHumanSegmentFrame => {
+    function frame(name: string): IAutoMovieHumanSegmentFrame {
       const found: IAutoMovieHumanSegmentFrame | undefined = frames.get(name);
       if (found === undefined)
         throw new Error("the tree has no segment " + name);
       return found;
-    };
+    }
 
     const receipt: string[] = [
       "f1 re-based placing: every quantity in its segment's frame; mm; chain " +
@@ -576,17 +583,18 @@ namespace FamilyConicRebase {
       point: 0,
       direction: 0,
     };
-    const place = (
+    function place(
       kind: "point" | "direction",
       name: string,
       segment: string,
       value: V3,
       previous: IPlaced | undefined,
       note?: string,
-    ): IPlaced => {
+    ): IPlaced {
       const f: IAutoMovieHumanSegmentFrame = frame(segment);
-      const back = (q: V3): V3 =>
-        kind === "point" ? F.toWorld(f, q) : F.toWorldDirection(f, q);
+      function back(q: V3): V3 {
+        return kind === "point" ? F.toWorld(f, q) : F.toWorldDirection(f, q);
+      }
       const carried: boolean =
         previous !== undefined &&
         previous.frame === segment &&
@@ -618,7 +626,7 @@ namespace FamilyConicRebase {
         ].join("\t"),
       );
       return { frame: segment, local, ...(note === undefined ? {} : { note }) };
-    };
+    }
 
     const points: Record<string, IPlaced> = {};
     for (const name of new Set([
@@ -642,12 +650,12 @@ namespace FamilyConicRebase {
 
     // The directions: each family's `up` in its course's first segment, each relief's `axis` and `turn` in its window's segment.
     const directions: Record<string, IPlaced> = {};
-    const direct = (
+    function direct(
       name: string,
       segment: string,
       value: V3 | undefined,
       note?: string,
-    ): void => {
+    ): void {
       const present: V3 | undefined = given.directions[name] ?? value;
       if (present === undefined)
         directions[name] = {
@@ -663,7 +671,7 @@ namespace FamilyConicRebase {
           before?.directions[name],
           note,
         );
-    };
+    }
     for (const [name, family] of all) {
       direct(name + ".up", frameOf(COURSES[name]![0]!), family.up);
       for (const relief of family.reliefs ?? []) {
@@ -683,10 +691,11 @@ namespace FamilyConicRebase {
         before?.directions[name] === undefined ? seed.world : undefined,
       );
 
-    const row = (value: unknown): string =>
-      JSON.stringify(value).replaceAll(",", ", ").replaceAll('":', '": ');
-    const block = (rows: [string, unknown][]): string[] =>
-      rows.map(
+    function row(value: unknown): string {
+      return JSON.stringify(value).replaceAll(",", ", ").replaceAll('":', '": ');
+    }
+    function block(rows: [string, unknown][]): string[] {
+      return rows.map(
         ([key, value]: [string, unknown], i: number): string =>
           "    " +
           JSON.stringify(key) +
@@ -694,6 +703,7 @@ namespace FamilyConicRebase {
           row(value) +
           (i + 1 < rows.length ? "," : ""),
       );
+    }
     const text: string[] = [
       'import type { AutoMovieHumanSegmentFrame } from "../frame/AutoMovieHumanSegmentFrame";',
       "",
@@ -803,13 +813,14 @@ namespace FamilyConicRebase {
   }
 
   /** The module file of a family. */
-  const moduleOf = (name: string): string =>
-    "AutoMovieHumanF1" +
+  function moduleOf(name: string): string {
+    return "AutoMovieHumanF1" +
     name
       .split(".")
       .map((part: string): string => part[0]!.toUpperCase() + part.slice(1))
       .join("") +
     ".ts";
+  }
 
   /** `--modules`: the placing fields' text rewritten to read the table. */
   async function modules(root: string, out: string): Promise<void> {
@@ -820,7 +831,7 @@ namespace FamilyConicRebase {
       'import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";';
     const familyUse: string =
       'import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";';
-    const imported = (lines: string[], line: string): void => {
+    function imported(lines: string[], line: string): void {
       if (lines.includes(line)) return;
       const last: number = lines.reduce(
         (at: number, text: string, i: number): number =>
@@ -828,7 +839,7 @@ namespace FamilyConicRebase {
         -1,
       );
       lines.splice(last + 1, 0, ...(last < 0 ? [line, ""] : [line]));
-    };
+    }
 
     // The datum tables: every stored point reads the table by its own name.
     for (const file of [
@@ -1010,7 +1021,7 @@ namespace FamilyConicRebase {
     after: string,
   ): Promise<void> {
     const groups: Map<string, ITally> = new Map();
-    const tally = (group: string): ITally => {
+    function tally(group: string): ITally {
       let found: ITally | undefined = groups.get(group);
       if (found === undefined)
         groups.set(
@@ -1024,13 +1035,13 @@ namespace FamilyConicRebase {
           }),
         );
       return found;
-    };
-    const walk = (
+    }
+    function walk(
       group: (at: string) => string,
       at: string,
       a: unknown,
       b: unknown,
-    ): void => {
+    ): void {
       const t: ITally = tally(group(at));
       if (typeof a === "number" && typeof b === "number") {
         ++t.numbers;
@@ -1072,14 +1083,14 @@ namespace FamilyConicRebase {
             " against " +
             String(JSON.stringify(b)).slice(0, 60),
         );
-    };
+    }
     // A name only one snapshot holds is listed apart: a datum the re-base adds has nothing to be compared with.
     const alone: string[] = [];
-    const both = (
+    function both(
       kind: string,
       x: Record<string, unknown> | undefined,
       y: Record<string, unknown> | undefined,
-    ): string[] => {
+    ): string[] {
       const names: string[] = [
         ...new Set([...Object.keys(x ?? {}), ...Object.keys(y ?? {})]),
       ];
@@ -1096,19 +1107,21 @@ namespace FamilyConicRebase {
         (name: string): boolean =>
           x?.[name] !== undefined && y?.[name] !== undefined,
       );
-    };
-    const load = async (
+    }
+    async function load(
       name: string,
-    ): Promise<Record<string, Record<string, unknown>>> =>
-      JSON.parse(await fs.readFile(path.join(out, name), "utf8")) as Record<
+    ): Promise<Record<string, Record<string, unknown>>> {
+      return JSON.parse(await fs.readFile(path.join(out, name), "utf8")) as Record<
         string,
         Record<string, unknown>
       >;
+    }
 
     // A family's placing fields apart from its section table; a twin's entries of the other groups by their own names.
-    const placing = (at: string): boolean =>
-      /^\.(centres|up)\b/.test(at) ||
+    function placing(at: string): boolean {
+      return /^\.(centres|up)\b/.test(at) ||
       /^\.reliefs\[\d+\]\.(axis|turn)\b/.test(at);
+    }
     const [a, b]: Record<string, Record<string, unknown>>[] = [
       await load(before + ".json"),
       await load(after + ".json"),
@@ -1220,10 +1233,11 @@ namespace FamilyConicRebase {
     const root: string = path.resolve(process.cwd(), "..");
     const out: string = path.join(root, "test/.shots/family-conic-rebase");
     await fs.mkdir(out, { recursive: true });
-    const value = (flag: string): string | undefined =>
-      process.argv
+    function value(flag: string): string | undefined {
+      return process.argv
         .find((a: string): boolean => a.startsWith(flag + "="))
         ?.slice(flag.length + 1);
+    }
     if (process.argv.includes("--tables")) await tables(root, out);
     if (process.argv.includes("--modules")) await modules(root, out);
     const name: string | undefined = value("--snapshot");

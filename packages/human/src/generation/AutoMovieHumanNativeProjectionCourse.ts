@@ -50,12 +50,7 @@ export namespace AutoMovieHumanNativeProjectionCourse {
     const tip: number = original.stations.at(-1)!;
     const length: number = tip - rail;
     if (
-      !(
-        [rail, tip, length, original.stations[0]!].every(Number.isFinite) &&
-        length > 0 &&
-        rail >= original.stations[0]! &&
-        (original.pole === "top" || original.pole === "both")
-      )
+      length <= 0 || rail < original.stations[0]! || original.pole !== "top" && original.pole !== "both"
     )
       throw new Error(
         "Native projection original needs an interior material rail and native top cap",
@@ -75,9 +70,9 @@ export namespace AutoMovieHumanNativeProjectionCourse {
     point0ReadAttempts++;
     const end: AutoMovieVector3Tuple = original.axis.at(tip).origin;
     const projection: number = Math.hypot(...V.sub(end, start));
-    if (!(Number.isFinite(projection) && projection > 0))
+    if (Math.abs(projection) === Infinity || projection <= 0)
       throw new Error(
-        "Native projection original has no finite positive endpoint chord",
+        "Native projection original has no positive endpoint chord",
       );
     return {
       projection,
@@ -118,8 +113,8 @@ export namespace AutoMovieHumanNativeProjectionCourse {
    * requested outline parameter converts them once through the engine's jet
    * owner. A constant world shift moves every frame origin and no derivative.
    * lambda === 1 with no shift borrows the current axis literally, so the
-   * original stays bit-exact. A scale, a shift or a mapped domain end that is
-   * not finite (and, for the scale, positive) refuses rather than clamping.
+   * original stays bit-exact. A nonpositive scale, or a mapped domain end that
+   * overflows, refuses rather than clamping.
    */
   function course(
     currentAxis: IAutoMovieViewAxis.IAxis,
@@ -131,28 +126,20 @@ export namespace AutoMovieHumanNativeProjectionCourse {
   ): IAutoMovieHumanNativeProjectionCourse.IPrepared {
     const direction: AutoMovieVector3Tuple = currentJet.first.origin;
     const speed: number = Math.hypot(...direction);
-    if (!(Number.isFinite(speed) && speed > 0))
+    if (Math.abs(speed) === Infinity || speed <= 0)
       throw new Error(
-        "Native projection course has no finite positive original speed",
+        "Native projection course has no positive original speed",
       );
-    if (
-      !(
-        Number.isFinite(lambda) &&
-        lambda > 0 &&
-        Number.isFinite(origin) &&
-        shift.every(Number.isFinite)
-      )
-    )
-      throw new Error(
-        "Native projection course needs a finite positive scale, a finite origin and a finite shift",
-      );
+    if (lambda <= 0)
+      throw new Error("Native projection course needs a positive scale");
     const still: boolean = shift.every((x: number): boolean => x === 0);
     if (lambda === 1 && still)
       return { axis: currentAxis, maximumSpeed: speed, materialBreaks: [] };
 
     // Every station of the source domain, cap included, takes the same map.
-    const map = (station: number): number =>
-      origin + lambda * (station - origin);
+    function map(station: number): number {
+      return origin + lambda * (station - origin);
+    }
     const ends: readonly number[] = [
       map(original.stations[0]!),
       map(original.stations.at(-1)!),
@@ -166,11 +153,7 @@ export namespace AutoMovieHumanNativeProjectionCourse {
       ? AutoMovieEngineMath.adjacentFloat64(rounded, true)
       : rounded;
     if (
-      !(
-        [...ends, ...first, maximumSpeed].every(Number.isFinite) &&
-        ends[1]! > ends[0]! &&
-        maximumSpeed > 0
-      )
+      ![...ends, ...first, maximumSpeed].every((value: number): boolean => Math.abs(value) !== Infinity) || ends[1]! <= ends[0]! || maximumSpeed <= 0
     )
       throw new Error(
         "Native projection course scale is not representable on its material domain",
@@ -228,13 +211,11 @@ export namespace AutoMovieHumanNativeProjectionCourse {
         );
       for (const key of ["origin", "u", "v"] as const) {
         if (
-          ![...jet.value[key], ...jet.first[key], ...jet.second[key]].every(
-            Number.isFinite,
-          ) ||
+          ![...jet.value[key], ...jet.first[key], ...jet.second[key]].every((value: number): boolean => Math.abs(value) !== Infinity) ||
           jet.second[key].some((x: number): boolean => x !== 0)
         )
           throw new Error(
-            "Native projection course needs a finite straight constant-frame original",
+            "Native projection course needs a straight constant-frame original",
           );
         for (let i: number = 0; i < 3; i++)
           if (

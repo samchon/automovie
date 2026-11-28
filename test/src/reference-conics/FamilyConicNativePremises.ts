@@ -573,13 +573,15 @@ export function FamilyConicNativePremises(
             side,
           );
         } else {
-          const made = AutoMovieEngineConstructionContinuation.apply(
-            host.chain,
-            node.hostEnd,
-            part.chain,
-            node.partEnd,
-          );
-          if (typeof made === "string") throw new Error(made);
+          const result: ReturnType<typeof AutoMovieEngineConstructionContinuation.apply> =
+            AutoMovieEngineConstructionContinuation.apply(
+              host.chain,
+              node.hostEnd,
+              part.chain,
+              node.partEnd,
+            );
+          if (!result.success) throw new Error(result.reason);
+          const made: IAutoMovieLoftChain = result.value;
           const surface = AutoMovieEngineSolidChain.surface(made);
           if (surface === null)
             throw new Error("continued actual surface2 unavailable");

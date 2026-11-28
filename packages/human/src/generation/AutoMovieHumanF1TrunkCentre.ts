@@ -102,13 +102,13 @@ export namespace AutoMovieHumanF1TrunkCentre {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The section's own centre is its area's centroid; a normalized Gaussian average over arclength; the natural cubic through the knots is drawn by `AutoMovieHumanConicRecentre.axis`.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One centroid and one reach per knot, then one weighted average per knot.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A negative or nonfinite share is refused, and a share of zero returns the centroids unsmoothed; a bilateral family's `v` is exactly zero, not a small average.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A negative share is refused, and a share of zero returns the centroids unsmoothed; a bilateral family's `v` is exactly zero, not a small average.
    * @evidence contracts/development/implementation.md#efficient-algorithms Quadratic in the knot count, a few dozen, after one section read per knot.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Each knot's section is resolved once for its centroid and its reach.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
    */
   export function line(family: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1Trunk, share: number = SCALE_SHARE): IAutoMovieHumanConicRecentre.ILine {
-    if (!(Number.isFinite(share) && share >= 0)) throw new Error("trunk centre: the smoothing share must be finite and nonnegative");
+    if (share < 0) throw new Error("trunk centre: the smoothing share must be nonnegative");
     const knots: readonly number[] = family.knots;
     const read: (s: number) => number[] = H.reader(family);
     const centres: [number, number][] = [];
@@ -123,8 +123,8 @@ export namespace AutoMovieHumanF1TrunkCentre {
 
     // Each knot stands for half the course to each neighbour, so unevenly spaced knots average as the course they sample.
     const span: number[] = knots.map((s: number, k: number): number => ((knots[k + 1] ?? s) - (knots[k - 1] ?? s)) / 2);
-    const smoothed = (component: 0 | 1): number[] =>
-      knots.map((s: number, k: number): number => {
+    function smoothed(component: 0 | 1): number[] {
+      return knots.map((s: number, k: number): number => {
         let [sum, total]: [number, number] = [0, 0];
         knots.forEach((other: number, j: number): void => {
           const weight: number = width === 0 ? (j === k ? 1 : 0) : span[j]! * Math.exp(-(((other - s) / width) ** 2) / 2);
@@ -133,6 +133,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
         });
         return Math.round((100 * sum) / total) / 100;
       });
+    }
     return { u: smoothed(0), v: median ? knots.map((): number => 0) : smoothed(1) };
   }
 

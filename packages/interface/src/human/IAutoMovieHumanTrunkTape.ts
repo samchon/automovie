@@ -1,6 +1,7 @@
 import type { IAutoMovieConstructionView } from "../construction/IAutoMovieConstructionView";
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieHumanTrunkSectionFamily } from "./IAutoMovieHumanTrunkSectionFamily";
 
 /**
@@ -28,31 +29,7 @@ export namespace IAutoMovieHumanTrunkTape {
      * Actual horizontal cuts of other original parents, retaining their source
      * names and explicit unavailability. These are not AP-chart masses.
      */
-    parents?: readonly {
-      /**
-       * Stable source or geometric-part identity used to join the record to its
-       * consumer.
-       */
-      name: string;
-      /**
-       * Ordered chart points in calibration millimetres, or a refusal
-       * explanation when the source curve could not be read.
-       */
-      points: readonly [number, number][] | string;
-      /**
-       * Original station/phase address of each retained tape point, millimetres
-       * and radians.
-       */
-      provenance?: readonly {
-        /** Physical station along this part's declared source axis, millimetres. */
-        station: number;
-        /**
-         * Section phase in radians, increasing according to the source curve's
-         * orientation.
-         */
-        phase: number;
-      }[];
-    }[];
+    parents?: readonly IInputParent[];
     /**
      * Coupled original-parent cuts for this actual shoulder trial; failures
      * remain explicit and the final caller retains that source pair.
@@ -91,17 +68,48 @@ export namespace IAutoMovieHumanTrunkTape {
    * parent cut into tape points and matching provenance without solving or
    * constructing the parent again.
    */
-  export type ParentRecords =
-    | readonly {
-        /** Sampled position in the curve's source frame, millimetres. */
-        point: [number, number];
-        /** Physical station along this part's declared source axis, millimetres. */
-        station: number;
-        /**
-         * Section phase in radians, increasing according to the source curve's
-         * orientation.
-         */
-        phase: number;
-      }[]
-    | string;
+  export type ParentRecords = IAutoMovieResult<readonly IParentRecordsItem[]>;
+
+  /** One element of `provenance` of one element of `parents` of `IInput`. */
+  export interface IInputParentProvenanceItem {
+    /** Physical station along this part's declared source axis, millimetres. */
+    station: number;
+    /**
+     * Section phase in radians, increasing according to the source curve's
+     * orientation.
+     */
+    phase: number;
+  }
+
+  /** One element of `ParentRecords`. */
+  export interface IParentRecordsItem {
+    /** Sampled position in the curve's source frame, millimetres. */
+    point: [number, number];
+    /** Physical station along this part's declared source axis, millimetres. */
+    station: number;
+    /**
+     * Section phase in radians, increasing according to the source curve's
+     * orientation.
+     */
+    phase: number;
+  }
+
+  /** One element of `parents` of `IInput`. */
+  export interface IInputParent {
+    /**
+     * Stable source or geometric-part identity used to join the record to its
+     * consumer.
+     */
+    name: string;
+    /**
+     * Ordered chart points in calibration millimetres, or a failure with the
+     * reason the source curve could not be read.
+     */
+    points: IAutoMovieResult<readonly [number, number][]>;
+    /**
+     * Original station/phase address of each retained tape point, millimetres
+     * and radians.
+     */
+    provenance?: readonly IInputParentProvenanceItem[];
+  }
 }

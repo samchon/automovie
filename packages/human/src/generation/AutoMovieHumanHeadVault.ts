@@ -68,7 +68,7 @@ export namespace AutoMovieHumanHeadVault {
     const u: number =
       (m.frontal[0] - plan.centre) /
       Math.max(1e-6, m.glabella[0] - plan.centre);
-    if (!(u > 0 && u < 1)) return 0;
+    if (u <= 0 || u >= 1) return 0;
     const v: number = plan.frontalWidth / Math.max(1e-6, plan.breadth / 2);
     const q: number = (1 - u ** plan.vault) ** (1 / plan.vault);
     return Math.max(-0.8, (v / q - 1) / (u * u * u));
@@ -131,19 +131,20 @@ export namespace AutoMovieHumanHeadVault {
     };
     if (plan.neck.curves !== undefined) {
       const neck: NonNullable<typeof plan.neck.curves> = plan.neck.curves;
-      const source:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-        neck.centre,
-      );
-      if ("detail" in source)
-        throw new Error(`Neck posterior origin: ${source.detail}`);
-      const value: number | string = AutoMovieEngineViewOutline.value(
+      const sourceResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(
+          neck.centre,
+        );
+      if (!sourceResult.success)
+        throw new Error(`Neck posterior origin: ${sourceResult.detail}`);
+      const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
+      const valueResult = AutoMovieEngineViewOutline.value(
         source,
         neck.band[1],
       );
-      if (typeof value === "string")
-        throw new Error(`Neck posterior origin: ${value}`);
+      if (!valueResult.success)
+        throw new Error(`Neck posterior origin: ${valueResult.reason}`);
+      const value = valueResult.value;
       ring = { y: neck.band[1], x: value - neck.extents[2], slope: neck.slope };
     }
     return {
@@ -218,7 +219,7 @@ export namespace AutoMovieHumanHeadVault {
   ): number {
     const a: number = length / 2;
     const b: number = breadth / 2;
-    const around = (p: number): number => {
+    function around(p: number): number {
       let sum: number = 0;
       let last: P2 = [a, 0];
       for (let i: number = 1; i <= 360; i++) {
@@ -233,7 +234,7 @@ export namespace AutoMovieHumanHeadVault {
         last = q;
       }
       return sum;
-    };
+    }
     let lo: number = 1.6;
     let hi: number = 6;
     for (let i: number = 0; i < 40; i++) {

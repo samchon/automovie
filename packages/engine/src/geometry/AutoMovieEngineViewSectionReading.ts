@@ -20,7 +20,7 @@ export namespace AutoMovieEngineViewSectionReading {
   ): string | null {
     if (
       prepared === null ||
-      prepared.kind !== "prepared" ||
+      !prepared.success ||
       prepared.source === undefined ||
       prepared.geometry === undefined ||
       prepared.source === null ||
@@ -47,12 +47,10 @@ export namespace AutoMovieEngineViewSectionReading {
         !same(a.extents[0], b.extents[0]) ||
         !same(a.extents[1], b.extents[1]) ||
         !same(a.shoulder, b.shoulder) ||
-        !(
-          b.extents[0] > 0 &&
-          b.extents[1] > 0 &&
-          b.shoulder > 0 &&
-          b.shoulder < 1
-        ) ||
+        b.extents[0] <= 0 ||
+        b.extents[1] <= 0 ||
+        b.shoulder <= 0 ||
+        b.shoulder >= 1 ||
         a.guides.length !== 2 ||
         b.guides.length !== 2 ||
         a.curvatures.length !== 2 ||
@@ -115,7 +113,7 @@ export namespace AutoMovieEngineViewSectionReading {
         );
       reading = AutoMovieEngineConicHermiteField.read(patch, ray);
     }
-    return reading.kind === "failure" ? reading : lift(reading);
+    return !reading.success ? reading : lift(reading);
   }
 }
 
@@ -128,7 +126,7 @@ type Source = IAutoMovieConicFieldJet.IJet;
  * Convert the original numerical premise into its named failure record.
  */
 function failure(detail: string): IAutoMovieConicArcField.IFailure {
-  return { kind: "failure", detail };
+  return { success: false, detail };
 }
 
 /*
@@ -211,9 +209,9 @@ function lift(
   const nx: number = ty[0];
   const ny: number = -tx[0];
   const B: number = nx * ex + ny * ey;
-  if (!(length > 0 && B > 0))
+  if (length <= 0 || B <= 0)
     return failure(
-      "The section field has no finite positive point norm and outward ray denominator.",
+      "The section field has no positive point norm and outward ray denominator.",
     );
   const A: number = tx[0] * ex + ty[0] * ey;
   const first: number = (nx * x[1] + ny * y[1]) / B;
@@ -239,5 +237,5 @@ function lift(
     mixed,
     reading.radial[2],
   ];
-  return result;
+  return { success: true, value: result };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieViewOutline } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieViewOutline,
+} from "@automovie/interface";
 
 import { AutoMovieEngineViewParameter } from "../../AutoMovieEngineViewParameter";
 import { rootsViewPolynomial } from "./rootsViewPolynomial";
@@ -28,14 +31,18 @@ export function supportViewOutline(
   slope: number,
   valueScale: number,
   domain: readonly [number, number],
-): number[] | string {
+): IAutoMovieResult<number[]> {
   if (
     domain.length !== 2 ||
-    !(domain[0] < domain[1]) ||
+    domain[0] >= domain[1] ||
     domain[0] < outline.domain[0] ||
     domain[1] > outline.domain[1]
   )
-    return "affine source support needs finite coefficients and an increasing closed domain within its source knots";
+    return {
+      success: false,
+      reason:
+        "affine source support needs coefficients and an increasing closed domain within its source knots",
+    };
   const { xs, ys, curvatures }: IAutoMovieViewOutline.IOutline["spline"] =
     outline.spline;
   const result: number[] = [
@@ -48,8 +55,14 @@ export function supportViewOutline(
       .filter((s: number): boolean => s > domain[0] && s < domain[1]),
     domain[1],
   ];
-  const start: number = AutoMovieEngineViewParameter.at(outline.parameter, domain[0]);
-  const end: number = AutoMovieEngineViewParameter.at(outline.parameter, domain[1]);
+  const start: number = AutoMovieEngineViewParameter.at(
+    outline.parameter,
+    domain[0],
+  );
+  const end: number = AutoMovieEngineViewParameter.at(
+    outline.parameter,
+    domain[1],
+  );
   for (let i: number = 0; i + 1 < xs.length; i++) {
     const x0: number = xs[i]!;
     const h: number = xs[i + 1]! - x0;
@@ -78,24 +91,35 @@ export function supportViewOutline(
       polynomial[0] = polynomial[0]! + factor * x0;
       polynomial[1] = polynomial[1]! + factor * h;
     }
-    const roots: number[] | string =
-      p?.type === "angle"
-        ? rootsViewSinPolynomial(
-            polynomial,
-            x0,
-            h,
-            (slope * (p.top - p.bottom)) / 2,
-            interval,
-          )
-        : rootsViewPolynomial(polynomial).filter(
-            (t: number): boolean => t > interval[0] && t < interval[1],
-          );
-    if (typeof roots === "string")
-      return `affine source support interval ${i}: ${roots}`;
+    let roots: number[];
+    if (p?.type === "angle") {
+      const found: IAutoMovieResult<number[]> = rootsViewSinPolynomial(
+        polynomial,
+        x0,
+        h,
+        (slope * (p.top - p.bottom)) / 2,
+        interval,
+      );
+      if (!found.success)
+        return {
+          success: false,
+          reason: `affine source support interval ${i}: ${found.reason}`,
+        };
+      roots = found.value;
+    } else
+      roots = rootsViewPolynomial(polynomial).filter(
+        (t: number): boolean => t > interval[0] && t < interval[1],
+      );
     for (const t of roots) {
-      const station: number = AutoMovieEngineViewParameter.station(p, x0 + h * t);
+      const station: number = AutoMovieEngineViewParameter.station(
+        p,
+        x0 + h * t,
+      );
       if (station > domain[0] && station < domain[1]) result.push(station);
     }
   }
-  return [...new Set(result)].sort((a: number, b: number): number => a - b);
+  return {
+    success: true,
+    value: [...new Set(result)].sort((a: number, b: number): number => a - b),
+  };
 }
