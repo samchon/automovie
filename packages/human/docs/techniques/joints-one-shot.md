@@ -541,7 +541,8 @@ Pieces considered and dropped, each with the measurement:
 
 | Deleted | Replaced by |
 | --- | --- |
-| `armscye.*` port, its band, `cut.axilla`, `AutoMovieHumanF1Axilla`, `AXILLA_SEED`, `AXILLA_LAYER_MM` | The armscye's shared-loop join |
+| `armscye.*` port, its band | The armscye's shared-loop join |
+| `cut.axilla`, `AutoMovieHumanF1Axilla`, `AXILLA_SEED`, `AXILLA_LAYER_MM` | Deleted 2026-11-29: the band stays whole ([armscye-join](armscye-join.md)) |
 | `AutoMovieHumanF1.ROOT_CONTROLS` loops (arm, breast, nose), `AutoMovieHumanF1RootRails`, `ARM_RAILS_MM`, `NOSE_RAILS_MM`, `RAIL_MM` | Derived loops; fold widths |
 | `AutoMovieHumanF1NativeRootLevel`, the arm's, the breast's and the nose's entries of the native root law, their level and clock calibration | The loop generated for the person |
 | `NOSE_PROFILES` | The alae as families |

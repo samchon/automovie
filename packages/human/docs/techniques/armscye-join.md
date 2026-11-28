@@ -332,3 +332,18 @@ In the held pose, horizontal sections through the anterior approach reach the na
 The floor landmark projects into the part of the trunk removed by the opening on both sides. In the measured section, the held exterior takes a long route away from the floor to reach the posterior fold. Dissection and ultrasound show the axillary fascia spanning the pectoral and latissimus margins and continuing toward the arm fascia. Use that adjacency to place a floor guide on the connecting surface. Derive its position and scale from the person's neighboring fields. [Pirri et al., Fig. 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC13578567/#jum70292-fig-0002) · [Cocco et al., Ultrasound imaging of the axilla](https://doi.org/10.1186/s13244-023-01430-9).
 
 Choose the parent opening and arm correspondence together where the native surfaces can supply the boundary points and transverse derivatives. Use the fewest guide curves that preserve both folds and the shallow floor. Check the resulting directions and contact with the retained fields across the whole opening, then compare clay, curve overlays and close views from the front, back and below. Boundary tangent data and shape-preserving guides are standard inputs to this construction. [Gabrielides et al., §§4.2–4.3](https://users.math.uoc.gr/~mkaravel/files/papers/bransurf.pdf) · [Open CASCADE, Filling a contour](https://github.com/Open-Cascade-SAS/OCCT/blob/master/dox/user_guides/modeling_algos/modeling_algos.md).
+
+## The slit cutter removed, 2026-11-29
+
+The construction no longer cuts the armpit's slit. The arm's band closes the armpit 12 to 17 mm under the reference's apex and stays whole.
+
+In the F1 scan the arm's inner side and the trunk's side meet in a contact line. The cutter had finite width, so it opened the band's underside into a slot. Seen from below it was a lens-shaped hole whose walls were the cutter's own skin. From the front and the back its ends read as pockets 8 to 10 mm wide.
+
+Measured on the reference pose with trunk, one arm and the cut alone:
+
+- Shortening the caps toward the slit's middle narrowed the end pockets but left the slot open.
+- The rim could not be rounded. At a 0.25 mm blend it reads as a hairline edge. Every wider blend refused: from 1 to 4 mm the part's rail found no chord, or the blend's normal reversed near the caps.
+
+Without the cut, the reference armpit is a smooth fold seen from the front, the back and below. At the bound neutral the arm hangs against the trunk, and the armpit's matched views with and without the cut are alike.
+
+The fitted family is kept as `test/src/reference-conics/FamilyConicAxillaSlit.ts` for the observers that measure the armscye against the reference's slit. `FamilyConicBody.ts` no longer emits it into the package.

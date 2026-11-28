@@ -8,7 +8,6 @@ import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Antihelix } from "./f1/AutoMovieHumanF1Antihelix";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
-import { AutoMovieHumanF1Axilla } from "./f1/AutoMovieHumanF1Axilla";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
 import { AutoMovieHumanF1Concha } from "./f1/AutoMovieHumanF1Concha";
@@ -247,19 +246,12 @@ export namespace AutoMovieHumanF1 {
   ];
 
   /**
-   * Every stored cutter of the figure: the armpit's slit, each ear's bowl and each nostril are lofts cut out of the skin (`construction`),
+   * Every stored cutter of the figure: each ear's bowl and each nostril are lofts cut out of the skin (`construction`),
    * so `FAMILIES` does not hold them. Each is listed as stored, with `cut`, the family the figure lofts from it: the nostril is drawn in by
    * its rim and spread past its mouth (`drawnIn`, `spreadOut`), the others are cut as stored. A reader that changes a cutter's stored
    * fields reads through `cut` the wall the figure would cut with them.
    */
   export const CUTTERS: IAutoMovieHumanF1.Cutters = [
-    {
-      family: AutoMovieHumanF1Axilla,
-      mirrored: true,
-      cut: (
-        family: IAutoMovieHumanConicLoft.IFamily,
-      ): IAutoMovieHumanConicLoft.IFamily => family,
-    },
     {
       family: AutoMovieHumanF1Concha,
       mirrored: true,
@@ -393,13 +385,11 @@ export namespace AutoMovieHumanF1 {
     const [
       helix,
       antihelix,
-      axilla,
       concha,
       nostril,
     ]: IAutoMovieHumanConicLoft.IFamily[] = [
       AutoMovieHumanF1Helix,
       AutoMovieHumanF1Antihelix,
-      AutoMovieHumanF1Axilla,
       AutoMovieHumanF1Concha,
       AutoMovieHumanF1Nostril,
     ].map(place);
@@ -411,7 +401,6 @@ export namespace AutoMovieHumanF1 {
       digits,
       helix: helix!,
       antihelix: antihelix!,
-      axilla: axilla!,
       concha: concha!,
       nostril: nostril!,
       families: [
@@ -421,7 +410,6 @@ export namespace AutoMovieHumanF1 {
         ...digits.map(
           (digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family,
         ),
-        axilla!,
         concha!,
         nostril!,
       ],
@@ -1161,28 +1149,6 @@ export namespace AutoMovieHumanF1 {
   const NOSTRIL_MOUTH_MM: number = 9;
   const NOSTRIL_SPREAD_MM: number = 2;
 
-  /**
-   * Spacing of the armpit slit cutter's layers, mm (`AutoMovieHumanF1Axilla`). Its sections narrow from the dome under the crease's front
-   * to the cusp behind it within about 20 mm of station, and its cut runs along the arm's band, so its rings stand a millimetre apart as a
-   * digit's root's do (`WEB_LAYER_MM`).
-   */
-  const AXILLA_LAYER_MM: number = 1;
-
-  /**
-   * Where the slit's cut is seeded: at the middle of the longest branch of its cutter's measured crossing with the skin, on the +Z side;
-   * the twin's phase is mirrored, since a twin's `v` is negated. The cutter's surface, sampled every 0.5 mm at 720 phases from tip to tip
-   * and classed inside or outside the realized body by the nearest triangle's side (`isect`, a scratch probe), meets the band in one
-   * branch down each flank the whole length, on the band: the arm side's 75 mm, from 59 to 132 degrees, the trunk side's 70 mm, from 212
-   * to 328. The trunk side's middle is station 60.5, phase 4.6173, [-37.4, 1266.5, 149.4], on the band (the twin's 1.6659); the search
-   * spans 2 mm either side, shares 0.613 to 0.669 of the cutter's stations from its tip at 15 to its tip at 86: over 0.9 mm the twin's
-   * found no meeting. Seeded on the cutter's bottom, phase pi, from its front end, the cut on the corrected trunk was lost on the
-   * trunk's face at [-51.7, 1276.4, 147.2].
-   */
-  const AXILLA_SEED: { phase: number; from: number; to: number } = {
-    phase: 4.6173,
-    from: 0.613,
-    to: 0.669,
-  };
   /**
    * The radius the skin is faired over where the breast's band fans against the trunk below the breast's side, mm, about the thorax's
    * datum `AutoMovieHumanF1Joints.breastFan` on the +Z side and its mirror image on the other: a dark dash on `fold.left`
@@ -2535,49 +2501,10 @@ export namespace AutoMovieHumanF1 {
         count: SHOULDER_COLUMNS,
         rows: ARMSCYE_ROWS,
       };
-      // The armpit's slit, cut after the arm's port: no wall is star-shaped about the slit (the conic audit), and the arm's band closes it
-      // 12 to 17 mm under its apex. The cutter's sections are the slit's air from 3 mm under that band up to its apex, drawn in from the
-      // walls, its arm-side flank concave under the apex (`AutoMovieHumanF1Axilla`). It is seeded on its bottom, phase pi, whose station line
-      // stands in the flesh above the band where the cutter closes at its front end and runs on under the band; its top's stays above the
-      // band all along. Walked by its own length; at a phase parameter the twin's trace was lost. Blended 0.25 mm wide on either side: at
-      // 0.5 mm the twin's cutter face did not triangulate ("subconstraints cross without a supplied shared vertex"), with 256 columns or
-      // the search reversed as well.
-      const axilla: IAutoMovieHumanConicLoft.IFamily =
-        side > 0 ? placed.axilla : twin(placed.axilla);
-      return {
-        type: "join",
-        kind: "diff",
-        name: "cut." + axilla.name,
-        host: port,
-        part: leaf(axilla, Infinity, AXILLA_LAYER_MM),
-        seed: placed.nativeSeed?.(axilla, {
-          phase: side > 0 ? AXILLA_SEED.phase : 2 * Math.PI - AXILLA_SEED.phase,
-          from: AXILLA_SEED.from,
-          to: AXILLA_SEED.to,
-        }, "band." + arm.face) ?? {
-          type: "search",
-          partFace: axilla.name,
-          hostFace: "band." + arm.face,
-          phase: side > 0 ? AXILLA_SEED.phase : 2 * Math.PI - AXILLA_SEED.phase,
-          from: AXILLA_SEED.from,
-          to: AXILLA_SEED.to,
-        },
-        parameter: { type: "arc" },
-
-        // A quarter-millimetre chord, held under half the radius of the tighter turn the rail meets
-        // (`IAutoMovieConstructionCurvatureWidth`), as the concha's. The arm's band crosses this cutter's closed end at station 83.95,
-        // 2.05 mm before its pole at 86, where every radius of its section shrinks with the cap: the contact there turned 24.7 degrees
-        // in 0.047 mm (radius 0.11 mm), 7.6 a millimetre toward the part's rail, so the rail 0.25 mm away moved at 1 - 7.6 * 0.25 =
-        // -0.9 of the contact's speed, backward, and the blend's normal reversed (t 5.0396, share 1, +Z side). Half the radius there
-        // is 0.066 mm.
-        partWidth: { type: "curvature", share: 0.5, cap: 0.00025, end: null },
-        hostWidth: { type: "curvature", share: 0.5, cap: 0.00025, end: null },
-        continuity: "G2",
-        count: 192,
-        rows: 4,
-        tolerance: 1e-12,
-        grazing: 0.04,
-      };
+      // The band closes the armpit 12 to 17 mm under the reference's apex and is left whole. The reference's arm and trunk meet there in
+      // a contact line, which no cutter of finite width draws: the slit's cutter opened the band's underside into a slot, and its rim
+      // folded under any blend wider than 0.25 mm. At the neutral the bound arm hangs against the trunk either way.
+      return port;
     };
 
     if (neutralShoulder !== undefined)

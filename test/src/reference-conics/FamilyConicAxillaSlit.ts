@@ -1,11 +1,13 @@
+import {
+  AutoMovieHumanConicSection,
+  AutoMovieHumanF1Joints,
+  AutoMovieHumanF1Placement,
+} from "@automovie/human";
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
-
 /*
- * f1's axilla tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
+ * The reference's armpit slit, read for the observers that measure the armscye against it; the figure cuts no slit
+ * (`AutoMovieHumanF1`, the arm's port). f1's axilla tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The course runs
  * through `centres` with a turn of half length `halves` at each joint; stations are arclength from the first centre and each
@@ -20,7 +22,7 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.5 mm from it on average and at most 2.21 mm. 87 independent numbers.
  */
-export const AutoMovieHumanF1Axilla: IAutoMovieHumanConicLoft.IFamily = {
+export const FamilyConicAxillaSlit: IAutoMovieHumanConicLoft.IFamily = {
   name: "axilla",
   centres: AutoMovieHumanF1Joints.axilla,
   halves: [8, 5],

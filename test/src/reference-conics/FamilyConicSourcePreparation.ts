@@ -72,7 +72,6 @@ export namespace FamilyConicSourcePreparation {
     );
     const helix: IAutoMovieHumanConicLoft.IFamily = family(assembly.helix);
     const antihelix: IAutoMovieHumanConicLoft.IFamily = family(assembly.antihelix);
-    const axilla: IAutoMovieHumanConicLoft.IFamily = family(assembly.axilla);
     const concha: IAutoMovieHumanConicLoft.IFamily = family(assembly.concha);
     const nostril: IAutoMovieHumanConicLoft.IFamily = family(assembly.nostril);
     const missing: string[] = names.filter(
@@ -88,7 +87,6 @@ export namespace FamilyConicSourcePreparation {
       digits,
       helix,
       antihelix,
-      axilla,
       concha,
       nostril,
       families: [
@@ -96,7 +94,6 @@ export namespace FamilyConicSourcePreparation {
         helix,
         antihelix,
         ...digits.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family),
-        axilla,
         concha,
         nostril,
       ],

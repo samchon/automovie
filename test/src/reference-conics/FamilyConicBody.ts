@@ -1099,7 +1099,7 @@ export namespace FamilyConicBody {
    * section's kernel is (the reference's planes x = const and the course's own planes, `sect` and `airsect`, scratch plots), from the
    * anterior fold, where the arm's band stands 1,284 mm high against the fold's 1,305, to x -56, closing inside the slit. Run on out
    * through the posterior fold to x -66, no fit or construction of it was cut (the doc's armpit record), so the course is the stored
-   * cutter's (`AutoMovieHumanF1Axilla`).
+   * cutter's (`FamilyConicAxillaSlit`).
    */
   const AXILLA: R.V[] = [
     [16, 1287, 147.5],
@@ -1856,7 +1856,7 @@ export namespace FamilyConicBody {
         // under its apex. Each section is the air round a course laid low in the slit, in its kernel (`air`): capped under the generated band
         // (`AXILLA_FLOOR`) and drawn in from the walls (`AXILLA_INSET`); its arm-side reach is 12 mm, short of the band's ring end. Its
         // arm-side flank is concave under the apex: a groove after the apex (`inflected(1, [0])`; on the 8-conic layout a groove seeds only
-        // after a `u` extreme). Both ends close inside the slit, as the stored cutter's (`AutoMovieHumanF1Axilla`): refitted on the same course and insets whenever the band it is capped under moves (`AXILLA_BAND`).
+        // after a `u` extreme). Both ends close inside the slit, as the stored cutter's (`FamilyConicAxillaSlit`): refitted on the same course and insets whenever the band it is capped under moves (`AXILLA_BAND`).
         { name: "axilla", centres: AXILLA, course: "J.axilla", halves: [8, 5], up: [0, 1, 0], domain: AXILLA_DOMAIN, step: 1, gap: 4, first: AXILLA_DOMAIN[0] - AXILLA_CAPS_MM[0], tip: AXILLA_DOMAIN[1] + AXILLA_CAPS_MM[1], mirrored: true, skin: "inner", margin: AXILLA_MARGIN, construct: { knots: [25, 34, 43, 52, 61, 70, 78], corner: CONSTRUCT_CORNER_MM, apex: CONSTRUCT_APEX_MM }, air: { band: AXILLA_BAND, floor: AXILLA_FLOOR, reach: 12, inset: AXILLA_INSET, sag: 0, side: AXILLA_ARM_SIDE_MM }, layouts: AXILLA_LAYOUTS[process.argv.find((a: string): boolean => a.startsWith("--axilla-layout="))?.slice("--axilla-layout=".length) ?? "groove"]!, reliefs: [] },
         // The vault in front of the armpit as a cutter of its own (G11): the arm's band crosses it flat, 12 to 16 mm under the reference's
         // vault, its columns running aslant to the vault's planes. Every section of the vault is convex, so the plain 8-conic limb carries it
@@ -3911,7 +3911,8 @@ export namespace FamilyConicBody {
       // The construction's own path must admit the family too; a refused one is written beside the receipt but not into the package.
       const refused: string[] = K.refusals(definition);
       log("family-body-native", { part: part.name, admitted: refused.length === 0, refusals: refused.map((text: string): string => text.slice(0, 300)) });
-      if (process.argv.includes("--emit") && refused.length === 0) await fs.writeFile(path.join(root, "packages/human/src/generation/f1", moduleName(part.name) + ".ts"), moduleText);
+      // The figure cuts no armpit slit: its fit stays here and in `FamilyConicAxillaSlit` for the armscye's observers.
+      if (process.argv.includes("--emit") && refused.length === 0 && part.name !== "axilla") await fs.writeFile(path.join(root, "packages/human/src/generation/f1", moduleName(part.name) + ".ts"), moduleText);
     }
 
     // Same cameras for the reference and the regenerated parts, framed on the reference.
@@ -4341,8 +4342,9 @@ export namespace FamilyConicBody {
       '  export const littletoeEnd: V3 = AutoMovieHumanF1Placement.point("littletoeEnd");',
       "",
       "  /**",
-      "   * The course of the armpit's slit cutter (`AutoMovieHumanF1Axilla`), through the slit's air from under the crease's front to the cusp",
-      "   * behind it, as `test/src/reference-conics/FamilyConicBody.ts` laid it (`AXILLA`); points of the thorax, on whose side the slit was read.",
+      "   * The course of the reference's armpit slit, through the slit's air from under the crease's front to the cusp behind it, as",
+      "   * `test/src/reference-conics/FamilyConicBody.ts` laid it (`AXILLA`); points of the thorax, on whose side the slit was read. The figure",
+      "   * cuts no slit; the armscye's observers read the reference's slit along it (`FamilyConicAxillaSlit`).",
       "   */",
       '  export const axilla: V3[] = AutoMovieHumanF1Placement.points("axilla");',
       "",
