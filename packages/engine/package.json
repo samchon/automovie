@@ -45,6 +45,7 @@
     "@wrtnlabs/evidence": "catalog:samchon",
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
-    "typescript": "catalog:typescript"
+    "typescript": "catalog:typescript",
+    "@types/node": "catalog:utils"
   }
 }

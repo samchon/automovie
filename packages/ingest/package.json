@@ -46,6 +46,7 @@
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
     "@wrtnlabs/evidence": "catalog:samchon",
-    "@ttsc/evidence": "catalog:samchon"
+    "@ttsc/evidence": "catalog:samchon",
+    "@types/node": "catalog:utils"
   }
 }
