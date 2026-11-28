@@ -346,7 +346,7 @@ function cell(record, frame, pass) {
   );
   assert.equal(matching.length, 1, `one ${pass} capture at ${frame.time}`);
   const row = matching[0];
-  assert.equal(row.state, "drawn", row.cause);
+  assert.equal(row.success, true, row.cause);
   return row;
 }
 

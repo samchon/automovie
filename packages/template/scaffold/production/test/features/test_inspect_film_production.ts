@@ -7,8 +7,10 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMotionHumanVerdicts,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  type AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanVerdicts,
+} from "@automovie/motions";
 import {
   AutoMovieRenderDraw,
   AutoMovieRenderInspection,

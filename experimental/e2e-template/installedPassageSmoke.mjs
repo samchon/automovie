@@ -366,7 +366,7 @@ function rows(root, folder, name) {
   const rows = record.rows.filter((row) => row.pass === "beauty");
   assert.ok(rows.length > 0, folder);
   for (const row of rows) {
-    assert.equal(row.state, "drawn", row.cause);
+    assert.equal(row.success, true, row.cause);
     assert.equal(row.view, "film");
     assert.ok(row.file);
   }
