@@ -6,6 +6,8 @@ Give each section one purpose and each rule one owner. Resolve overlap and confl
 
 Fix the application when an existing rule covers the failure. Fix the owner and its inbound links when a rule is missing or conflicts.
 
+Record a lesson learned in a production or campaign at the owner of the rule it adds or changes, not in a separate list of lessons.
+
 ## Entry files
 
 Keep `AGENTS.md` under 200 lines. Give each top-level skill a verb-led trigger. Include only the rules a reader needs across sessions or to start. Keep only `@AGENTS.md` in `CLAUDE.md`.

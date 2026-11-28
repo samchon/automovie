@@ -6,7 +6,7 @@ Adopt an existing asset when the shot needs it or the user requests it. Follow [
 
 ### Poly Haven
 
-[Poly Haven](https://polyhaven.com/license) offers photoreal models, HDRIs and textures under CC0, with a [public API](https://api.polyhaven.com) for scripted fetching. Its HDRIs suit environment light; its models are fewer, so expect common props and furniture rather than a specific subject.
+[Poly Haven](https://polyhaven.com/license) offers photoreal models, HDRIs and textures under CC0, with a [public API](https://api.polyhaven.com) for scripted fetching. The API's `info` gives a texture's physical `dimensions` in millimeters. Its HDRIs suit environment light; its models are fewer, so expect common props and furniture rather than a specific subject.
 
 ### ambientCG
 
