@@ -57,13 +57,15 @@ export namespace AutoMovieHumanTrunkLaws {
     const stature: number = measures.stature * scale;
     const T: typeof AutoMovieHumanReferenceOutlines =
       AutoMovieHumanReferenceOutlines;
-    const scaled = (b: {
+    function scaled(b: {
       breadth: number;
       depth: number;
-    }): IAutoMovieHumanTrunkViewLaws.IBox => ({
+    }): IAutoMovieHumanTrunkViewLaws.IBox {
+      return ({
       breadth: b.breadth * scale,
       depth: b.depth * scale,
     });
+    }
     return {
       chest: pending.chest,
       backStations: T.TRUNK.rows.map(

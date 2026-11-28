@@ -74,10 +74,10 @@ export namespace AutoMovieHumanLegBones {
     input: IAutoMovieHumanLegBones.IInput,
   ): IAutoMovieHumanLegBones.IBones {
     if (
-      !(input.stature > 0) ||
-      !(input.scale > 0) ||
-      !(input.ankleHeight > 0) ||
-      !(input.medial > 0)
+      input.stature <= 0 ||
+      input.scale <= 0 ||
+      input.ankleHeight <= 0 ||
+      input.medial <= 0
     )
       throw new Error(
         "A leg needs a positive stature, scale, ankle height and malleolus ratio",
@@ -87,7 +87,7 @@ export namespace AutoMovieHumanLegBones {
     const hipY: number = HIP * input.stature;
     const kneeY: number = KNEE * input.stature;
     const ankleY: number = input.ankleHeight;
-    if (!(hipY > kneeY) || !(kneeY > ankleY))
+    if (hipY <= kneeY || kneeY <= ankleY)
       throw new Error("The hip, knee and ankle must stand one above the other");
 
     // Hara's length from the spines to the medial malleolus: the spines stand

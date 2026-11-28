@@ -224,9 +224,10 @@ export namespace FamilyConicRelief {
     const phases: number = (Cn - 3) * PER_SPAN;
 
     // The share of a height the window takes at a station and a phase: a smooth step over each faded edge.
-    const share = (s: number, phi: number): number => {
-      const step = (x: number): number =>
-        x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+    function share(s: number, phi: number): number {
+      function step(x: number): number {
+        return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+      }
       const [low, high]: [number, number] = window.fade ?? [0, 0];
       const [first, last]: [number, number] = window.fadePhase ?? [0, 0];
       return (
@@ -235,7 +236,7 @@ export namespace FamilyConicRelief {
         (first > 0 ? step((phi - window.phases[0]) / first) : 1) *
         (last > 0 ? step((window.phases[1] - phi) / last) : 1)
       );
-    };
+    }
     // `--relief-dump=<directory>` with `--relief-dump-names=<name>,...`: every cast of the named windows written as `<name>.samples.tsv`
     // (station, phase, the height asked for, the share, the hold, the height fitted, the weight a neighbour's footprint leaves it, the angle the section plane meets the skin at where the
     // window reads the skin's rise, and why a cast was left unobserved), to read a net's
@@ -325,12 +326,13 @@ export namespace FamilyConicRelief {
           from[0] + (along * axis[0]) / inPlane,
           from[1] + (along * axis[1]) / inPlane,
         ];
-        const portion = (value: boolean | number | undefined): number =>
-          value === true
+        function portion(value: boolean | number | undefined): number {
+          return value === true
             ? 1
             : typeof value === "number"
               ? Math.min(1, Math.max(0, value))
               : 0;
+        }
         const held: number = Math.max(
           portion(row.hold?.(landing)),
           window.holdLanding === true ? 0 : portion(row.hold?.(from)),
@@ -463,14 +465,14 @@ export namespace FamilyConicRelief {
     }
     const fair: number =
       FAIR * Math.max(1, samples.length / Math.max(1, unknowns));
-    const penalise = (cells: number[]): void => {
+    function penalise(cells: number[]): void {
       const terms: [number, number][] = [];
       [1, -2, 1].forEach((w: number, k: number): void => {
         if (slot[cells[k]!]! >= 0) terms.push([slot[cells[k]!]!, w]);
       });
       for (const [i, wi] of terms)
         for (const [j, wj] of terms) A[i]![j]! += fair * wi * wj;
-    };
+    }
     for (let r: number = 0; r < R; ++r)
       for (let c: number = 0; c < Cn; ++c) {
         if (r + 2 < R)
@@ -502,16 +504,20 @@ export namespace FamilyConicRelief {
       else trainMaxMm = Math.max(trainMaxMm, miss);
     }
     if (dumped) {
-      const fitted = (i: number): number =>
-        samples[i]!.weights.reduce(
+      // The hoisted fit reader below sees the net the refusal established.
+      const net: number[] = solved;
+      function fitted(i: number): number {
+        return samples[i]!.weights.reduce(
           (sum: number, [j, w]: [number, number]): number =>
-            sum + (w * Math.round(solved[j]! * 100)) / 100,
+            sum + (w * Math.round(net[j]! * 100)) / 100,
           0,
         );
+      }
       fs.mkdirSync(dumpDir!, { recursive: true });
       // One tab-separated line a cast, so a table reader streams it.
-      const cell = (x: number | null | undefined, digits: number): string =>
-        x === undefined || x === null ? "" : x.toFixed(digits);
+      function cell(x: number | null | undefined, digits: number): string {
+        return x === undefined || x === null ? "" : x.toFixed(digits);
+      }
       const lines: string[] = [
         "s\tphi\theldout\twhy\talong\tu\tv\tmeets\tshare\theld\ttarget\tfitted\tweight",
       ];

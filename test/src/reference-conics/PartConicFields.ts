@@ -15,15 +15,9 @@ import type {
 import { PartConicProfile as P } from "./PartConicProfile";
 import type { PartConicTypes as T } from "./PartConicTypes";
 
-/**
- * Shared-knot C2 station fields, preserving source support contacts and
- * absolute section frames.
- */
+/** Shared-knot C2 station fields, preserving source support contacts and absolute section frames. */
 export namespace PartConicFields {
-  /**
-   * Standalone coefficients; no dense source sections or source mesh are needed
-   * to regenerate these fields.
-   */
+  /** Standalone coefficients; no dense source sections or source mesh are needed to regenerate these fields. */
   export interface Coefficients {
     /** Study identity retained through the actual engine loft. */
     name: string;
@@ -37,59 +31,32 @@ export namespace PartConicFields {
     piecesPerQuarter: 1 | 2;
     /** One station knot vector shared by every scalar field, in millimetres. */
     knots: number[];
-    /**
-     * Value and normalized first/second jet at each shared knot, grouped by
-     * field.
-     */
+    /** Value and normalized first/second jet at each shared knot, grouped by field. */
     fields: IAutoMovieViewPart.IKnot[][];
   }
-  /**
-   * Complete numeric experiment evidence, separate from any visual acceptance
-   * claim.
-   */
+  /** Complete numeric experiment evidence, separate from any visual acceptance claim. */
   export interface Result {
     /** Independently reconstructible coefficient record. */
     coefficients: Coefficients;
     /** Actual existing view-loft result, not a mesh fitted afterward. */
     loft: IAutoMovieViewLoft.IResult;
-    /**
-     * Maximum source-to-direct-conic sampled radial discrepancy before station
-     * compression, in millimetres.
-     */
+    /** Maximum source-to-direct-conic sampled radial discrepancy before station compression, in millimetres. */
     intrinsicMaximumMm: number;
-    /**
-     * Maximum final sampled radial discrepancy on fitting planes, in
-     * millimetres.
-     */
+    /** Maximum final sampled radial discrepancy on fitting planes, in millimetres. */
     trainingMaximumMm: number;
-    /**
-     * Maximum final sampled radial discrepancy on independent native midpoint
-     * planes, in millimetres.
-     */
+    /** Maximum final sampled radial discrepancy on independent native midpoint planes, in millimetres. */
     heldoutMaximumMm: number;
     /** Pointwise and regularity observations for every native plane. */
     rows: { s: number; heldout: boolean; maximumMm: number }[];
-    /**
-     * Original training profile count; derived rendering rings are counted
-     * elsewhere.
-     */
+    /** Original training profile count; derived rendering rings are counted elsewhere. */
     sourceProfiles: number;
-    /**
-     * All independently retained numeric shape controls, including jets, one
-     * shared clock and the absolute frame.
-     */
+    /** All independently retained numeric shape controls, including jets, one shared clock and the absolute frame. */
     independentScalars: number;
-    /**
-     * Field measurement, coupled knot selection and engine preparation work, in
-     * milliseconds.
-     */
+    /** Field measurement, coupled knot selection and engine preparation work, in milliseconds. */
     milliseconds: number;
   }
 
-  /**
-   * Fit the complete section family with one common knot vector; held-out
-   * planes never enter coefficient selection.
-   */
+  /** Fit the complete section family with one common knot vector; held-out planes never enter coefficient selection. */
   export function fit(part: T.Part, pieces: 1 | 2): Result {
     const started: number = performance.now();
     const rows: T.Row[] = part.rows.filter(
@@ -139,8 +106,8 @@ export namespace PartConicFields {
       };
       prepared = fields.map(
         (knots: IAutoMovieViewPart.IKnot[]): IAutoMovieViewOutline.IOutline => {
-          const outline: ReturnType<typeof O.create> = O.create({ knots });
-          if ("contract" in outline) throw new Error(outline.detail);
+          const outline: IAutoMovieViewOutline.IResult = O.create({ knots });
+          if (!outline.success) throw new Error(outline.detail);
           return outline.value;
         },
       );
@@ -212,17 +179,16 @@ export namespace PartConicFields {
     };
   }
 
-  /**
-   * Generate actual existing conic loft geometry from numeric family fields
-   * alone, in the original absolute pose.
-   */
+  /** Generate actual existing conic loft geometry from numeric family fields alone, in the original absolute pose. */
   export function create(
     coefficients: Coefficients,
     stations: number[],
   ): IAutoMovieViewLoft.IResult {
-    const outline = (field: number): IAutoMovieViewPart.IOutline => ({
+    function outline(field: number): IAutoMovieViewPart.IOutline {
+      return ({
       knots: coefficients.fields[field]!,
     });
+    }
     const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
       [outline(8), outline(9), outline(10), outline(11)];
     const touch: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> = [
@@ -263,18 +229,12 @@ export namespace PartConicFields {
     };
     return L.create(part);
   }
-  /**
-   * Evaluate the prepared scalar owner, preserving its real failure rather than
-   * substituting a value.
-   */
+  /** Evaluate the prepared scalar owner, preserving its real failure rather than substituting a value. */
   function read(fields: IAutoMovieViewOutline.IOutline[], s: number): number[] {
     return fields.map((field: IAutoMovieViewOutline.IOutline): number => {
-      const valueResult = O.value(field, s);
-      const value: number | string = valueResult.success
-        ? valueResult.value
-        : valueResult.reason;
-      if (typeof value === "string") throw new Error(value);
-      return value;
+      const result: ReturnType<typeof O.value> = O.value(field, s);
+      if (!result.success) throw new Error(result.reason);
+      return result.value;
     });
   }
 }

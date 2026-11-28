@@ -101,10 +101,10 @@ export namespace AutoMovieHumanLegSectionLaw {
     const bottom: number = level(ankleWorld);
     const top: number = level(crotchWorld);
     if (
-      !(top > bottom) ||
-      !(inputs.calf > 0) ||
-      !(inputs.knee > 0) ||
-      !(inputs.thigh > 0)
+      top <= bottom ||
+      inputs.calf <= 0 ||
+      inputs.knee <= 0 ||
+      inputs.thigh <= 0
     )
       throw new Error("A leg needs a positive length and positive tapes");
     const ankle: [number, number][] = planar(ankleWorld);

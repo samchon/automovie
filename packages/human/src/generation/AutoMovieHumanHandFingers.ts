@@ -38,16 +38,17 @@ export namespace AutoMovieHumanHandFingers {
   ): IAutoMovieHumanHandFinger[] {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
-    const map = (q: readonly [number, number, number]): Vec3 =>
-      handPoint(q, measures, law.wrist);
+    function map(q: readonly [number, number, number]): Vec3 {
+      return handPoint(q, measures, law.wrist);
+    }
     const reach3: number =
       measures.length - STYLION - norm(sub(joints.mcps[2]!, law.crease));
     const crests: Vec3[] = hand.crests.map((c: Vec3): Vec3 => map(c));
-    const own = (
+    function own(
       i: number,
       external: (web: number) => number,
-    ): IAutoMovieHumanHandFinger =>
-      AutoMovieHumanFingerBones.of(
+    ): IAutoMovieHumanHandFinger {
+      return AutoMovieHumanFingerBones.of(
         hand.digits[i]!,
         i,
         joints.mcps[i]!,
@@ -57,6 +58,7 @@ export namespace AutoMovieHumanHandFingers {
         map,
         measures,
       );
+    }
 
     // The middle finger first: the others are measured against its length.
     const middle: IAutoMovieHumanHandFinger = own(

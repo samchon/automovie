@@ -485,8 +485,8 @@ export namespace AutoMovieEngineConstruction {
    * This reads no chain, fitted frame, lift, relief or Cartesian Taylor
    * extension. A finite jet is not a regularity, outward-orientation or
    * owned-domain proof. Closed-pole/source failures and absent axis2 return a
-   * named string. Exceptions from the actual axis callback or its returned
-   * getters keep their identity.
+   * failure naming the refused premise. Exceptions from the actual axis
+   * callback or its returned getters keep their identity.
    */
   export function loftViewWorldJet(
     source: IAutoMovieLoftViewSource.ISource,

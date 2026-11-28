@@ -202,10 +202,10 @@ export namespace AutoMovieHumanTrunkQuadrant {
     before: number,
     after: number,
   ): IAutoMovieArcLengthJet {
-    const parabola = (
+    function parabola(
       side: IAutoMovieHumanTrunkQuadrant.Side,
       share: number,
-    ): number => {
+    ): number {
       const d: number = depth(s, side);
       const xi: number = quadrant(share, square(s, side))[0];
 
@@ -214,7 +214,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
       const c: number = (2 * (1 - share)) / (xi * xi);
 
       return (s.width * c) / (d * d);
-    };
+    }
     const kappa: number =
       (parabola("front", before) + parabola("back", after)) / 2;
 
@@ -303,7 +303,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
 
     // The station rule's quintic weights over a unit interval, ordered
     // [f_a, f'_a, f''_a, f''_b, f'_b, f_b].
-    const value = (order: 0 | 1 | 2): number[] => {
+    function value(order: 0 | 1 | 2): number[] {
       const w: number[] = AutoMovieEngineStationHermite.weights(u, 1, order, true);
 
       return [0, 1].map(
@@ -315,7 +315,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
           w[4]! * vb[k]! +
           w[5]! * pb[k]!,
       );
-    };
+    }
     const p: number[] = value(0);
     const d1: number[] = value(1).map((v: number): number => v / H);
     const d2: number[] = value(2).map((v: number): number => v / (H * H));

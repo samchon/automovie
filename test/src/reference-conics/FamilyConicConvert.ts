@@ -200,20 +200,27 @@ export namespace FamilyConicConvert {
     constructed: 0.02,
   };
 
-  const degrees = (x: number): number => (x * 180) / Math.PI;
-  const wrap = (x: number): number =>
-    ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  const centre = (g: F.IGroove): number =>
-    wrap(g.from + wrap(g.to - g.from) / 2);
-  const gap = (a: number, b: number): number =>
-    Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  const f2 = (x: number): string => x.toFixed(2);
-  const median = (xs: readonly number[]): number => {
+  function degrees(x: number): number {
+    return (x * 180) / Math.PI;
+  }
+  function wrap(x: number): number {
+    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  }
+  function centre(g: F.IGroove): number {
+    return wrap(g.from + wrap(g.to - g.from) / 2);
+  }
+  function gap(a: number, b: number): number {
+    return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  }
+  function f2(x: number): string {
+    return x.toFixed(2);
+  }
+  function median(xs: readonly number[]): number {
     const s: number[] = [...xs].sort((a: number, b: number): number => a - b);
     return s.length % 2 === 1
       ? s[(s.length - 1) / 2]!
       : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
-  };
+  }
 
   /** Rays from the course that meet the section more than once, of 720. */
   export function folds(points: readonly C.P[]): number {
@@ -652,13 +659,14 @@ export namespace FamilyConicConvert {
         }
       },
     );
-    const groovesOf = (st: IStation): string =>
-      st.grooves
+    function groovesOf(st: IStation): string {
+      return st.grooves
         .map(
           (g: F.IGroove): string =>
             `${degrees(centre(g)).toFixed(0)}deg/${degrees(g.turn).toFixed(1)}deg/${f2(g.depthMm)}mm`,
         )
         .join(" ");
+    }
     const text: string[] = [
       `# ${name}: faired at ${fairMm} mm (periodic smoothing spline of the radius by phase), converted by approximateAutoMovieRecoveryConicsAhn`,
       `# fairing cutoff basis: ${scale.basis}`,
@@ -781,15 +789,16 @@ export namespace FamilyConicConvert {
         })),
       })),
     );
-    const span = (xs: number[], f: (x: number) => number, d: number): string =>
-      `${f(Math.min(...xs)).toFixed(d)}..${f(Math.max(...xs)).toFixed(d)}`;
-    const lineTable = (
+    function span(xs: number[], f: (x: number) => number, d: number): string {
+      return `${f(Math.min(...xs)).toFixed(d)}..${f(Math.max(...xs)).toFixed(d)}`;
+    }
+    function lineTable(
       title: string,
       head: string,
       found: ILine[],
       first: (x: number) => number,
       d: number,
-    ): void => {
+    ): void {
       text.push("", title, head);
       for (const line of found)
         text.push(
@@ -803,7 +812,7 @@ export namespace FamilyConicConvert {
             span(line.depths, (x) => x, 2).padStart(19),
           ].join("  "),
         );
-    };
+    }
     lineTable(
       `## Groove lines at ${LAYOUT_TOLERANCE_MM} mm, tracked within ${degrees(TRACK).toFixed(0)} deg between neighbouring stations`,
       "line  from     to       stations  middle-deg(min..max)  turn-deg(min..max)  depth-mm(min..max)",
@@ -941,7 +950,7 @@ export namespace FamilyConicConvert {
     name: string,
     sections: readonly ISection[],
     stations: readonly IStation[],
-    course: ICourse | undefined,
+    given: ICourse | undefined,
     out: string,
     text: string[],
     fairMm: number,
@@ -975,8 +984,9 @@ export namespace FamilyConicConvert {
       runsOfFolds.push({ from: i, to: j, ends: split || overhang, split });
       i = j + 1;
     }
-    const ending = (i: number): boolean =>
-      runsOfFolds.some((r): boolean => r.ends && i >= r.from && i <= r.to);
+    function ending(i: number): boolean {
+      return runsOfFolds.some((r): boolean => r.ends && i >= r.from && i <= r.to);
+    }
     let best: [number, number] = [0, -1];
     for (let i: number = 0; i < stations.length; ) {
       if (ending(i)) {
@@ -1069,8 +1079,8 @@ export namespace FamilyConicConvert {
           : kept.length === 0
             ? 0
             : Math.abs(
-                (course?.station ?? ((s: number): number => s))(last) -
-                  (course?.station ?? ((s: number): number => s))(first),
+                (given?.station ?? ((s: number): number => s))(last) -
+                  (given?.station ?? ((s: number): number => s))(first),
               );
       // At each station, the groove that holds the line's hollow (its inflections round the hollow's phase, else its middle within TRACK),
       // each groove to one line, the longest lines first.
@@ -1148,8 +1158,9 @@ export namespace FamilyConicConvert {
     // Families: runs of stations with one set of present lines (#3401: "runs of equal count are families; a change of count is where a family
     // ends"). A kept line is present from its first station to its last, carried where its groove is not seen, so only a line's start or end
     // is a family boundary, never a dip of its depth.
-    const keyAt = (i: number): string =>
-      spans.map(([a, b]): string => (i >= a && i <= b ? "1" : "0")).join("");
+    function keyAt(i: number): string {
+      return spans.map(([a, b]): string => (i >= a && i <= b ? "1" : "0")).join("");
+    }
     const families: { from: number; to: number; key: string }[] = [];
     range.forEach((_: IStation, i: number): void => {
       const last = families.at(-1);
@@ -1166,14 +1177,16 @@ export namespace FamilyConicConvert {
       spans,
       fairMm,
       out,
-      course,
+      given,
     );
     text.push(
       `bridge for the fit tool's featured family (one family over the domain): ${bridgeFile}`,
     );
-    if (course === undefined) return { families };
+    if (given === undefined) return { families };
+    // The hoisted family builder below sees the course the return established.
+    const course: ICourse = given;
     // One family's steps 4 to 7: layout, read, smoothing, admission and the engine's loft.
-    const build = async (
+    async function build(
       tag: string,
       range: IStation[],
       lineOf: L.ILine[],
@@ -1183,7 +1196,7 @@ export namespace FamilyConicConvert {
       r1: number;
       family: IAutoMovieHumanConicLoft.IFamily;
       summary: object;
-    }> => {
+    }> {
       text.push(
         "",
         `### family ${tag}: stations ${range[0]!.s}-${range.at(-1)!.s} (${range.length}), ${lineOf.length} groove line(s)`,
@@ -1216,9 +1229,10 @@ export namespace FamilyConicConvert {
       );
       // Two runs whose phases overlap at a station would leave their features out of order on the chord: the shorter line (later in the
       // list, which runs longest first) is dropped and named.
-      const overlap = (x: readonly number[], y: readonly number[]): boolean =>
-        wrap(y[0]! - x[0]!) <= wrap(x[2]! - x[0]!) ||
+      function overlap(x: readonly number[], y: readonly number[]): boolean {
+        return wrap(y[0]! - x[0]!) <= wrap(x[2]! - x[0]!) ||
         wrap(x[0]! - y[0]!) <= wrap(y[2]! - y[0]!);
+      }
       for (let b: number = held.length - 1; b >= 1; --b)
         for (let a: number = 0; a < b; ++a) {
           const at: number = held[b]!.findIndex((x, i: number): boolean =>
@@ -1339,12 +1353,12 @@ export namespace FamilyConicConvert {
       // Read against smoothed at every station: each one's least tangent meeting and its arc, read and smoothed (rounded as stored), and the
       // three fields the smoothing moved most, so a refusal after smoothing names the fields that made it.
       const { at: fieldAt, shoulders: shoulderAt } = S.offsets(plan.layout);
-      const fieldName = (f: number): string => {
+      function fieldName(f: number): string {
         if (f >= shoulderAt) return `rho${f - shoulderAt}`;
         let k: number = 0;
         while (k + 1 < fieldAt.length && fieldAt[k + 1]! <= f) ++k;
         return `${plan.layout.anchors[k]!.kind}${k}.${f - fieldAt[k]!}`;
-      };
+      }
       text.push(
         "read against smoothed per station: least meeting read (arc) / smoothed (arc); fields moved most (read -> smoothed)",
       );
@@ -1374,8 +1388,9 @@ export namespace FamilyConicConvert {
       });
       // Each feature's tangent against the source's own at its point (the source's direction over 1 mm either side of its nearest
       // vertex), read and smoothed, degrees; and which extremes stand on the invented closure.
-      const source = (s: number): ISection =>
-        sections.find((x: ISection): boolean => Math.abs(x.s - s) < 1e-9)!;
+      function source(s: number): ISection {
+        return sections.find((x: ISection): boolean => Math.abs(x.s - s) < 1e-9)!;
+      }
       text.push(
         "feature tangents against the source, deg (anchor: read/smoothed); extremes on the closure",
       );
@@ -1391,7 +1406,7 @@ export namespace FamilyConicConvert {
         plan.layout.anchors.forEach(
           (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
             if (anchor.kind !== "f") return;
-            const off = (chain: typeof readChain): number => {
+            function off(chain: typeof readChain): number {
               const p = chain.points[k]!,
                 t = chain.tangents[k]!;
               const d: C.P = sourceTangent(own.points, [p[0]!, p[1]!]);
@@ -1400,7 +1415,7 @@ export namespace FamilyConicConvert {
               return Math.abs(
                 degrees(Math.atan2(Math.sin(angle), Math.cos(angle))),
               );
-            };
+            }
             cells.push(
               `f${k}: ${off(readChain).toFixed(1)}/${off(smoothChain).toFixed(1)}`,
             );
@@ -1470,11 +1485,12 @@ export namespace FamilyConicConvert {
       );
       // The loft alone, through the engine, over the family's whole span; where the engine refuses a station, the frames are drawn over the
       // longest stretch the admission passes, and the refusal stays in the admission line above.
-      const every = (a: number, b: number): number[] =>
-        Array.from(
+      function every(a: number, b: number): number[] {
+        return Array.from(
           { length: Math.round((b - a) / 0.5) + 1 },
           (_: unknown, k: number): number => a + k * 0.5,
         );
+      }
       let lofted: IAutoMovieViewLoft.IResult = H.create(family, every(s0, s1));
       text.push(
         `engine loft over ${f2(s0)}..${f2(s1)}: ${lofted.chain === null ? "no chain" : "chain"}; diagnostics ${lofted.diagnostics.length}${lofted.diagnostics.length > 0 ? ": " + JSON.stringify(lofted.diagnostics.slice(0, 3)).slice(0, 400) : ""}`,
@@ -1532,7 +1548,7 @@ export namespace FamilyConicConvert {
           diagnostics: lofted.diagnostics,
         },
       };
-    };
+    }
     const built: Awaited<ReturnType<typeof build>>[] = [];
     for (const [k, fam] of families.entries()) {
       if (fam.to === fam.from) {
@@ -1554,8 +1570,8 @@ export namespace FamilyConicConvert {
       );
     }
     // The closure's phases at a course station: the nearest source section's.
-    const closureAt = (s: number): [number, number][] =>
-      closuresOf(
+    function closureAt(s: number): [number, number][] {
+      return closuresOf(
         sections.reduce(
           (a: ISection, b: ISection): ISection =>
             Math.abs(course.station(b.s) - s) <
@@ -1564,6 +1580,7 @@ export namespace FamilyConicConvert {
               : a,
         ),
       );
+    }
     const shown = built
       .filter((b): boolean => b.chain !== null)
       .map((b) => ({ chain: b.chain!, s0: b.r0, s1: b.r1, family: b.family }));
@@ -1713,8 +1730,9 @@ export namespace FamilyConicConvert {
     );
     return { families: built.map((b) => b.summary), frames };
   }
-  const span2 = (xs: readonly number[]): string =>
-    `${f2(Math.min(...xs))}..${f2(Math.max(...xs))}`;
+  function span2(xs: readonly number[]): string {
+    return `${f2(Math.min(...xs))}..${f2(Math.max(...xs))}`;
+  }
 
   /** The least share a feature keeps from its run's ends, and its window's margin: the fit tool's `LINE_EDGE`, the model's edge with a margin. */
   const BRIDGE_EDGE: number = 0.05;
@@ -1767,7 +1785,7 @@ export namespace FamilyConicConvert {
     );
     const plan = L.layout(1, lineOf, ends);
     // Arclength along a station's chain from phase a to phase b counter-clockwise.
-    const arclength = (chain: L.IChain, a: number, b: number): number => {
+    function arclength(chain: L.IChain, a: number, b: number): number {
       const span: number = wrap(b - a);
       let sum: number = 0,
         last: C.P = L.on(chain, a).point;
@@ -1777,7 +1795,7 @@ export namespace FamilyConicConvert {
         last = p;
       }
       return sum;
-    };
+    }
     let outside: number = 0;
     const runs: IAutoMovieHumanConicSection.IFeatureRun[] = plan.runs.map(
       (
@@ -1809,10 +1827,12 @@ export namespace FamilyConicConvert {
         });
         if (shares[0]!.length === 0)
           for (let j: number = 0; j < 3; ++j) shares[j]!.push((j + 1) / 4);
-        const window = (j: number): [number, number] => [
+        function window(j: number): [number, number] {
+          return [
           Math.max(BRIDGE_EDGE, Math.min(...shares[j]!) - BRIDGE_EDGE),
           Math.min(1 - BRIDGE_EDGE, Math.max(...shares[j]!) + BRIDGE_EDGE),
         ];
+        }
         return {
           after: run.after,
           anchors: [
@@ -1862,7 +1882,7 @@ export namespace FamilyConicConvert {
         Math.hypot(points[j]![0] - p[0], points[j]![1] - p[1])
       )
         j = k;
-    const walk = (step: 1 | -1): C.P => {
+    function walk(step: 1 | -1): C.P {
       let length: number = 0,
         k: number = j;
       for (let m: number = 0; m < n && length < 1; ++m) {
@@ -1874,7 +1894,7 @@ export namespace FamilyConicConvert {
         k = next;
       }
       return points[k]!;
-    };
+    }
     const a: C.P = walk(-1),
       b: C.P = walk(1);
     const l: number = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -2079,12 +2099,12 @@ export namespace FamilyConicConvert {
       }
       const skin: number[] = [],
         closed: number[] = [];
-      const put = (a: number, b: number, c: number): void => {
+      function put(a: number, b: number, c: number): void {
         (Number(invented[a]) + Number(invented[b]) + Number(invented[c]) >= 2
           ? closed
           : skin
         ).push(a, b, c);
-      };
+      }
       for (let i: number = 0; i + 1 < along; ++i)
         for (let j: number = 0; j < about; ++j) {
           const a: number = i * about + j,

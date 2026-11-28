@@ -4,10 +4,8 @@ import type { IAutoMovieHumanLumbarPoseSchema } from "./IAutoMovieHumanLumbarPos
 import type { IAutoMovieHumanThoracicPoseSchema } from "./IAutoMovieHumanThoracicPoseSchema";
 
 /**
- * Typia admission/schema metadata for IAutoMovieHumanSpinePose. The canonical
- * shape belongs to interface; this refinement adds its existing ranges and
- * nested schema metadata. Import this schema type when generating validators or
- * schemas: the plain canonical type intentionally carries no typia dependency.
+ * Thoracic and lumbar joint offsets for typia validation, in clinical degrees
+ * from anatomical neutral. The two spinal regions are independently optional.
  */
 export type IAutoMovieHumanSpinePoseSchema = IAutoMovieHumanSpinePose & {
   /** T1 to T12. */

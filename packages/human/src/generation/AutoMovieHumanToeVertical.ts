@@ -22,8 +22,7 @@ import type {
  */
 export namespace AutoMovieHumanToeVertical {
   /**
-   * Author root contact and retained distal depth together; unavailable parent
-   * jets are not invented.
+   * Author root contact and retained distal depth together; unavailable parent jets are not invented.
    *
    * @evidence contracts/common.md#principled-implementation Transfers regular physical chord jets through the actual angle Jacobian and authors every final knot's value/two normalized jets by the same linear combination.
    * @evidence contracts/common.md#clear-and-simple-design Two admitted scalar originals determine four final curves and a shared reading closure.
@@ -151,20 +150,18 @@ export namespace AutoMovieHumanToeVertical {
       const site: string = radial.find(
         (knot: IAutoMovieViewPart.IKnot): boolean => knot.station === station,
       )!.site!;
-      const knot: (
+      function knot(
         value: number,
         first: number,
         second: number,
-      ) => IAutoMovieViewPart.IKnot = (
-        value: number,
-        first: number,
-        second: number,
-      ): IAutoMovieViewPart.IKnot => ({
+      ): IAutoMovieViewPart.IKnot {
+        return ({
         site,
         station,
         value,
         jet: { first: first * Math.PI, second: second * Math.PI * Math.PI },
       });
+      }
       heightKnots.push(
         knot(
           rv.value + pv.value,
@@ -225,7 +222,7 @@ function convert(
     station,
   );
   if (change === null)
-    throw new Error("A regular toe contact needs a finite parameter change");
+    throw new Error("A regular toe contact needs a parameter change");
   const first: number = jet[1] / change[0];
   return {
     first: first * Math.PI,
@@ -250,17 +247,13 @@ function prepare(
     NonNullable<IAutoMovieViewPart.IOutline["parameter"]>,
     { type: "angle" }
   >;
-  const sourceResult = AutoMovieEngineViewOutline.create(
-    outline,
-    radial ? { bottom: parameter.bottom, top: parameter.top } : {},
-  );
-  const source:
-    | IAutoMovieViewOutline.IOutline
-    | IAutoMovieViewOutline.IFailure = sourceResult.success
-    ? sourceResult.value
-    : sourceResult;
-  if ("detail" in source) throw new Error(source.detail);
-  return source;
+  const sourceResult: IAutoMovieViewOutline.IResult =
+    AutoMovieEngineViewOutline.create(
+      outline,
+      radial ? { bottom: parameter.bottom, top: parameter.top } : {},
+    );
+  if (!sourceResult.success) throw new Error(sourceResult.detail);
+  return sourceResult.value;
 }
 
 /*
@@ -271,9 +264,6 @@ function read(
   station: number,
 ): IAutoMovieViewOutline.IReading {
   const valueResult = AutoMovieEngineViewOutline.at(source, station);
-  const value: IAutoMovieViewOutline.IReading | string = valueResult.success
-    ? valueResult.value
-    : valueResult.reason;
-  if (typeof value === "string") throw new Error(value);
-  return value;
+  if (!valueResult.success) throw new Error(valueResult.reason);
+  return valueResult.value;
 }

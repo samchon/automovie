@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieHumanFootSource,
   IAutoMovieHumanSiteControls,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -89,25 +88,15 @@ export namespace AutoMovieHumanFootSource {
     if (owner.region !== undefined) return owner.region.at(station);
     if (owner.field === undefined)
       throw new Error("A direct original contact has no prepared native field");
-    const valuesResult = AutoMovieEngineLoftViewRead.values(
-      owner.field,
-      station,
-    );
-    const values: IAutoMovieLoftViewRead.IValues | string = valuesResult.success
-      ? valuesResult.value
-      : valuesResult.reason;
-    if (typeof values === "string") throw new Error(values);
-    const jetsResult = AutoMovieEngineLoftViewRead.jets(owner.field, station);
-    const jets: IAutoMovieLoftViewRead.IJets | string = jetsResult.success
-      ? jetsResult.value
-      : jetsResult.reason;
+    const valuesResult = AutoMovieEngineLoftViewRead.values(owner.field, station);
+    if (!valuesResult.success) throw new Error(valuesResult.reason);
+    const values = valuesResult.value;
+    const jets = AutoMovieEngineLoftViewRead.jets(owner.field, station);
     return {
       phase: AutoMovieEngineLoftSectionNative.phase(values),
       jet:
-        typeof jets === "string"
-          ? null
-          : AutoMovieEngineLoftSectionNative.jet(jets),
-      unavailable: typeof jets === "string" ? jets : null,
+        !jets.success ? null : AutoMovieEngineLoftSectionNative.jet(jets.value),
+      unavailable: !jets.success ? jets.reason : null,
     };
   }
 
@@ -120,26 +109,19 @@ export namespace AutoMovieHumanFootSource {
    * @evidence contracts/common.md#prohibited-implementation-shortcuts A failed full resolver propagates and cannot select earlier geometry or a different source.
    * @evidence contracts/common.md#meaningful-documentation Regional availability is not complete-parent or proximal-contact success.
    * @evidence contracts/performance.md#efficient-algorithms Regional demand performs only its unchanged native reading; full admission occurs only on explicit full demand.
-   * @evidence contracts/performance.md#reuse-equivalent-work One latest full-part identity retains its preparation; proximal-only changes retain the same regional authority.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns one regional reference and at most one latest full preparation; replacement drops the old full record.
+   * @evidence contracts/performance.md#reuse-equivalent-work A complete request prepares the actual resolved part once; all local reads share the independently prepared regional authority.
+   * @evidence contracts/performance.md#bound-retention-and-release-resources The regional reader retains only the original regional authority and resolver. Each complete result belongs to its caller.
    */
   export function fromRegion(
     region: IAutoMovieHumanFootSource.IRegion,
     resolve: IAutoMovieHumanFootSource.FromRegionResolve,
   ): IAutoMovieHumanFootSource.IRegional {
-    let retained: IAutoMovieHumanFootSource.IComplete | undefined;
-    function full(): IAutoMovieHumanFootSource.IComplete {
-      const part: IAutoMovieViewPart = resolve();
-      if (retained === undefined || retained.part !== part)
-        retained = prepare(part);
-      return retained;
-    }
     const owner: IAutoMovieHumanFootSource.IRegional = {
       name: region.name,
       axis: region.axis,
       region,
       part: { name: region.name, axis: region.axis },
-      complete: full,
+      complete: (): IAutoMovieHumanFootSource.IComplete => prepare(resolve()),
     };
     return owner;
   }

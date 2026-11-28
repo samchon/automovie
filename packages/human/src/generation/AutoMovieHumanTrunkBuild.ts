@@ -12,6 +12,7 @@ import type {
   IAutoMovieHumanTrunkTape,
   IAutoMovieHumanTrunkViews,
   IAutoMovieLoftContract,
+  IAutoMovieResult,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -241,7 +242,7 @@ export namespace AutoMovieHumanTrunkBuild {
           diagnostics.push(...tape.diagnostics);
           return tape.shoulder === null
             ? s
-            : { ...s, fullness: { shoulder: tape.shoulder } };
+            : { ...s, fullness: { type: "shoulder", shoulder: tape.shoulder } };
         },
       ),
     };
@@ -309,7 +310,7 @@ export namespace AutoMovieHumanTrunkBuild {
       // A pair whose footprints reach the median plane meets itself there:
       // the corner the two-part merge does not close.
       const clearance: number = law.target[2] - law.footprint[3];
-      if (!(clearance > 0)) {
+      if (clearance <= 0) {
         diagnostics.push({
           producer: `mass.${kind}`,
           level: 3,
@@ -322,13 +323,13 @@ export namespace AutoMovieHumanTrunkBuild {
         const own: IAutoMovieHumanTrunkBuild.IMassLaw =
           side === "left" ? law : mirror(law);
         const name: string = `${kind}.${side}`;
-        const placement: IAutoMovieHumanTrunkMassPlacement.IPlacement | string =
+        const placementResult: IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement> =
           AutoMovieHumanTrunkMassPlacement.of(
             part,
             own.target,
             kind === "breast" ? 1 : -1,
           );
-        if (typeof placement === "string") {
+        if (!placementResult.success) {
           const failed: IAutoMovieHumanSourceRealization = {
             part: null,
             loft: null,
@@ -338,7 +339,7 @@ export namespace AutoMovieHumanTrunkBuild {
                 producer: `mass.${name}`,
                 level: 3,
                 contract: "source placement",
-                detail: placement,
+                detail: placementResult.reason,
               },
             ],
           };
@@ -348,7 +349,9 @@ export namespace AutoMovieHumanTrunkBuild {
         }
         const leg: IAutoMovieHumanSourceDefinition | undefined =
           input.legs?.[side];
-        const connection: IAutoMovieHumanMassSource.IConnection | string =
+        const placement: IAutoMovieHumanTrunkMassPlacement.IPlacement =
+          placementResult.value;
+        const connectionResult: IAutoMovieResult<IAutoMovieHumanMassSource.IConnection> =
           kind === "breast"
             ? AutoMovieHumanBreastConnection.create({
                 trunk: part,
@@ -366,8 +369,11 @@ export namespace AutoMovieHumanTrunkBuild {
                   shoulder: own.shoulder,
                   lateral: side === "left" ? 1 : -1,
                 })
-              : "Gluteal contact requires the identical successful same-leg original";
-        if (typeof connection === "string") {
+              : {
+                  success: false,
+                  reason: "Gluteal contact requires the identical successful same-leg original",
+                };
+        if (!connectionResult.success) {
           const failed: IAutoMovieHumanSourceRealization = {
             part: null,
             loft: null,
@@ -377,7 +383,7 @@ export namespace AutoMovieHumanTrunkBuild {
                 producer: `mass.${name}`,
                 level: 3,
                 contract: "parent contact",
-                detail: connection,
+                detail: connectionResult.reason,
               },
             ],
           };
@@ -385,6 +391,8 @@ export namespace AutoMovieHumanTrunkBuild {
           diagnostics.push(...failed.diagnostics);
           continue;
         }
+        const connection: IAutoMovieHumanMassSource.IConnection =
+          connectionResult.value;
         const parent: (typeof connection.parent.sources)[number] | undefined =
           connection.parent.sources.find(
             (source: (typeof connection.parent.sources)[number]): boolean =>

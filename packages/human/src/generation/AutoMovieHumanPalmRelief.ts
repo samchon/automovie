@@ -67,10 +67,7 @@ export namespace AutoMovieHumanPalmRelief {
     const palm: number = (Math.max(...bs) - Math.min(...bs)) / 2;
 
     // The valleys between neighbouring metacarpals, thumb side first.
-    const valleys: {
-      input: IAutoMovieHumanInterosseousValley.IInput;
-      head: number;
-    }[] = fingers
+    const valleys: IRingValley[] = fingers
       .slice(0, -1)
       .map(
         (
@@ -173,10 +170,11 @@ export namespace AutoMovieHumanPalmRelief {
       ),
     );
     const grow: number = along * along * (3 - 2 * along);
-    const chord = (b: number): number =>
-      radial[2] +
+    function chord(b: number): number {
+      return radial[2] +
       ((b - radial[1]) * (ulnar[2] - radial[2])) / (ulnar[1] - radial[1] || 1);
-    const padAt = (b: number): number => {
+    }
+    function padAt(b: number): number {
       if (b <= pad[0]![0] || b >= pad[pad.length - 1]![0]) return -Infinity;
       const j: number = pad.findIndex(
         (p: [number, number]): boolean => p[0] >= b,
@@ -190,7 +188,7 @@ export namespace AutoMovieHumanPalmRelief {
       // meets the side points, lies buried in the face by that width and the
       // union leaves the face there untouched.
       return chord(b) - padWidth + grow * (c - chord(b));
-    };
+    }
 
     return ring.map((q: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
       const dorsal: number = Math.min(1, Math.max(0, (middle - q[2]) / half));
@@ -236,6 +234,11 @@ export namespace AutoMovieHumanPalmRelief {
         middle + AutoMovieHumanSeamUnion.bump(face, palmar * rise),
       ];
     });
+  }
+
+  interface IRingValley {
+    input: IAutoMovieHumanInterosseousValley.IInput;
+    head: number;
   }
 }
 

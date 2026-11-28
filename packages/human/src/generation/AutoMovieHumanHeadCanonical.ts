@@ -116,19 +116,14 @@ export namespace AutoMovieHumanHeadCanonical {
     const baseMilliseconds: number = performance.now() - attachmentStart;
     let completed: IAutoMovieHumanHeadCanonical.IOutput | undefined;
     let attempt: IAutoMovieHumanHeadCanonical.IClosureAttempt = Object.freeze({
-      state: "unrequested",
+      success: false,
+      type: "unrequested",
     });
     let lower:
-      | {
-          placement: IAutoMovieHumanNeckSource.IOutput;
-          value: IAutoMovieHumanNeckConstruction.IOutput;
-        }
+      | IPrepareLower
       | undefined;
     let lowerOriginal:
-      | {
-          placement: IAutoMovieHumanNeckSource.IOutput;
-          part: IAutoMovieViewPart;
-        }
+      | IPrepareLowerOriginal
       | undefined;
     function lowerSource(
       placement: IAutoMovieHumanNeckSource.IOutput,
@@ -153,7 +148,7 @@ export namespace AutoMovieHumanHeadCanonical {
     }
     function closed(): IAutoMovieHumanHeadCanonical.IOutput {
       if (completed !== undefined) return completed;
-      if (attempt.state === "failed") throw attempt.error;
+      if (!attempt.success && attempt.type === "failed") throw attempt.error;
       try {
         const earStart: number = performance.now();
         const attachments: [number, number][] = (
@@ -204,10 +199,10 @@ export namespace AutoMovieHumanHeadCanonical {
           attachmentMilliseconds,
           tapeMilliseconds: performance.now() - tapeStart,
         };
-        attempt = Object.freeze({ state: "succeeded" });
+        attempt = Object.freeze({ success: true });
         return completed;
       } catch (error: unknown) {
-        attempt = Object.freeze({ state: "failed", error });
+        attempt = Object.freeze({ success: false, type: "failed", error });
         throw error;
       }
     }
@@ -259,5 +254,15 @@ export namespace AutoMovieHumanHeadCanonical {
         return value;
       },
     };
+  }
+
+  interface IPrepareLower {
+    placement: IAutoMovieHumanNeckSource.IOutput;
+    value: IAutoMovieHumanNeckConstruction.IOutput;
+  }
+
+  interface IPrepareLowerOriginal {
+    placement: IAutoMovieHumanNeckSource.IOutput;
+    part: IAutoMovieViewPart;
   }
 }

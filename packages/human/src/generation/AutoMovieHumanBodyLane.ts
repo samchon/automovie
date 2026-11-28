@@ -196,61 +196,33 @@ export namespace AutoMovieHumanBodyLane {
 
       // A host and its digits: each web capped at half the gap to its
       // nearest neighbour's base.
-      function branches(
+      function branches<T extends IAutoMovieHumanBodyLane.IDigit | IAutoMovieHumanBodyLane.IToe>(
         host: IAutoMovieConstructionView | null,
-        list: readonly (
-          | IAutoMovieHumanBodyLane.IDigit
-          | IAutoMovieHumanBodyLane.IToe
-        )[],
+        list: readonly T[],
+        sourceOf: (branch: T) => IDefineBranchesSourceOfResult,
       ): IAutoMovieConstructionNode | null {
         let tree: IAutoMovieConstructionNode | null = host;
-        function baseOf(
-          source: IAutoMovieHumanBodyLane.IDigit | IAutoMovieHumanBodyLane.IToe,
-        ): AutoMovieVector3Tuple {
-          return "toe" in source
-            ? source.toe.centres[0]!
-            : source.digit.centres[0]!;
+        for (const branch of list) {
+          const source: ReturnType<typeof sourceOf> = sourceOf(branch);
+          const digit: IAutoMovieConstructionView | null = original(source.name, branch.definition);
+          if (digit === null || tree === null || host === null) continue;
+          const base: AutoMovieVector3Tuple = source.centres[0]!;
+          let nearest: number = Infinity;
+          for (const other of list)
+            if (other !== branch)
+              nearest = Math.min(nearest, distance(base, sourceOf(other).centres[0]!));
+          tree = AutoMovieHumanBodyTree.join(
+            tree,
+            fold(
+              digit,
+              digit.name,
+              host.name,
+              branch.fold,
+              nearest === Infinity ? branch.fold.radius : nearest / 2,
+            ),
+            limits,
+          );
         }
-        list.forEach(
-          (
-            d: IAutoMovieHumanBodyLane.IDigit | IAutoMovieHumanBodyLane.IToe,
-          ): void => {
-            const digit: IAutoMovieConstructionView | null =
-              "toe" in d
-                ? original(d.toe.name, d.definition)
-                : original(d.digit.name, d.definition);
-            if (digit === null || tree === null || host === null) return;
-            const base: AutoMovieVector3Tuple = baseOf(d);
-            const nearest: number = Math.min(
-              ...list
-                .filter(
-                  (
-                    o:
-                      | IAutoMovieHumanBodyLane.IDigit
-                      | IAutoMovieHumanBodyLane.IToe,
-                  ): boolean => o !== d,
-                )
-                .map(
-                  (
-                    o:
-                      | IAutoMovieHumanBodyLane.IDigit
-                      | IAutoMovieHumanBodyLane.IToe,
-                  ): number => distance(base, baseOf(o)),
-                ),
-            );
-            tree = AutoMovieHumanBodyTree.join(
-              tree,
-              fold(
-                digit,
-                digit.name,
-                host.name,
-                d.fold,
-                Number.isFinite(nearest) ? nearest / 2 : d.fold.radius,
-              ),
-              limits,
-            );
-          },
-        );
         return tree;
       }
 
@@ -263,7 +235,12 @@ export namespace AutoMovieHumanBodyLane {
         side.foot.name,
         side.footDefinition,
       );
-      const toes: IAutoMovieConstructionNode | null = branches(foot, side.toes);
+      const toes: IAutoMovieConstructionNode | null = branches(
+        foot,
+        side.toes,
+        (branch: IAutoMovieHumanBodyLane.IToe): IAutoMovieHumanBodyLane.IToe["toe"] =>
+          branch.toe,
+      );
       if (leg !== null && root !== null && trunk.trunk !== null) {
         const lower: IAutoMovieConstructionNode =
           foot === null || toes === null
@@ -294,6 +271,9 @@ export namespace AutoMovieHumanBodyLane {
       const fingers: IAutoMovieConstructionNode | null = branches(
         arm,
         side.fingers,
+        (
+          branch: IAutoMovieHumanBodyLane.IDigit,
+        ): IAutoMovieHumanBodyLane.IDigit["digit"] => branch.digit,
       );
       if (
         arm !== null &&
@@ -358,5 +338,10 @@ export namespace AutoMovieHumanBodyLane {
     b: AutoMovieVector3Tuple,
   ): number {
     return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  }
+
+  interface IDefineBranchesSourceOfResult {
+    name: string;
+    centres: readonly AutoMovieVector3Tuple[];
   }
 }

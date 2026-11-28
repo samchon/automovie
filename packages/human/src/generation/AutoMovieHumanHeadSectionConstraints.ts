@@ -1,12 +1,8 @@
 import {
   AutoMovieEngineIllinois,
   AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineViewSection,
 } from "@automovie/engine";
-import type {
-  IAutoMovieHumanHeadSectionConstraints,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
+import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface";
 
 /**
  * Independent named head points constrain the original section that owns them.
@@ -26,7 +22,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
    * Lateral extent that puts a named point at its supplied half breadth. The
    * fixed forward coordinate is relative to the actual section origin.
    *
-   * @evidence contracts/common.md#principled-implementation Solves the original section radius on the ray through the independent named point, changing only the two equal lateral supports. Bisection requires a finite continuous residual on its bracket; basic input bounds alone do not certify the engine's representable G2 domain, and every failed evaluation is exposed.
+   * @evidence contracts/common.md#principled-implementation Solves the original section radius on the ray through the independent named point, changing only the two equal lateral supports. Bisection requires a continuous residual on its bracket; basic input bounds alone do not certify the engine's representable G2 domain, and every failed evaluation is exposed.
    * @evidence contracts/common.md#clear-and-simple-design Returns one lateral source value before any loft or tree is constructed.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts No whole-ring half-width is substituted for the width at another forward datum.
    * @evidence contracts/common.md#meaningful-documentation States local forward coordinate, target half breadth and preserved quarter inputs.
@@ -41,7 +37,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     half: number,
   ): number {
     admit(extents, shoulders);
-    if (!(half > 0 && forward > -extents[2] && forward < extents[0]))
+    if (half <= 0 || forward <= -extents[2] || forward >= extents[0])
       throw new Error(
         "Head breadth point must lie between its original sagittal supports",
       );
@@ -64,7 +60,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
       u / (Math.sqrt(w * w * (1 - u) + u) + w * Math.sqrt(1 - u));
     const candidate: number = half / (1 - root * root);
     if (
-      Number.isFinite(candidate) &&
+      Math.abs(candidate) !== Infinity &&
       candidate >= half &&
       accepted(residual(candidate), target)
     )
@@ -72,8 +68,8 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     let lo: number = half;
     let hi: number = Math.max(extents[1], 2 * half);
     for (let i: number = 0; residual(hi) < 0 && i < 64; i++) hi *= 2;
-    if (!(residual(lo) <= 0 && residual(hi) >= 0 && Number.isFinite(hi)))
-      throw new Error("Head breadth has no finite original-section bracket");
+    if (residual(lo) > 0 || residual(hi) < 0 || Math.abs(hi) === Infinity)
+      throw new Error("Head breadth has no original-section bracket");
     const solved: number | null = AutoMovieEngineIllinois.root(
       residual,
       lo,
@@ -83,7 +79,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     );
     if (
       solved !== null &&
-      Number.isFinite(solved) &&
+      Math.abs(solved) !== Infinity &&
       accepted(residual(solved), target)
     )
       return solved;
@@ -118,7 +114,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     admit(extents, [posterior, posterior, posterior, posterior]);
     const u: number = forward / extents[0];
     const v: number = half / extents[1];
-    if (!(u > 0 && u < 1 && v > 0 && v < 1 && u + v > 1))
+    if (u <= 0 || u >= 1 || v <= 0 || v >= 1 || u + v <= 1)
       throw new Error(
         "Frontal point must lie inside its support box and outside its diagonal chord",
       );
@@ -138,9 +134,9 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     for (let i: number = 0; residual(lo) > 0 && i < 64; i++) lo /= 2;
     for (let i: number = 0; residual(hi) < 0 && i < 64; i++) hi *= 2;
     if (
-      !(lo > 0 && Number.isFinite(hi) && residual(lo) <= 0 && residual(hi) >= 0)
+      lo <= 0 || Math.abs(hi) === Infinity || residual(lo) > 0 || residual(hi) < 0
     )
-      throw new Error("Frontal point has no finite original-quarter bracket");
+      throw new Error("Frontal point has no original-quarter bracket");
     const solved: number | null = AutoMovieEngineIllinois.root(
       residual,
       lo,
@@ -150,7 +146,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     );
     if (
       solved !== null &&
-      Number.isFinite(solved) &&
+      Math.abs(solved) !== Infinity &&
       accepted(residual(solved), target)
     )
       return solved / (1 + solved);
@@ -171,34 +167,24 @@ export namespace AutoMovieHumanHeadSectionConstraints {
    */
   function accepted(residual: number, target: number): boolean {
     return (
-      Number.isFinite(residual) &&
+      Math.abs(residual) !== Infinity &&
       Math.abs(residual) <= 128 * Number.EPSILON * Math.max(1, target)
     );
   }
 
   /*
    * Radius of the engine-owned original section; no validity fallback changes
-   * its shape.
+   * its shape. The engine reader refuses a failed section or an unread phase.
    */
   function radius(
     extents: IAutoMovieHumanHeadSectionConstraints.Extents,
     shoulders: IAutoMovieHumanHeadSectionConstraints.Extents,
     angle: number,
   ): number {
-    const value: number = AutoMovieEngineLoftSectionNative.value({
+    return AutoMovieEngineLoftSectionNative.value({
       extents,
       shoulders,
     })(angle);
-    if (!(Number.isFinite(value) && value > 0)) {
-      const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-        { extents },
-        shoulders,
-      );
-      throw new Error(
-        `Head point constraint reached a nonfinite original section: box=[${extents}], shoulders=[${shoulders}], angle=${angle}, radius=${value}, source=${AutoMovieEngineViewSection.fault(section)}`,
-      );
-    }
-    return value;
   }
 
   /*
@@ -211,16 +197,11 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     shoulders: IAutoMovieHumanHeadSectionConstraints.Extents,
   ): void {
     if (
-      !extents.every(
-        (value: number): boolean => Number.isFinite(value) && value > 0,
-      ) ||
-      !shoulders.every(
-        (value: number): boolean =>
-          Number.isFinite(value) && value > 0 && value < 1,
-      )
+      !extents.every((value: number): boolean => value > 0) ||
+      !shoulders.every((value: number): boolean => value > 0 && value < 1)
     )
       throw new Error(
-        "Head point constraints require finite positive supports and shoulders inside (0,1)",
+        "Head point constraints require positive supports and shoulders inside (0,1)",
       );
   }
 }

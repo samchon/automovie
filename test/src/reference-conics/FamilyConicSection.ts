@@ -111,7 +111,9 @@ export namespace FamilyConicSection {
     margin: number = 0,
   ): boolean {
     const c: P = [p1[0]! - p0[0]!, p1[1]! - p0[1]!];
-    const side = (d: readonly number[]): number => c[0] * d[1]! - c[1] * d[0]!;
+    function side(d: readonly number[]): number {
+      return c[0] * d[1]! - c[1] * d[0]!;
+    }
     const det: number = t0[0]! * t1[1]! - t0[1]! * t1[0]!;
     if (det === 0 || side(t0) * side(t1) >= 0) return false;
     const s: number = (c[0] * t1[1]! - c[1] * t1[0]!) / det;
@@ -216,10 +218,10 @@ export namespace FamilyConicSection {
     convex: boolean = true,
   ): { points: P[]; closed: number } {
     const n: number = points.length;
-    const walk = (
+    function walk(
       direction: 1 | -1,
       mm: number,
-    ): { k: number; length: number } => {
+    ): { k: number; length: number } {
       let k: number = index;
       let length: number = 0;
       while (length < mm) {
@@ -232,14 +234,14 @@ export namespace FamilyConicSection {
         if (k === index) break;
       }
       return { k, length };
-    };
+    }
     const c: P = points[index]!;
     const a: P = points[walk(-1, span).k]!;
     const b: P = points[walk(1, span).k]!;
-    const unit = (p: P, q: P): P => {
+    function unit(p: P, q: P): P {
       const l: number = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
       return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-    };
+    }
     const d1: P = unit(a, c);
     const d2: P = unit(c, b);
     const cross: number = d1[0] * d2[1] - d1[1] * d2[0];
@@ -363,11 +365,13 @@ export namespace FamilyConicSection {
       (curve.domain.end - curve.domain.start - covered) / sliver;
     if (arcs.length + slivers > CONVERT.maximumArcs + 0.5) {
       // The widest unconverted stretches, where they lie, how far the faired curve turns across each, and the breaks beside them.
-      const heading = (phi: number): number => {
+      function heading(phi: number): number {
         const d = curve.derivative(phi, 1);
         return Math.atan2(d[1], d[0]);
-      };
-      const deg = (x: number): string => ((x * 180) / Math.PI).toFixed(3);
+      }
+      function deg(x: number): string {
+        return ((x * 180) / Math.PI).toFixed(3);
+      }
       const gaps: [number, number][] = [];
       for (let i: number = 0; i < arcs.length; ++i) {
         const end: number = arcs[i]!.domain[1],
@@ -392,27 +396,27 @@ export namespace FamilyConicSection {
         `the section's conic conversion ran out of arcs (${arcs.length} arcs, ${slivers.toFixed(0)} slivers' width unconverted; ${named}): ${result.diagnostics.join(" / ")}`,
       );
     }
-    const bend = (arc: (typeof arcs)[number]): number => {
+    function bend(arc: (typeof arcs)[number]): number {
       const [p0, p1, p2] = arc.controls;
       return Math.sign(
         (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0]),
       );
-    };
+    }
     // An arc's turn: the angle between its two end tangents (its control legs).
-    const turnOf = (arc: (typeof arcs)[number]): number => {
+    function turnOf(arc: (typeof arcs)[number]): number {
       const [p0, p1, p2] = arc.controls;
       const d: number =
         Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) -
         Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
       return Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
-    };
+    }
     const ends: IEnd[] = arcs.map((arc, i: number): IEnd => {
       const before = arcs[(i - 1 + arcs.length) % arcs.length]!;
       const [p0, p1] = arc.controls;
       const l: number = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
       // An inflection's strength: the lesser of the two bends it joins, each the whole turn of the arcs on its side that bend the same way
       // (an adaptive conversion cuts one bend into several short arcs, each of which turns little).
-      const side = (from: number, step: 1 | -1): number => {
+      function side(from: number, step: 1 | -1): number {
         const sign: number = bend(arcs[(from + arcs.length) % arcs.length]!);
         let sum: number = 0;
         for (
@@ -425,7 +429,7 @@ export namespace FamilyConicSection {
           sum += turnOf(piece);
         }
         return sum;
-      };
+      }
       return {
         point: [p0[0], p0[1]],
         tangent: [(p1[0] - p0[0]) / l, (p1[1] - p0[1]) / l],
@@ -447,9 +451,12 @@ export namespace FamilyConicSection {
 
   /** The point of a section's conversion at a phase, on the arc that spans it, and its tangent: an exact split of that conic. */
   function split(ends: readonly IEnd[], phi: number): IEnd {
-    const phase = (q: readonly number[]): number => Math.atan2(q[1]!, q[0]!);
-    const off = (x: number): number =>
-      (((x - phi) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    function phase(q: readonly number[]): number {
+      return Math.atan2(q[1]!, q[0]!);
+    }
+    function off(x: number): number {
+      return (((x - phi) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    }
     // The arc whose start lies last before the phase.
     const arc: IEnd = ends.reduce(
       (best: IEnd, end: IEnd): IEnd =>
@@ -457,7 +464,7 @@ export namespace FamilyConicSection {
     );
     const [p0, p1, p2] = arc.arc!.controls;
     const w: number = arc.arc!.weight;
-    const at = (t: number): { point: P; tangent: P } => {
+    function at(t: number): { point: P; tangent: P } {
       const b0: number = (1 - t) ** 2,
         b1: number = 2 * t * (1 - t) * w,
         b2: number = t * t;
@@ -474,7 +481,7 @@ export namespace FamilyConicSection {
       const d: P = [dN[0] * D - N[0] * dD, dN[1] * D - N[1] * dD];
       const l: number = Math.hypot(d[0], d[1]) || 1;
       return { point: [N[0] / D, N[1] / D], tangent: [d[0] / l, d[1] / l] };
-    };
+    }
     let lo: number = 0,
       hi: number = 1;
     const start: number = phase(p0);
@@ -553,13 +560,13 @@ export namespace FamilyConicSection {
     const lines: Map<number, number[]> = new Map();
     // Whether a line has ever had its inflection: a line that never had one rests at its share of the run's frame.
     const lived: Map<number, boolean[]> = new Map();
-    const ramp = (s: number): number => {
+    function ramp(s: number): number {
       const x: number = Math.min(
         1,
         Math.max(0, (s - FEATURE_LEAST / 2) / (FEATURE_LEAST / 2)),
       );
       return x * x * x * (10 - 15 * x + 6 * x * x);
-    };
+    }
     return sections.map((points: readonly P[], idx: number): number[] => {
       // The section is read faired throughout, its extremes and medians too, so the anchors and the features stand on one curve: read off
       // the raw section, a median on a 1.7 mm groove's floor stood inside the faired curve its features stand on, and the arc between them
@@ -610,7 +617,7 @@ export namespace FamilyConicSection {
               );
             }
             const total: number = lengths[400]! || 1;
-            const shareOf = (phi: number): number => {
+            function shareOf(phi: number): number {
               const o: number =
                 (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
               const x: number = (o / span) * 400;
@@ -619,14 +626,14 @@ export namespace FamilyConicSection {
                 (lengths[i]! + (x - i) * (lengths[i + 1]! - lengths[i]!)) /
                 total
               );
-            };
-            const phiOf = (share: number): number => {
+            }
+            function phiOf(share: number): number {
               const target: number = share * total;
               let i: number = 0;
               while (i < 399 && lengths[i + 1]! < target) ++i;
               const piece: number = lengths[i + 1]! - lengths[i]! || 1;
               return phis[i]! + ((target - lengths[i]!) / piece) * (span / 400);
-            };
+            }
             // The run's inflection lines, their tracked shares.
             const kinds: number[] = run.filter(
               (j: number): boolean =>
@@ -765,9 +772,10 @@ export namespace FamilyConicSection {
             // arcs between them fall under the fit's meeting margin (f1's head read as its hull, anchors on one hull edge at 57 to 71 degrees,
             // and the trunk at 176 mm, three anchors on a stretch whose inflections bend 1.2 degrees). Several may share a curved stretch, the
             // least spacing kept between them.
-            const lineRamp = (m: number): number =>
-              alive[m] ? ramp(strengths[m]!) : 0;
-            const fadedAt = (i: number): boolean => {
+            function lineRamp(m: number): number {
+              return alive[m] ? ramp(strengths[m]!) : 0;
+            }
+            function fadedAt(i: number): boolean {
               const line: number = kinds.indexOf(run[i]!);
               if (line >= 0) return lineRamp(line) === 0;
               const bounds: number[] = [];
@@ -785,21 +793,21 @@ export namespace FamilyConicSection {
                 bounds.length > 0 &&
                 bounds.every((m: number): boolean => lineRamp(m) === 0)
               );
-            };
+            }
             const floor: number = STRAIGHT_TURN / (LINE_EDGE * total);
-            const headingAt = (s: number): number => {
+            function headingAt(s: number): number {
               const t: P = conversion.at(
                 phiOf(Math.min(1, Math.max(0, s))),
               ).tangent;
               return Math.atan2(t[1], t[0]);
-            };
-            const curvatureAt = (s: number): number => {
+            }
+            function curvatureAt(s: number): number {
               const d: number = headingAt(s + 1 / 800) - headingAt(s - 1 / 800);
               return (
                 Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) /
                 ((2 * total) / 800)
               );
-            };
+            }
             for (let i: number = 0; i < run.length; ++i) {
               if (!fadedAt(i) || curvatureAt(shares[i]!) > floor) continue;
               for (let k: number = 1; k <= 400; ++k) {
@@ -863,7 +871,7 @@ export namespace FamilyConicSection {
     // The extreme is the skin's: a closure across an opening (`openings`) is the part's field extended over a hole another part fills, and
     // it may bulge past the skin's own extreme. f1's trunk at 1,306 mm read its side extreme on the arm's closure, 207.6 mm out where the
     // skin's widest stands at 188.7, and 2 mm on, back on the skin, 46 mm away.
-    const opened = (q: P): boolean => {
+    function opened(q: P): boolean {
       const phi: number = Math.atan2(q[1], q[0]);
       return openings.some(([a, b]: readonly [number, number]): boolean => {
         const span: number =
@@ -872,7 +880,7 @@ export namespace FamilyConicSection {
           (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
         return off > 1e-9 && off < span - 1e-9;
       });
-    };
+    }
     const inside: P[] = points.filter((q: P): boolean => {
       if (opened(q)) return false;
       if (anchor.window === undefined) return true;
@@ -910,13 +918,13 @@ export namespace FamilyConicSection {
     changes?: number[],
   ): ReturnType<typeof converted> {
     const ends: IEnd[] = conversion.ends;
-    const turnOf = (end: IEnd): number => {
+    function turnOf(end: IEnd): number {
       const [p0, p1, p2] = end.arc!.controls;
       const d: number =
         Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) -
         Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
       return Math.atan2(Math.sin(d), Math.cos(d));
-    };
+    }
     const at: number[] = ends
       .map((end: IEnd, i: number): number => (end.inflection ? i : -1))
       .filter((i: number): boolean => i >= 0);
@@ -952,8 +960,9 @@ export namespace FamilyConicSection {
       first: number;
       last: number;
     }[] = [];
-    const phase = (k: number): number =>
-      Math.atan2(ends[at[k]!]!.point[1], ends[at[k]!]!.point[0]);
+    function phase(k: number): number {
+      return Math.atan2(ends[at[k]!]!.point[1], ends[at[k]!]!.point[0]);
+    }
     const begin: number = ripple.findIndex(
       (x: boolean, k: number): boolean => !x && ripple[(k + 1) % n]!,
     );
@@ -983,14 +992,16 @@ export namespace FamilyConicSection {
     // Each window's hull as a graph over its chord, from samples every quarter degree: the outer hull on the side its neighbours turn (a
     // left turn bulges to the right of its chord: the least ordinate in the chord's frame), by the monotone chain.
     type Bridge = { a: number; span: number; origin: P; along: P; hull: P[] };
-    const chart = (b: Bridge, p: P): P => [
+    function chart(b: Bridge, p: P): P {
+      return [
       (p[0] - b.origin[0]) * b.along[0] + (p[1] - b.origin[1]) * b.along[1],
       -(p[0] - b.origin[0]) * b.along[1] + (p[1] - b.origin[1]) * b.along[0],
     ];
-    const onHull = (
+    }
+    function onHull(
       hull: readonly P[],
       x: number,
-    ): { y: number; p: P; q: P } => {
+    ): { y: number; p: P; q: P } {
       let j: number = 0;
       while (j + 1 < hull.length - 1 && hull[j + 1]![0] < x) ++j;
       const [p, q] = [hull[j]!, hull[Math.min(j + 1, hull.length - 1)]!];
@@ -1002,7 +1013,7 @@ export namespace FamilyConicSection {
         p,
         q,
       };
-    };
+    }
     let moved: number = 0;
     const bridges: Bridge[] = windows.map((w): Bridge => {
       const span: number =
@@ -1134,14 +1145,16 @@ export namespace FamilyConicSection {
     const placed: Map<number, { point: P; tangent: P }> | null =
       place === undefined ? null : place(found, tangent);
     const ends: IEnd[] = placed !== null ? [] : converted(points, fairMm).ends;
-    const phaseOf = (q: P): number => Math.atan2(q[1], q[0]);
-    const within = (phi: number, a: number, b: number): boolean => {
+    function phaseOf(q: P): number {
+      return Math.atan2(q[1], q[0]);
+    }
+    function within(phi: number, a: number, b: number): boolean {
       const span: number =
         (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
       const off: number =
         (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
       return off > 1e-9 && off < span - 1e-9;
-    };
+    }
     if (placed !== null)
       placed.forEach((end: { point: P; tangent: P }, j: number): void => {
         found[j] = end.point;
@@ -1160,8 +1173,9 @@ export namespace FamilyConicSection {
       const [fb, fa]: [number, number] = S.frame(k, layout);
       const a: number = phaseOf(found[fb]!),
         b: number = phaseOf(found[fa]!);
-      const offset = (phi: number): number =>
-        (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      function offset(phi: number): number {
+        return (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      }
       const inside: IEnd[] = ends
         .filter((end: IEnd): boolean => within(phaseOf(end.point), a, b))
         .sort(
@@ -1215,8 +1229,9 @@ export namespace FamilyConicSection {
     // arcs keep the fit's own meeting margin (`margin`, `FamilyConicFit.ADMISSIBLE_MARGIN` or the part's), its heading as stored (to 1e-4
     // rad): a seed built against a looser test sits on the fit's wall and is refused there. Against 0.05, 259 of f1's 443 trunk sections
     // seeded arcs the fit refused (least meetings of 0.001 to 0.099); at the region's wall (`arc` at zero), 37 of the nose's 40.
-    const conic = (a: number, tA: P, b: number, tB: P): boolean =>
-      arc(found[a]!, tA, found[b]!, tB, margin);
+    function conic(a: number, tA: P, b: number, tB: P): boolean {
+      return arc(found[a]!, tA, found[b]!, tB, margin);
+    }
     resolved.forEach((k: number, r: number): void => {
       if (layout.anchors[k]!.kind !== "f") return;
       const before: number =

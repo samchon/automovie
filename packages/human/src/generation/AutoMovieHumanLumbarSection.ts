@@ -43,7 +43,7 @@ export namespace AutoMovieHumanLumbarSection {
       AutoMovieHumanBodyBreadths.WAIST_BREADTH_ON_WAIST[k];
     const depth: IAutoMovieAffineCoefficients =
       AutoMovieHumanBodyBreadths.WAIST_DEPTH_ON_WAIST[k];
-    const placed: { breadth: number; depth: number; girth: number } =
+    const placed: IBoxPlaced =
       AutoMovieHumanBodyBox.place(
         { breadth: undefined, depth: undefined, girth },
         girth,
@@ -52,4 +52,6 @@ export namespace AutoMovieHumanLumbarSection {
       );
     return { breadth: placed.breadth, depth: placed.depth };
   }
+
+  interface IBoxPlaced { breadth: number; depth: number; girth: number }
 }

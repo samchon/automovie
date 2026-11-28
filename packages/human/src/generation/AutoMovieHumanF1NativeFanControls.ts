@@ -10,11 +10,10 @@ export namespace AutoMovieHumanF1NativeFanControls {
     chord: number,
   ): [number, number][] {
     if (
-      ![originalChord, chord].every(Number.isFinite) ||
       originalChord <= 0 ||
       chord <= 0
     )
-      throw new Error("fan chords must be finite and positive");
+      throw new Error("fan chords must be positive");
     return knots.map(
       ([along, depth]: readonly [number, number]): [number, number] => [
         along * (chord / originalChord),

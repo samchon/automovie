@@ -120,14 +120,17 @@ export namespace IAutoMovieHumanTrunkBuild {
    * shared connection excludes that support's dome from the loft domain.
    */
   export type IWithHeadHead =
-    | {
-        /**
-         * Geometric part with its original axis and section laws; its declared
-         * source frame and units apply.
-         */
-        part: Pick<IAutoMovieViewPart, "axis" | "stations">;
-        /** Head crown in the registered source frame, calibration millimetres. */
-        crown: AutoMovieVector3Tuple;
-      }
+    | IWithHeadHeadValue
     | undefined;
+
+  /** The `IWithHeadHead`. */
+  export interface IWithHeadHeadValue {
+    /**
+     * Geometric part with its original axis and section laws; its declared
+     * source frame and units apply.
+     */
+    part: Pick<IAutoMovieViewPart, "axis" | "stations">;
+    /** Head crown in the registered source frame, calibration millimetres. */
+    crown: AutoMovieVector3Tuple;
+  }
 }

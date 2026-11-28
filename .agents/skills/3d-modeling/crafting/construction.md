@@ -28,6 +28,8 @@ A mesh used or generated as it is, an imported mesh's weights, and a fixed sourc
 
 ### Dimensions
 
+Read a drawing, plan or image by its labeled dimensions where they disagree with its pixels, because an image model can draw a labeled 14 m square 745 px wide and 670 px tall. Derive the scale of each axis separately, from a scale bar where the source has one. Read openings and furniture against a metric grid laid over the source, because automatic opening detection can place a door across a room.
+
 Derive positions in local frames from named dimensions and dimensionless ratios. Give related curves shared axes, parameters and constraints. Keep independently measured dimensions independent and cite calibration inputs.
 
 Construct and check published measurements at their defined sites. Correct a misdefined input at its source.

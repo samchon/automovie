@@ -11,8 +11,8 @@ import type {
 
 /**
  * Author a head part's parallel planes from their original coordinate curves.
- * The engine owns interpolation and retains this exact metre declaration for
- * the head tree; no frame function is sampled back into another axis.
+ * The engine owns interpolation and retains this exact metre declaration
+ * for the head tree; no frame function is sampled back into another axis.
  *
  * @evidence contracts/common.md#principled-implementation Converts authored coordinate curves and their root/angle endpoints once, then uses the engine's common source-axis factory.
  * @evidence contracts/common.md#clear-and-simple-design One unit adapter supplies both actual source frames and declarative tree replay.
@@ -50,10 +50,7 @@ export namespace AutoMovieHumanHeadSourceAxis {
       v: { x: v[0], y: v[1], z: v[2] },
     };
     const axisResult = AutoMovieEngineViewParallelAxis.from(declaration);
-    const axis: IAutoMovieViewAxis.IAxis | string = axisResult.success
-      ? axisResult.value
-      : axisResult.reason;
-    if (typeof axis === "string") throw new Error(`Head source axis: ${axis}`);
-    return axis;
+    if (!axisResult.success) throw new Error(`Head source axis: ${axisResult.reason}`);
+    return axisResult.value;
   }
 }

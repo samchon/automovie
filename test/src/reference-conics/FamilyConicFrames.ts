@@ -1,6 +1,6 @@
 import {
-  AutoMovieHumanF1Frames,
   AutoMovieHumanSegmentFrame as F,
+  AutoMovieHumanF1Frames,
   AutoMovieHumanF1Joints as J,
 } from "@automovie/human";
 import type {
@@ -25,9 +25,12 @@ namespace FamilyConicFrames {
   /** Write the receipt. */
   export async function main(): Promise<void> {
     const root: string = path.resolve(process.cwd(), "..");
-    const v = (p: readonly number[], digits: number = 2): string =>
-      "[" + p.map((x: number): string => x.toFixed(digits)).join(", ") + "]";
-    const degrees = (r: number): string => ((r * 180) / Math.PI).toFixed(1);
+    function v(p: readonly number[], digits: number = 2): string {
+      return "[" + p.map((x: number): string => x.toFixed(digits)).join(", ") + "]";
+    }
+    function degrees(r: number): string {
+      return ((r * 180) / Math.PI).toFixed(1);
+    }
     const segments: IAutoMovieHumanF1Frames.ISegment[] =
       AutoMovieHumanF1Frames.segments();
     const joints: Map<string, IAutoMovieHumanSegmentJoint> = new Map(
@@ -80,13 +83,14 @@ namespace FamilyConicFrames {
         ): [string, IAutoMovieHumanSegmentFrame] => [s.name, s.frame],
       ),
     );
-    const apart = (
+    function apart(
       a: AutoMovieVector3Tuple,
       b: AutoMovieVector3Tuple,
-    ): string =>
-      degrees(
+    ): string {
+      return degrees(
         Math.acos(Math.max(-1, Math.min(1, F.dot(F.unit(a), F.unit(b))))),
       );
+    }
     lines.push(
       "elbow: the joint-centre lines (GH to the elbow centre, the elbow centre to the wrist centre) stand " +
         apart(F.sub(J.lowerarm, J.upperarm), F.sub(J.hand, J.lowerarm)) +

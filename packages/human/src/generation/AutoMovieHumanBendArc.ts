@@ -38,7 +38,7 @@ export namespace AutoMovieHumanBendArc {
     );
     const firstLength: number = Math.hypot(...first);
     const secondLength: number = Math.hypot(...second);
-    if (!(firstLength > 0 && secondLength > 0 && radius > 0))
+    if (firstLength <= 0 || secondLength <= 0 || radius <= 0)
       throw new Error("A joint turn needs positive segments and radius");
     // Match the axis owner's unit-direction arithmetic: raw-vector cross
     // cancellation can otherwise call a tiny admitted turn exactly straight.

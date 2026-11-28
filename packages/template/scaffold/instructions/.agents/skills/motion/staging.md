@@ -12,6 +12,8 @@ Read each beat's action, dialogue and [record](../story/layers/notation.md#recor
 
 Stage movement between named zones and landmarks. Resolve coordinates in the set entity.
 
+Read a supplied storyboard, sketch or reference image into numbers before authoring motion: each actor's and camera's position on a metric grid over the set's plan, and each beat's timing in seconds. Take its labeled dimensions over its pixels, because a generated image need not be drawn to scale.
+
 Route a walk through a built set with `AutoMovieEngineBuiltRoute.plan` from `@automovie/engine`. Pass each walker's radius and height, the shot second it walks at and any staged obstacles, then pass its waypoints to the path walk or the crowd goal. Choose the gait from each leg. Fix a refusal at the set record or the blocking it names. Never hand-place points around it.
 
 Use [composition](compose/composition.md#choosing-movement) for each person's actions and reactions. Preserve authored pauses and anticipation.
@@ -37,6 +39,7 @@ Inspect each shot's full action at delivery aspect and scale.
 - Show where the action happens, its cause, reaction and outcome.
 - Keep decisive poses and props readable and in focus.
 - Check unintended occlusion, clipping and crowding.
+- Aim a camera close to a wall or in an opening away from the bare wall.
 - Check screen direction, eyelines and light against the intended join.
 
 Use diagnostic views for hidden physical relationships. Judge audience understanding in the film camera. Fix framing within the beat's placement or revise the screenplay's camera or space entry. Send lighting defects to the light entity and gaze, contact or penetration to the performing module.

@@ -62,7 +62,7 @@ $answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools -
 
 ## Findings and improvements
 
-Record the task, expected result, SDK revision, scaffold revision and observed artifact or log. Compare runs using the same inputs and conditions where possible.
+Record the task, expected result, SDK revision, scaffold revision and observed artifact or log. Compare runs using the same inputs and conditions where possible. Write each lesson a run teaches into its owning page under [rule ownership](../prompting/structure.md#rule-ownership).
 
 ### Blocking defects
 

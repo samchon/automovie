@@ -98,7 +98,7 @@ export namespace AutoMovieHumanSeam {
     mu: number = 0,
   ): IAutoMovieHumanSeamConstruction.AdoptResult {
     // A negative speed would run the neighbour back into the owner.
-    if (!(lambda >= 0))
+    if (lambda < 0)
       throw new Error(
         `A copied jet needs a speed of at least 0, not ${lambda}`,
       );
@@ -130,7 +130,7 @@ export namespace AutoMovieHumanSeam {
     alpha: number,
     beta: number,
   ): IAutoMovieHumanSeamConstruction.RibbonResult {
-    if (!(alpha > 0))
+    if (alpha <= 0)
       throw new Error(`A ribbon needs a positive cross share, not ${alpha}`);
     return [
       owner.across.map(
@@ -170,11 +170,12 @@ export namespace AutoMovieHumanSeam {
     along: IAutoMovieHumanSeamConstruction.SquareAlong,
   ): IAutoMovieHumanSeamConstruction.SquareResult {
     const [E, F, G] = metric;
-    const inner = (
+    function inner(
       a: readonly [number, number],
       b: readonly [number, number],
-    ): number =>
-      E * a[0] * b[0] + F * (a[0] * b[1] + a[1] * b[0]) + G * a[1] * b[1];
+    ): number {
+      return E * a[0] * b[0] + F * (a[0] * b[1] + a[1] * b[0]) + G * a[1] * b[1];
+    }
     const length: number = inner(along, along);
     const beta: number = length > 0 ? -inner(cross, along) / length : 0;
     return [cross[0] + beta * along[0], cross[1] + beta * along[1]];
@@ -193,8 +194,9 @@ export namespace AutoMovieHumanSeam {
     jet: IAutoMovieHumanSeam.ISurfaceJet,
     axis: number = 2,
   ): IAutoMovieHumanSeam.ISurfaceJet {
-    const mirror = (v: readonly number[], sign: number): number[] =>
-      v.map((x: number, k: number): number => (k === axis ? -x : x) * sign);
+    function mirror(v: readonly number[], sign: number): number[] {
+      return v.map((x: number, k: number): number => (k === axis ? -x : x) * sign);
+    }
     return {
       point: mirror(jet.point, 1),
       along: mirror(jet.along, -1),

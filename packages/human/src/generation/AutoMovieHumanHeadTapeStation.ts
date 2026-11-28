@@ -8,7 +8,6 @@ import type {
   IAutoMovieHumanHeadTapeStation,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionNative,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -25,15 +24,10 @@ export namespace AutoMovieHumanHeadTapeStation {
     reader: IAutoMovieHumanHeadTapeSource.IReader,
     station: number,
   ): IAutoMovieHumanHeadTapeStation.IPrepared {
-    const inputsResult = AutoMovieEngineLoftViewRead.values(
-      reader.source,
-      station,
-    );
-    const inputs: IAutoMovieLoftViewRead.IValues | string = inputsResult.success
-      ? inputsResult.value
-      : inputsResult.reason;
-    if (typeof inputs === "string")
-      throw new Error(`Head tape original value: ${inputs}`);
+    const inputsResult = AutoMovieEngineLoftViewRead.values(reader.source, station);
+    if (!inputsResult.success)
+      throw new Error(`Head tape original value: ${inputsResult.reason}`);
+    const inputs = inputsResult.value;
     let curve: IAutoMovieLoftSectionNative.ICurve | undefined;
     let pointReader: ((phase: number) => AutoMovieVector3Tuple) | undefined;
 
@@ -41,11 +35,10 @@ export namespace AutoMovieHumanHeadTapeStation {
      * Only an explicit actual evaluation constructs this immutable numeric
      * station.
      */
-    const native: () => IAutoMovieLoftSectionNative.ICurve =
-      (): IAutoMovieLoftSectionNative.ICurve => {
+    function native(): IAutoMovieLoftSectionNative.ICurve {
         curve ??= AutoMovieEngineLoftSectionNative.curve(inputs);
         return curve;
-      };
+      }
     return {
       reader,
       station,
@@ -172,14 +165,10 @@ export namespace AutoMovieHumanHeadTapeStation {
         station > plane.range.start && station < plane.range.end,
     );
     for (const station of stations) {
-      const inputsResult = AutoMovieEngineLoftViewRead.values(
-        reader.source,
-        station,
-      );
-      const inputs: IAutoMovieLoftViewRead.IValues | string =
-        inputsResult.success ? inputsResult.value : inputsResult.reason;
-      if (typeof inputs === "string")
-        throw new Error(`Head tape original span: ${inputs}`);
+      const inputsResult = AutoMovieEngineLoftViewRead.values(reader.source, station);
+      if (!inputsResult.success)
+        throw new Error(`Head tape original span: ${inputsResult.reason}`);
+      const inputs = inputsResult.value;
       const native: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
         AutoMovieEngineLoftSectionNative.point(inputs);
       const frame: IAutoMovieLoftSectionFrame = reader.part.axis.at(station);

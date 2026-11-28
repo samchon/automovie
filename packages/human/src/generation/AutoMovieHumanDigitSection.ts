@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSeamKnot } from "../lofting/AutoMovieHumanSeamKnot";
+import { sampleHumanDigitKnots } from "./internal/sampleHumanDigitKnots";
 
 /**
  * A digit's section square to its bone: a palmar half and a dorsal half that
@@ -66,16 +67,18 @@ export namespace AutoMovieHumanDigitSection {
       shape.dorsalApex,
       "dorsal",
     );
-    const guide = (
+    function guide(
       knot: number,
       point: number[],
       tangent: number[],
       curvature: number[],
-    ): IAutoMovieHumanSeamKnot.IGuide => ({
+    ): IAutoMovieHumanSeamKnot.IGuide {
+      return ({
       knot,
       jet: { point, tangent, curvature } satisfies IAutoMovieArcLengthJet,
       speed: lambda,
     });
+    }
     const flat: number[] = AutoMovieHumanSeamKnot.assemble(
       count,
       [
@@ -110,12 +113,7 @@ export namespace AutoMovieHumanDigitSection {
     shape: IAutoMovieHumanDigitSection.IShape,
     count: number,
   ): IAutoMovieHumanDigitSection.KnotsResult {
-    const p: [number, number][] = controls(shape, count);
-    return p.map((q: [number, number], m: number): [number, number] => {
-      const a: [number, number] = p[(m - 1 + count) % count]!;
-      const b: [number, number] = p[(m + 1) % count]!;
-      return [(a[0] + 4 * q[0] + b[0]) / 6, (a[1] + 4 * q[1] + b[1]) / 6];
-    });
+    return sampleHumanDigitKnots(controls(shape, count));
   }
 
   /**
@@ -178,14 +176,14 @@ function half(
 ): IHalf {
   const a: number = (1 - rho) / 2;
   const c: number = lambda / h - 1 - a;
-  if (!(h > 0) || !(rho > 0 && rho <= 1.5))
+  if (h <= 0 || rho <= 0 || rho > 1.5)
     throw new Error(
       `The ${name} half needs a positive depth and an apex share in (0, 1.5], not ${h} and ${rho}`,
     );
   // s' must stay positive on (0, pi/2) for the profile to rise to its apex.
   for (let i: number = 0; i < 64; i++) {
     const t: number = ((i + 0.5) / 64) * (Math.PI / 2);
-    if (!(derivative(t, a, c) > 0))
+    if (derivative(t, a, c) <= 0)
       throw new Error(
         `The ${name} half turns back: side speed ${lambda} over depth ${h} with apex share ${rho}`,
       );

@@ -137,7 +137,9 @@ namespace FamilyConicInventory {
     nostril: "nostril (cutter)",
   };
 
-  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  function dot(a: readonly number[], b: readonly number[]): number {
+    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  }
 
   /** A world direction as body words: its largest components, anterior or posterior, superior or inferior, lateral or medial. */
   function words(d: readonly number[], median: boolean): string {
@@ -161,7 +163,9 @@ namespace FamilyConicInventory {
       const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
       const o: number[] = axis.at(0).origin as number[];
       const t: number[] = (axis.at(1).origin as number[]).map((x: number, i: number): number => x - o[i]!);
-      const at = (name: string): number => dot((AutoMovieHumanF1Placement.frame(name).origin as number[]).map((x: number, i: number): number => x - o[i]!), t) / Math.hypot(t[0]!, t[1]!, t[2]!) ** 2;
+      function at(name: string): number {
+        return dot((AutoMovieHumanF1Placement.frame(name).origin as number[]).map((x: number, i: number): number => x - o[i]!), t) / Math.hypot(t[0]!, t[1]!, t[2]!) ** 2;
+      }
       const [thorax, head]: number[] = [at("thorax"), at("head")];
       return (s: number): string => (s < thorax! ? "pelvis" : s < head! ? "thorax" : "head");
     }
@@ -197,10 +201,10 @@ namespace FamilyConicInventory {
     const values: number[] = H.reader(family)(s);
     const chain: IAutoMovieHumanConicSection.IChain = S.resolve(values, family.layout);
     const frame = H.axis(family).at(s);
-    const toward = (k: number): string => {
+    function toward(k: number): string {
       const p: AutoMovieVector2Tuple = chain.input.points[k]!;
       return words([0, 1, 2].map((i: number): number => p[0] * frame.u[i]! + p[1] * frame.v[i]!), median);
-    };
+    }
     const part: string = PART[family.name] ?? family.name;
     if (field.role === "reach") return `${part}: how far the section reaches ${toward(field.anchor)} of the course (bone + muscle + fat that way)`;
     if (field.role === "offset") return `${part}: where the ${toward(field.anchor)} extreme stands across its reach (the section's asymmetry)`;
@@ -286,7 +290,9 @@ namespace FamilyConicInventory {
 
     // Totals.
     const roles: Role[] = ["placing", "reach", "offset", "fullness", "shoulder", "groove", "course", "net volume", "net feature", "constant"];
-    const total = (pick: (r: IRow) => boolean): number => rows.filter(pick).reduce((s: number, r: IRow): number => s + r.count, 0);
+    function total(pick: (r: IRow) => boolean): number {
+      return rows.filter(pick).reduce((s: number, r: IRow): number => s + r.count, 0);
+    }
     const byRole: Record<string, number> = Object.fromEntries(roles.map((r: Role): [string, number] => [r, total((x: IRow): boolean => x.role === r)]));
     const byGroup: Record<string, number> = Object.fromEntries(["wall", "cutter", "net", "placing", "constant"].map((g: string): [string, number] => [g, total((x: IRow): boolean => x.group === g)]));
     const lines: string[] = [

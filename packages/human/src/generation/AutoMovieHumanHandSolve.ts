@@ -69,14 +69,15 @@ export namespace AutoMovieHumanHandSolve {
     let law: A = makeArm(measures);
     let joints: IAutoMovieHumanHandJoints = jointsOf(hand, measures, law);
     for (let round: number = 0; round < SOLVE_ROUNDS; round++) {
-      const map = (q: readonly [number, number, number]): Vec3 =>
-        handPoint(q, measures, law.wrist);
+      function map(q: readonly [number, number, number]): Vec3 {
+        return handPoint(q, measures, law.wrist);
+      }
       const axis: Vec3 = unit(sub(joints.mcps[2]!, law.crease));
       const stylion: Vec3 = sub(law.crease, scale(axis, STYLION));
       const palm: number = Math.max(
         ...webs.map((c: Vec3): number => dot(sub(map(c), stylion), axis)),
       );
-      const section: { breadth: number; girth: number } | null = knuckleSection(
+      const section: ISolveSection | null = knuckleSection(
         hand,
         map,
         law.crease,
@@ -147,7 +148,7 @@ export namespace AutoMovieHumanHandSolve {
     crease: Vec3,
     mcps: readonly Vec3[],
     fingers: readonly IAutoMovieHumanHandFinger[],
-  ): { breadth: number; girth: number } | null {
+  ): IKnuckleSectionResult | null {
     const middle: Vec3 = scale(plus(mcps[1]!, mcps[4]!), 0.5);
     const axis: Vec3 = unit(sub(mcps[2]!, crease));
     const line: Vec3 = unit(sub(mcps[4]!, mcps[1]!));
@@ -197,6 +198,10 @@ export namespace AutoMovieHumanHandSolve {
       girth: hull(points),
     };
   }
+
+  interface ISolveSection { breadth: number; girth: number }
+
+  interface IKnuckleSectionResult { breadth: number; girth: number }
 }
 
 const {

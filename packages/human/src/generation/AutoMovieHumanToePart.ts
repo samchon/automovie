@@ -8,7 +8,6 @@ import type {
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanToePart,
   IAutoMovieLoftContract,
-  IAutoMovieViewAxis,
   IAutoMovieViewParallelAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -18,9 +17,9 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 
 /**
  * Toe skin from foot-axis observations, with parallel source section planes.
- * The retained across means and breadth gaps were measured in that foot frame,
- * not in planes normal to a toe bone. Its plan-affine centre may drift across
- * the foot while the fixed plane owns those original measurements. Station is
+ * The retained across means and breadth gaps were measured in that foot
+ * frame, not in planes normal to a toe bone. Its plan-affine centre may drift across the
+ * foot while the fixed plane owns those original measurements. Station is
  * foot-along distance, so every point of a section has that same foot-along
  * coordinate, including a cap whose centre course is oblique.
  *
@@ -64,22 +63,20 @@ export namespace AutoMovieHumanToePart {
   export function define(
     input: IAutoMovieHumanToePart.IInput,
   ): IAutoMovieHumanToePart.IDefinition {
-    const declaration:
-      | IAutoMovieHumanToePart.ISource
-      | IAutoMovieHumanSourceRealization = source(input);
-    if ("diagnostics" in declaration) return declaration;
+    const declaration: IAutoMovieHumanToePart.ISourceResult = source(input);
+    if (!declaration.success) {
+      const { success: _success, ...failure } = declaration;
+      return failure;
+    }
     const prepared: IAutoMovieHumanSourceDefinition =
       AutoMovieHumanSiteViewPart.define(declaration);
     if (prepared.part === null) return prepared;
-    const axisResult = AutoMovieEngineViewParallelAxis.create(
+    const axis = AutoMovieEngineViewParallelAxis.create(
       declaration.origin,
       [0, 1, 0],
       [input.along[2], 0, -input.along[0]],
     );
-    const axis: IAutoMovieViewAxis.IAxis | string = axisResult.success
-      ? axisResult.value
-      : axisResult.reason;
-    if (typeof axis === "string")
+    if (!axis.success)
       return {
         part: null,
         view: null,
@@ -89,13 +86,13 @@ export namespace AutoMovieHumanToePart {
             producer: `view.${input.name}`,
             level: 2,
             contract: "axis",
-            detail: axis,
+            detail: axis.reason,
           },
         ],
       };
     const part: IAutoMovieViewPart = {
       ...prepared.part,
-      axis,
+      axis: axis.value,
       ...(input.vertical === undefined
         ? {}
         : {
@@ -126,16 +123,16 @@ export namespace AutoMovieHumanToePart {
    * running any section or loft. Intermediate generating points name stations
    * on that horizontal line and the identical supplied height curve. That
    * vertical original owns its named station clock; world-point projection
-   * validates construction roundoff and never supplies a replacement end. their
-   * mismatch may only be binary64 coordinate-construction roundoff, admitted
-   * here within 64 EPSILON times the coordinate/length scale. The factor is an
-   * engineering roundoff policy: the current generating affine combinations
-   * take fewer than twenty basic roundings per coordinate, and
-   * projection/reconstruction adds roughly twenty more. Sixty-four leaves
-   * conservative headroom for the norm and unit bridge; it is not an interval
-   * error certificate or an anatomical tolerance. Degenerate/ill-conditioned
-   * input may still be refused. A failed premise returns its unavailable-source
-   * diagnostic without moving points.
+   * validates construction roundoff and never supplies a replacement end.
+   * their mismatch may only be binary64 coordinate-construction roundoff,
+   * admitted here within 64 EPSILON times the coordinate/length scale.
+   * The factor is an engineering roundoff policy: the current generating
+   * affine combinations take fewer than twenty basic roundings per
+   * coordinate, and projection/reconstruction adds roughly twenty more.
+   * Sixty-four leaves conservative headroom for the norm and unit bridge;
+   * it is not an interval error certificate or an anatomical tolerance.
+   * Degenerate/ill-conditioned input may still be refused. A failed
+   * premise returns its unavailable-source diagnostic without moving points.
    *
    * @evidence contracts/common.md#principled-implementation The original vertical source owns its station clock; two endpoint knots in X/Z share that exact mm clock and production Y retains its complete original. World projection checks the supplied points without redefining a closed parameter endpoint.
    * @evidence contracts/common.md#clear-and-simple-design Returns the exact SiteViewPart input that create consumes, so original metric queries need no temporary loft or alternate geometry.
@@ -147,7 +144,7 @@ export namespace AutoMovieHumanToePart {
    */
   export function source(
     input: IAutoMovieHumanToePart.IInput,
-  ): IAutoMovieHumanToePart.ISource | IAutoMovieHumanSourceRealization {
+  ): IAutoMovieHumanToePart.ISourceResult {
     const points: AutoMovieVector3Tuple[] = [...input.centres, input.apex];
     const first: AutoMovieVector3Tuple = points[0]!;
     const projected: number[] = points.map(
@@ -168,27 +165,31 @@ export namespace AutoMovieHumanToePart {
       points.length < 4 ||
       stations.length !== points.length ||
       stations[0] !== 0 ||
-      !(input.height > 0) ||
+      input.height <= 0 ||
       !points.every(
         (point: AutoMovieVector3Tuple): boolean =>
-          Number.isFinite(point[1]) &&
-          (input.vertical === undefined
+          input.vertical === undefined
             ? point[1] === input.height
-            : point[1] > 0),
+            : point[1] > 0,
       ) ||
       !stations.every(
         (station: number, index: number): boolean =>
-          Number.isFinite(station) &&
-          (index === 0 || station > stations[index - 1]!),
+          index === 0 || station > stations[index - 1]!,
       )
     ) {
       const diagnostic: IAutoMovieLoftContract.IDiagnostic = {
         producer: `view.${input.name}`,
         level: 2,
         contract: "toe source stations",
-        detail: `generating centres and apex need finite positive heights and their original increasing foot-along clock: [${stations}] mm`,
+        detail: `generating centres and apex need positive heights and their original increasing foot-along clock: [${stations}] mm`,
       };
-      return { part: null, loft: null, view: null, diagnostics: [diagnostic] };
+      return {
+        success: false,
+        part: null,
+        loft: null,
+        view: null,
+        diagnostics: [diagnostic],
+      };
     }
     const total: number = stations.at(-1)!;
     const roundoff: number =
@@ -217,11 +218,12 @@ export namespace AutoMovieHumanToePart {
         ),
       );
       if (
-        !Number.isFinite(mismatch) ||
+        Math.abs(mismatch) === Infinity ||
         mismatch > roundoff ||
         Math.abs(projected[index]! - stations[index]!) > roundoff
       )
         return {
+          success: false,
           part: null,
           loft: null,
           view: null,
@@ -235,14 +237,16 @@ export namespace AutoMovieHumanToePart {
           ],
         };
     }
-    const coordinate: (axis: 0 | 1 | 2) => IAutoMovieViewPart.IOutline = (
+    function coordinate(
       axis: 0 | 1 | 2,
-    ): IAutoMovieViewPart.IOutline => ({
+    ): IAutoMovieViewPart.IOutline {
+      return ({
       knots: [
         { site: "hidden start", station: 0, value: first[axis] },
         { site: "apex", station: total, value: input.apex[axis] },
       ],
     });
+    }
     const origin: IAutoMovieViewParallelAxis.IOrigin = {
       x: coordinate(0),
       y: input.vertical?.height ?? coordinate(1),
@@ -258,10 +262,10 @@ export namespace AutoMovieHumanToePart {
       u: { x: 0, y: 1, z: 0 },
       v: { x: input.along[2], y: 0, z: -input.along[0] },
     };
-    const site = (
+    function site(
       name: string,
       station: number,
-    ): IAutoMovieHumanSectionSite => {
+    ): IAutoMovieHumanSectionSite {
       const law: IAutoMovieHumanDigitWalk.ISiteLaw = input.law(name);
       const vertical: [number, number, number, number] | undefined =
         input.vertical?.at(station);
@@ -274,12 +278,12 @@ export namespace AutoMovieHumanToePart {
           vertical?.[2] ?? -input.height,
           -law.breadth / 2,
         ],
-        fullness: { shoulder: law.shoulder },
+        fullness: { type: "shoulder", shoulder: law.shoulder },
         ...(input.vertical !== undefined || law.jets === undefined
           ? {}
           : { jets: law.jets }),
       };
-    };
+    }
     const sites: IAutoMovieHumanSectionSite[] = [];
     for (let index: number = 0; index + 1 < input.centres.length; index++) {
       sites.push(
@@ -293,6 +297,7 @@ export namespace AutoMovieHumanToePart {
       );
     }
     return {
+      success: true,
       name: input.name,
       axis,
       origin,

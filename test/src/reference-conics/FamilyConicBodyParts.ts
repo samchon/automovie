@@ -83,8 +83,12 @@ namespace FamilyConicBodyParts {
    */
   const TRUNK_TO_MM: number = 740;
 
-  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const fixed = (x: number, digits: number = 2): string => (Number.isFinite(x) ? x.toFixed(digits) : "-");
+  function dot(a: readonly number[], b: readonly number[]): number {
+    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  }
+  function fixed(x: number, digits: number = 2): string {
+    return (Number.isFinite(x) ? x.toFixed(digits) : "-");
+  }
 
   /** Every crossing of the ray from the chart's origin at `theta` with a closed polygon, as distances along the ray, mm. */
   function crossings(polygon: readonly P[], theta: number): number[] {
@@ -215,8 +219,9 @@ namespace FamilyConicBodyParts {
 
     // The skin: the wall with its nets, read as points and projected on the station's plane.
     let off: number = 0;
+    const at = of.skin.pointAt(s);
     const skinPolygon: P[] = Array.from({ length: RAYS }, (_: unknown, k: number): P => {
-      const p: V = of.skin.point(s, (2 * Math.PI * k) / RAYS) as V;
+      const p: V = at((2 * Math.PI * k) / RAYS);
       const local: V = [p[0] - frame.origin[0]!, p[1] - frame.origin[1]!, p[2] - frame.origin[2]!];
       off = Math.max(off, Math.abs(dot(local, normal)));
       return [dot(local, frame.u), dot(local, frame.v)];
@@ -417,11 +422,12 @@ namespace FamilyConicBodyParts {
       count += missCount;
       if (Math.abs(missGreatest[0]) > Math.abs(worst.miss)) worst = { miss: missGreatest[0], station: s, phase: missGreatest[1] };
 
-      const reach = (polygon: readonly P[] | null): string[] =>
-        [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((theta: number): string => {
+      function reach(polygon: readonly P[] | null): string[] {
+        return [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((theta: number): string => {
           const hits: number[] = polygon === null ? [] : crossings(polygon, theta);
           return hits.length === 0 ? "-" : fixed(Math.max(...hits));
         });
+      }
       const wallMeasure: IMeasure | null = wallPolygon === null ? null : measure(wallPolygon);
       const skinMeasure: IMeasure = measure(skinPolygon);
       const referenceMeasure: IMeasure | null = reference === null ? null : measure(reference);
@@ -486,7 +492,7 @@ namespace FamilyConicBodyParts {
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, width, height);
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(panel * stations.length * CELL[1] * 4);
-    const paint = (rows: number[][], limit: number, x: number): void => {
+    function paint(rows: number[][], limit: number, x: number): void {
       for (let i: number = 0; i < stations.length; ++i) {
         const row: number[] = rows[stations.length - 1 - i]!;
         for (let k: number = 0; k < COLUMNS; ++k) {
@@ -496,7 +502,7 @@ namespace FamilyConicBodyParts {
         }
       }
       context.putImageData(new ImageData(pixels, panel, stations.length * CELL[1]), x, top);
-    };
+    }
     paint(nets, NET_MM, left);
     paint(misses, MISS_MM, left + panel + gap);
     context.fillStyle = "#000000";
@@ -556,7 +562,9 @@ namespace FamilyConicBodyParts {
         continue;
       }
       const at: IStation = stationAt(of, site.station);
-      const size = (m: IMeasure | null): string[] => (m === null ? ["-", "-", "-", "-"] : [fixed(m.box[0] - m.box[2], 1), fixed(m.box[1] - m.box[3], 1), fixed(m.girth, 1), fixed(m.tape, 1)]);
+      function size(m: IMeasure | null): string[] {
+        return (m === null ? ["-", "-", "-", "-"] : [fixed(m.box[0] - m.box[2], 1), fixed(m.box[1] - m.box[3], 1), fixed(m.girth, 1), fixed(m.tape, 1)]);
+      }
       rows.push([name, site.family, fixed(site.station), ...size(measure(at.skinPolygon)), ...size(at.reference === null ? null : measure(at.reference)), site.definition].join("\t"));
     }
     return rows;
@@ -592,7 +600,9 @@ namespace FamilyConicBodyParts {
   export async function main(): Promise<void> {
     const root: string = path.resolve(process.cwd(), "..");
     const args: string[] = process.argv.slice(2);
-    const option = (name: string): string | undefined => args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+    function option(name: string): string | undefined {
+      return args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+    }
     const only: string[] | undefined = option("only")?.split(",");
     const out: string = option("out") ?? path.join(root, "packages/human/.shots/body-one-shot", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });

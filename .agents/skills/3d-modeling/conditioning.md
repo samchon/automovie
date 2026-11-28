@@ -5,7 +5,8 @@
 Keep the source and every derivative reproducible in this order:
 
 1. Freeze the file, sidecars and hashes before any tool reads them.
-2. Record its origin and usage terms beside it.
+2. Record its origin, usage terms and their verification date beside it.
+   - Record a texture's physical size from its source to set its scale.
 3. Keep the original apart from converted, reduced or rigged derivatives.
    - Record the source each derivative consumes.
 4. Make derivatives with saved scripts and settings.

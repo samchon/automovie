@@ -25,9 +25,10 @@ import { AutoMovieHumanSeamUnion } from "../lofting/AutoMovieHumanSeamUnion";
 
 /**
  * The composed head as a construction tree (`IAutoMovieConstruction`), which
- * the engine realizes (`realizeConstruction`): every part a source node, every
- * merge and diff a join node, an inner part joined to its parent nested inside
- * that parent's join, all joined in build order onto the head mass.
+ * the engine realizes (`realizeConstruction`): every part a source
+ * node, every merge and diff a join node, an inner part joined to its parent
+ * nested inside that parent's join, all joined in build order onto the head
+ * mass.
  *
  * Each source leaf borrows the composer's actual millimetre part through the
  * invocation-owned source map. Its scalar and frame callbacks reach engine
@@ -200,13 +201,10 @@ export namespace AutoMovieHumanHeadTree {
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanHeadTree.ISourceResult {
     const declaration: IAutoMovieConstructionView = view(part);
-    const evaluatedResult = AutoMovieEngineConstructionViews.part(declaration);
-    const evaluated: IAutoMovieViewPart | string = evaluatedResult.success
-      ? evaluatedResult.value
-      : evaluatedResult.reason;
-    if (typeof evaluated === "string")
-      throw new Error(`Head source ${part.name}: ${evaluated}`);
-    return { part: evaluated, view: declaration };
+    const evaluated = AutoMovieEngineConstructionViews.part(declaration);
+    if (!evaluated.success)
+      throw new Error(`Head source ${part.name}: ${evaluated.reason}`);
+    return { part: evaluated.value, view: declaration };
   }
 
   /**
@@ -270,7 +268,7 @@ export namespace AutoMovieHumanHeadTree {
     const feature: IAutoMovieHumanHeadFeatures.IFeature = placed.feature;
     // A dome crosses its parent between its base and its apex; a long one
     // is searched across its middle, where its wall stands steepest.
-    const search: { phase: number; from: number; to: number } =
+    const search: IJoinSearch =
       feature.search ?? {
         phase: feature.elongated === true ? Math.PI / 2 : 0,
         from: 0,
@@ -283,7 +281,8 @@ export namespace AutoMovieHumanHeadTree {
         AutoMovieHumanSeamUnion.width(
           feature.size.height,
           feature.size.halfExtent,
-        ) * METRES,
+        ) *
+        METRES,
       end: END,
     };
     return {
@@ -466,4 +465,6 @@ export namespace AutoMovieHumanHeadTree {
   function vector(p: readonly number[], scale: number): IAutoMovieVector3 {
     return { x: p[0]! * scale, y: p[1]! * scale, z: p[2]! * scale };
   }
+
+  interface IJoinSearch { phase: number; from: number; to: number }
 }

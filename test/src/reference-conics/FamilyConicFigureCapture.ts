@@ -1,11 +1,10 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
 import { FamilyConicCaptureContext as Capture } from "./FamilyConicCaptureContext";
 import { FamilyConicCaptureFrame as Frame } from "./FamilyConicCaptureFrame";
 import { FamilyConicCaptureViews as Views } from "./FamilyConicCaptureViews";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-
+import { AutoMovieEngineConstruction } from "@automovie/engine";
 import { AutoMovieHumanF1 } from "@automovie/human";
 import type { IAutoMovieHumanF1 } from "@automovie/interface";
 import fs from "node:fs/promises";
@@ -97,8 +96,9 @@ export namespace FamilyConicFigureCapture {
               { name: "f1.body", root: declared!.root, fills: declared!.fills },
               { chord: 0.001, sources: declared!.sources },
             ).mesh;
-          const owner = (v: number): string =>
-            mesh.owners[mesh.coordinates[v * 3]!]!;
+          function owner(v: number): string {
+            return mesh.owners[mesh.coordinates[v * 3]!]!;
+          }
           const palette: [number, number, number][] = [
             [0.85, 0.25, 0.25],
             [0.25, 0.7, 0.3],
@@ -141,14 +141,15 @@ export namespace FamilyConicFigureCapture {
           const names: string[] = [...groups.keys()].sort(
             (a: string, b: string): number => a.localeCompare(b),
           );
-          const colour = (name: string): [number, number, number] =>
-            name === "trunk"
+          function colour(name: string): [number, number, number] {
+            return name === "trunk"
               ? [0.64, 0.65, 0.67]
               : palette[
                   names
                     .filter((n: string): boolean => n !== "trunk")
                     .indexOf(name) % palette.length
                 ]!;
+          }
           return {
             meshes: names.map(
               (name: string): N.Mesh => ({
@@ -262,7 +263,7 @@ export namespace FamilyConicFigureCapture {
     }
 
     // Within `radius` metres of a reference joint, taken on the +Z side.
-    const near = (joint: string, radius: number): ((p: N.Point) => boolean) => {
+    function near(joint: string, radius: number): ((p: N.Point) => boolean) {
       const at: number[] | undefined = source.joints.get(joint);
       if (at === undefined) throw new Error("no joint " + joint);
       const c: number[] = [
@@ -272,13 +273,13 @@ export namespace FamilyConicFigureCapture {
       ];
       return (p: N.Point): boolean =>
         Math.hypot(p[0] - c[0]!, p[1] - c[1]!, p[2] - c[2]!) < radius;
-    };
+    }
     // Within `radius` metres of the midpoint of two reference joints, taken on the +Z side: a web between two digits, a row of knuckles.
-    const between = (
+    function between(
       a: string,
       b: string,
       radius: number,
-    ): ((p: N.Point) => boolean) => {
+    ): ((p: N.Point) => boolean) {
       const [p, q]: (number[] | undefined)[] = [
         source.joints.get(a),
         source.joints.get(b),
@@ -292,7 +293,7 @@ export namespace FamilyConicFigureCapture {
       ];
       return (x: N.Point): boolean =>
         Math.hypot(x[0] - c[0]!, x[1] - c[1]!, x[2] - c[2]!) < radius;
-    };
+    }
     // Close frames: the same pair framed on the reference's points inside one zone of the figure, metres.
     const zones: [string, (p: N.Point) => boolean][] = [
       ["head", (p: N.Point): boolean => p[1] > 1.45],
@@ -370,8 +371,8 @@ export namespace FamilyConicFigureCapture {
       ["hand.dorsum", between("middle_01_l", "ring_01_l", 0.045)],
       ["hand.roots", between("middle_01_l", "ring_01_l", 0.032)],
     ];
-    const views = (zone: string): string[] =>
-      zone.startsWith("shoulder")
+    function views(zone: string): string[] {
+      return zone.startsWith("shoulder")
         ? [
             "front",
             "back",
@@ -391,6 +392,7 @@ export namespace FamilyConicFigureCapture {
                   : zone === "hand.roots"
                     ? ["left", "high-oblique", "low-oblique", "front"]
                     : ["front", "left", "high-oblique"];
+    }
     // `--zones=<zone,...>`: only those close frames.
     const only: string[] = (
       process.argv

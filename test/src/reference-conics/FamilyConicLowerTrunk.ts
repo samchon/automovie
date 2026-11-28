@@ -5,9 +5,9 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicRelief,
-  AutoMovieHumanF1,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
+  AutoMovieHumanF1,
 } from "@automovie/human";
 import type {
   AutoMovieVector2Tuple,
@@ -360,10 +360,10 @@ namespace FamilyConicLowerTrunk {
         });
         const target: number[] = moments(all, field);
         const want: [number, number] = [target[ends[0]]!, target[ends[1]]!];
-        const at = (y: number[]): [number, number] => {
+        function at(y: number[]): [number, number] {
           const m: number[] = moments(all, y);
           return [m[ends[0]]!, m[ends[1]]!];
-        };
+        }
         const base: [number, number] = at(joined);
         const columns: [number, number][] = free.map(
           (k: number): [number, number] => {
@@ -404,12 +404,18 @@ namespace FamilyConicLowerTrunk {
   // Geometry helpers
   // ------------------------------------------------------------------------------------------------------------------------------
 
-  const dot = (a: readonly number[], b: readonly number[]): number =>
-    a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const round2 = (x: number): number => Math.round(x * 100) / 100;
-  const round3 = (x: number): number => Math.round(x * 1000) / 1000;
-  const degrees = (phi: number): number =>
-    Math.round(((((phi * 180) / Math.PI) % 360) + 360) % 360);
+  function dot(a: readonly number[], b: readonly number[]): number {
+    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  }
+  function round2(x: number): number {
+    return Math.round(x * 100) / 100;
+  }
+  function round3(x: number): number {
+    return Math.round(x * 1000) / 1000;
+  }
+  function degrees(phi: number): number {
+    return Math.round(((((phi * 180) / Math.PI) % 360) + 360) % 360);
+  }
 
   /** A closed polygon's radius along the ray at polar angle `phi` from the chart's origin: the nearest crossing outward, NaN if none. */
   function polar(points: readonly P2[]): (phi: number) => number {
@@ -422,7 +428,7 @@ namespace FamilyConicLowerTrunk {
       .map((_: number, k: number): number => k)
       .sort((a: number, b: number): number => angles[a]! - angles[b]!);
     const sorted: number[] = order.map((k: number): number => angles[k]!);
-    const cross = (k: number, d: P2): number => {
+    function cross(k: number, d: P2): number {
       const a: P2 = points[k]!;
       const b: P2 = points[(k + 1) % n]!;
       const e: P2 = [b[0] - a[0], b[1] - a[1]];
@@ -431,7 +437,7 @@ namespace FamilyConicLowerTrunk {
       const r: number = (a[0] * e[1] - a[1] * e[0]) / den;
       const w: number = (a[0] * d[1] - a[1] * d[0]) / den;
       return w >= -1e-9 && w <= 1 + 1e-9 && r > 0 ? r : NaN;
-    };
+    }
     return (phi: number): number => {
       const d: P2 = [Math.cos(phi), Math.sin(phi)];
       const x: number = Math.atan2(d[1], d[0]);
@@ -535,18 +541,19 @@ namespace FamilyConicLowerTrunk {
     });
     const cache: Map<number, { points: P2[]; dropped: number; folds: number }> =
       new Map();
-    const at = (
+    function at(
       s: number,
-    ): { points: P2[]; dropped: number; folds: number } => {
+    ): { points: P2[]; dropped: number; folds: number } {
       const key: number = Math.round(s * 1000);
       const hit = cache.get(key);
       if (hit !== undefined) return hit;
       const frame: IAutoMovieLoftSectionFrame = axis.at(s);
       const origin: number[] = frame.origin as number[];
-      const height = (p: readonly number[]): number =>
-        (p[0]! - origin[0]!) * along[0] +
+      function height(p: readonly number[]): number {
+        return (p[0]! - origin[0]!) * along[0] +
         (p[1]! - origin[1]!) * along[1] +
         (p[2]! - origin[2]!) * along[2];
+      }
       const points: P2[] = [];
       let dropped: number = 0;
       const k0: number = Math.round((s - FROM) / GRID_MM);
@@ -578,8 +585,8 @@ namespace FamilyConicLowerTrunk {
         // Lagrange's cubic through rings found - 1 .. found + 2 (straight where one of them is missing), solved for the plane by bisection.
         const nodes: number[] = [found - 1, found, found + 1, found + 2];
         const cubic: boolean = nodes[0]! >= 0 && nodes[3]! < grid.length;
-        const weights = (x: number): number[] =>
-          cubic
+        function weights(x: number): number[] {
+          return cubic
             ? [
                 (-x * (x - 1) * (x - 2)) / 6,
                 ((x + 1) * (x - 1) * (x - 2)) / 2,
@@ -587,7 +594,8 @@ namespace FamilyConicLowerTrunk {
                 ((x + 1) * x * (x - 1)) / 6,
               ]
             : [0, 1 - x, x, 0];
-        const point = (x: number): number[] => {
+        }
+        function point(x: number): number[] {
           const w: number[] = weights(x);
           const out: number[] = [0, 0, 0];
           nodes.forEach((k: number, i: number): void => {
@@ -596,7 +604,7 @@ namespace FamilyConicLowerTrunk {
             for (let c: number = 0; c < 3; ++c) out[c]! += w[i]! * p[c]!;
           });
           return out;
-        };
+        }
         let lo: number = 0;
         let hi: number = 1;
         for (let i: number = 0; i < 48; ++i) {
@@ -615,7 +623,7 @@ namespace FamilyConicLowerTrunk {
       const made = { points, dropped, folds: folds(points) };
       cache.set(key, made);
       return made;
-    };
+    }
     return { chain, axis, along, at };
   }
 
@@ -812,14 +820,16 @@ namespace FamilyConicLowerTrunk {
   // Commands
   // ------------------------------------------------------------------------------------------------------------------------------
 
-  const argument = (name: string): string | undefined =>
-    process.argv
+  function argument(name: string): string | undefined {
+    return process.argv
       .find((a: string): boolean => a.startsWith("--" + name + "="))
       ?.slice(name.length + 3);
+  }
 
   /** The world height of a station's course point, mm. */
-  const heightOf = (axis: IAutoMovieViewAxis.IAxis, s: number): number =>
-    (axis.at(s).origin as number[])[1]!;
+  function heightOf(axis: IAutoMovieViewAxis.IAxis, s: number): number {
+    return (axis.at(s).origin as number[])[1]!;
+  }
 
   /** Max, 99th percentile and root mean square of absolute values. */
   function stats(values: readonly number[]): {
@@ -1021,8 +1031,8 @@ namespace FamilyConicLowerTrunk {
     const layout: IAutoMovieHumanConicSection.ILayout = layoutOf(spec);
     const at: number[] = knots();
     const t: ITarget = target();
-    const log = (what: string, data: unknown): void =>
-      void process.stdout.write(
+    function log(what: string, data: unknown): void {
+      return void process.stdout.write(
         JSON.stringify({
           at: new Date().toISOString(),
           what,
@@ -1030,6 +1040,7 @@ namespace FamilyConicLowerTrunk {
           ...(data as object),
         }) + "\n",
       );
+    }
 
     // The rows the fit reads: every `FIT_STEP_MM / 2`, the odd ones withheld, as the fit tool lays them (`FamilyConicBody`).
     const rows: F.IRow[] = stations(FIT_STEP_MM / 2).map(
@@ -1191,11 +1202,12 @@ namespace FamilyConicLowerTrunk {
                   : 0;
               }),
             );
-            const end = (k: number): number =>
-              Math.abs(
+            function end(k: number): number {
+              return Math.abs(
                 field[at.indexOf(k)]! -
                   joined.values[f]![joined.knots.indexOf(k)]!,
               );
+            }
             return {
               field: f,
               unit: units[f]!,
@@ -1269,18 +1281,18 @@ namespace FamilyConicLowerTrunk {
       return;
     }
     const chain: Chain = loft.chain;
-    const ringAt = (s: number): { ring: P2[]; read: (t: number) => P2 } => {
+    function ringAt(s: number): { ring: P2[]; read: (t: number) => P2 } {
       const read: (t: number) => [number, number, number] =
         AutoMovieEngineLoftChain.sampler(chain, s);
       const frame: IAutoMovieLoftSectionFrame = t.axis.at(s);
-      const chart = (p: readonly number[]): P2 => {
+      function chart(p: readonly number[]): P2 {
         const d: number[] = [
           p[0]! - frame.origin[0],
           p[1]! - frame.origin[1],
           p[2]! - frame.origin[2],
         ];
         return [dot(d, frame.u), dot(d, frame.v)];
-      };
+      }
       return {
         ring: Array.from(
           { length: RING },
@@ -1288,7 +1300,7 @@ namespace FamilyConicLowerTrunk {
         ),
         read: (phase: number): P2 => chart(read(phase)),
       };
-    };
+    }
     const dense: number[] = stations(DENSE_MM);
     const all: number[] = [];
     const interior: number[] = [];
@@ -1364,28 +1376,29 @@ namespace FamilyConicLowerTrunk {
     // The residual as heights over the fitted wall's own chart (station, chain phase): the target's radius along the ray through the wall's
     // point less the wall's, positive outward. Each window is fitted in turn to what the ones before it leave.
     const carriedNets: IAutoMovieLoftRelief[] = [];
-    const carried = (s: number, phase: number): number =>
-      carriedNets.reduce(
+    function carried(s: number, phase: number): number {
+      return carriedNets.reduce(
         (sum: number, r: IAutoMovieLoftRelief): number =>
           sum + AutoMovieEngineLoftRelief.height(r, s, phase)[0],
         0,
       );
+    }
     const nets: IRow["nets"] = [];
     const polars: Map<number, (phi: number) => number> = new Map();
-    const targetRadius = (s: number, phi: number): number => {
+    function targetRadius(s: number, phi: number): number {
       const key: number = Math.round(s * 1000);
       let read = polars.get(key);
       if (read === undefined) polars.set(key, (read = polar(t.at(s).points)));
       return read(phi);
-    };
-    const field = (s: number, phase: number): number => {
+    }
+    function field(s: number, phase: number): number {
       const p: P2 = walls.get(Math.round(s * 1000))!.read(phase);
       return (
         targetRadius(s, Math.atan2(p[1], p[0])) -
         Math.hypot(p[0], p[1]) -
         carried(s, phase)
       );
-    };
+    }
     for (const window of WINDOWS) {
       const relief: IAutoMovieLoftRelief | undefined = (
         stored().reliefs ?? []
@@ -1480,8 +1493,9 @@ namespace FamilyConicLowerTrunk {
           ),
       );
       // The coarsest grid within the bound of the net at the stored grid, as stage B2 searched (rows, columns, both; the shares in turn).
-      const size = (r: number, c: number): number =>
-        storedCount(r, c, window.mirror);
+      function size(r: number, c: number): number {
+        return storedCount(r, c, window.mirror);
+      }
       let best: { net: IAutoMovieLoftRelief; max: number } = { net, max: 0 };
       for (const pick of [
         [true, false],
@@ -1542,7 +1556,7 @@ namespace FamilyConicLowerTrunk {
         leftBands.set(bandOf(s), into);
       }
     // Each net's free controls by band: a control of row `i` of `R` stands at its Greville station, parameter `i - 1` of `[0, R - 3]`.
-    const controls = (grid: "storedGrid" | "coarse"): Map<number, number> => {
+    function controls(grid: "storedGrid" | "coarse"): Map<number, number> {
       const counted: Map<number, number> = new Map();
       for (const net of nets) {
         const [R, Cc]: [number, number] = net[grid];
@@ -1562,7 +1576,7 @@ namespace FamilyConicLowerTrunk {
         }
       }
       return counted;
-    };
+    }
     const [storedControls, coarseControls]: Map<number, number>[] = [
       controls("storedGrid"),
       controls("coarse"),
@@ -1849,13 +1863,14 @@ namespace FamilyConicLowerTrunk {
   const BAND_MM: number = 40;
 
   /** The band a station falls in, by its first station. */
-  const bandOf = (s: number): number =>
-    START +
+  function bandOf(s: number): number {
+    return START +
     Math.min(
       Math.floor((TO - START - 1e-9) / BAND_MM),
       Math.floor((s - START) / BAND_MM),
     ) *
       BAND_MM;
+  }
 
   /**
    * `bands`: each fitted layout's residual against the target by `BAND_MM` band (max, p99, RMS), and its residual nets' controls by band:
@@ -1909,7 +1924,7 @@ namespace FamilyConicLowerTrunk {
         }
         residual.set(bandOf(s), into);
       }
-      const controls = (grid: "storedGrid" | "coarse"): Map<number, number> => {
+      function controls(grid: "storedGrid" | "coarse"): Map<number, number> {
         const counted: Map<number, number> = new Map();
         for (const net of row.nets) {
           const [R, Cc]: [number, number] = net[grid];
@@ -1926,7 +1941,7 @@ namespace FamilyConicLowerTrunk {
           }
         }
         return counted;
-      };
+      }
       const [atStored, atCoarse]: Map<number, number>[] = [
         controls("storedGrid"),
         controls("coarse"),

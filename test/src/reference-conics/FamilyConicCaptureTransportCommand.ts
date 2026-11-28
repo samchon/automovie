@@ -17,7 +17,7 @@ namespace FamilyConicCaptureTransportCommand {
    */
   export async function main(): Promise<void> {
     const args: string[] = process.argv.slice(2);
-    const option: (key: string) => string = (key: string): string => {
+    function option(key: string): string {
       const found: string[] = args.filter(
         (arg: string): boolean => arg === key || arg.startsWith(key + "="),
       );
@@ -28,7 +28,7 @@ namespace FamilyConicCaptureTransportCommand {
       )
         throw new Error(key + " requires one absolute path");
       return found[0]!.slice(key.length + 1);
-    };
+    }
     const root: string = path.resolve(
       process.cwd(),
       process.cwd().toLowerCase().endsWith("test") ? ".." : ".",

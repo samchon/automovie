@@ -45,10 +45,10 @@ export namespace AutoMovieHumanFootSectors {
     );
     const starts: number[] = [0];
     for (const n of shares) starts.push(starts[starts.length - 1]! + n);
-    const pointOf = (
+    function pointOf(
       p: IAutoMovieHumanFootSectors.IPiece,
       f: number,
-    ): AutoMovieVector2Tuple => {
+    ): AutoMovieVector2Tuple {
       const L: number = p.lengths[p.lengths.length - 1]!;
       const target: number = Math.min(1, Math.max(0, f)) * L;
       let lo: number = 0;
@@ -63,7 +63,7 @@ export namespace AutoMovieHumanFootSectors {
       const a: AutoMovieVector2Tuple = p.points[lo]!;
       const b: AutoMovieVector2Tuple = p.points[hi]!;
       return [a[0] + w * (b[0] - a[0]), a[1] + w * (b[1] - a[1])];
-    };
+    }
     return {
       at: (t: number): AutoMovieVector2Tuple => {
         const x: number = (G.wrap(t) / G.TWO_PI) * total;

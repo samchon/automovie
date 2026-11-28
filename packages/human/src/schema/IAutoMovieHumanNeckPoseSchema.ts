@@ -5,10 +5,9 @@ import type { IAutoMovieHumanAtlantoOccipitalPoseSchema } from "./IAutoMovieHuma
 import type { IAutoMovieHumanCervicalPoseSchema } from "./IAutoMovieHumanCervicalPoseSchema";
 
 /**
- * Typia admission/schema metadata for IAutoMovieHumanNeckPose. The canonical
- * shape belongs to interface; this refinement adds its existing ranges and
- * nested schema metadata. Import this schema type when generating validators or
- * schemas: the plain canonical type intentionally carries no typia dependency.
+ * Optional neck and head joint offsets for typia validation, in degrees from
+ * anatomical neutral. Specify skull-to-atlas nod and tilt, atlas rotation or
+ * lower cervical motion independently.
  */
 export type IAutoMovieHumanNeckPoseSchema = IAutoMovieHumanNeckPose & {
   /** Skull on C1: the nod. */

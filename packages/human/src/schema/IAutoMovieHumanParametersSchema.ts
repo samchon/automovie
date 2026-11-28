@@ -9,10 +9,9 @@ import type { IAutoMovieHumanPigmentationSchema } from "./IAutoMovieHumanPigment
 import type { IAutoMovieHumanPoseSchema } from "./IAutoMovieHumanPoseSchema";
 
 /**
- * Typia admission/schema metadata for IAutoMovieHumanParameters. The canonical
- * shape belongs to interface; this refinement adds its existing ranges and
- * nested schema metadata. Import this schema type when generating validators or
- * schemas: the plain canonical type intentionally carries no typia dependency.
+ * Complete Human input for a typia validator or generated schema. Body and
+ * head measurements are required. Extremities, appearance, pigmentation, pose
+ * and expression carry their own units and constraints when supplied.
  */
 export type IAutoMovieHumanParametersSchema = IAutoMovieHumanParameters & {
   /** Body tapes, lengths, skeletal breadths, landmark heights and composition. */
@@ -30,10 +29,7 @@ export type IAutoMovieHumanParametersSchema = IAutoMovieHumanParameters & {
   /** Constitutive skin and iris pigmentation. */
   pigmentation?: IAutoMovieHumanPigmentationSchema;
 
-  /**
-   * Clinical pose channels in degrees, except jaw distances in millimetres;
-   * omitted channels use the evaluator's neutral defaults.
-   */
+  /** Clinical pose channels in degrees, except jaw distances in millimetres; omitted channels use the evaluator's neutral defaults. */
   pose?: IAutoMovieHumanPoseSchema;
 
   /** Facial action-unit intensities. */

@@ -1,7 +1,10 @@
 import type { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
 import { FamilyConicOriginalCatalog as Original } from "./FamilyConicOriginalCatalog";
 import type { FamilyConicSourceCapture as Source } from "./FamilyConicSourceCapture";
-import { AutoMovieHumanConicLoft as H, AutoMovieHumanF1 as F1 } from "@automovie/human";
+import {
+  AutoMovieHumanConicLoft as H,
+  AutoMovieHumanF1 as F1,
+} from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
@@ -37,9 +40,9 @@ export namespace FamilyConicSourcePreparation {
   ): IAutoMovieHumanF1.IAssembly {
     if (names.length === 0) return assembly;
     const found: Set<string> = new Set();
-    const family: (source: IAutoMovieHumanConicLoft.IFamily) => IAutoMovieHumanConicLoft.IFamily = (
+    function family(
       source: IAutoMovieHumanConicLoft.IFamily,
-    ): IAutoMovieHumanConicLoft.IFamily => {
+    ): IAutoMovieHumanConicLoft.IFamily {
       if (source.reliefs === undefined) return source;
       const reliefs: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]> = source.reliefs.filter(
         (feature: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number]): boolean => {
@@ -51,7 +54,7 @@ export namespace FamilyConicSourcePreparation {
       return reliefs.length === source.reliefs.length
         ? source
         : { ...source, reliefs };
-    };
+    }
     const body: typeof assembly.body = {
       trunk: family(assembly.body.trunk),
       arm: family(assembly.body.arm),
@@ -69,7 +72,6 @@ export namespace FamilyConicSourcePreparation {
     );
     const helix: IAutoMovieHumanConicLoft.IFamily = family(assembly.helix);
     const antihelix: IAutoMovieHumanConicLoft.IFamily = family(assembly.antihelix);
-    const axilla: IAutoMovieHumanConicLoft.IFamily = family(assembly.axilla);
     const concha: IAutoMovieHumanConicLoft.IFamily = family(assembly.concha);
     const nostril: IAutoMovieHumanConicLoft.IFamily = family(assembly.nostril);
     const missing: string[] = names.filter(
@@ -85,7 +87,6 @@ export namespace FamilyConicSourcePreparation {
       digits,
       helix,
       antihelix,
-      axilla,
       concha,
       nostril,
       families: [
@@ -93,7 +94,6 @@ export namespace FamilyConicSourcePreparation {
         helix,
         antihelix,
         ...digits.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family),
-        axilla,
         concha,
         nostril,
       ],
@@ -162,24 +162,24 @@ export namespace FamilyConicSourcePreparation {
         ? "cutter-family-original"
         : "family-original";
       let scope: ReturnType<typeof F1.sourceScope> | null | undefined;
-      const active: () => IAutoMovieHumanConicLoft.IFamily = (): IAutoMovieHumanConicLoft.IFamily => {
+      function active(): IAutoMovieHumanConicLoft.IFamily {
         if (scope === undefined)
           scope =
             bodyKey === undefined ? null : F1.sourceScope(assembly, bodyKey);
         return scope?.family ?? family;
-      };
-      const fixed: (name?: string) => IAutoMovieViewPart = (
+      }
+      function fixed(
         name?: string,
-      ): IAutoMovieViewPart => {
+      ): IAutoMovieViewPart {
         reads.authoredFamilyFactory++;
         const reference: IAutoMovieHumanConicLoft.IFamily = assembly.reference(family.name);
         return H.source(
           name === undefined ? reference : H.mirror(reference, name),
         );
-      };
-      const read: (name?: string) => IAutoMovieViewPart = (
+      }
+      function read(
         name?: string,
-      ): IAutoMovieViewPart => {
+      ): IAutoMovieViewPart {
         reads.actualFamilyFactory++;
         const member: IAutoMovieHumanConicLoft.IFamily =
           name === undefined ? active() : H.mirror(active(), name);
@@ -199,7 +199,7 @@ export namespace FamilyConicSourcePreparation {
             "Actual native canonical source is unavailable; an ordinary re-created sampling grid is not a production source fallback",
           );
         return H.source(member);
-      };
+      }
       entries.push({
         id: family.name,
         role,

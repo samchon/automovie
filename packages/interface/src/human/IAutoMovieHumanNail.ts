@@ -223,13 +223,7 @@ export namespace IAutoMovieHumanNail {
      * turn about the long axis that would level the skin's two edges at that
      * station alone, radians.
      */
-    profile: {
-      along: number;
-      middle: number;
-      height: number;
-      edge: number;
-      turn: number;
-    }[];
+    profile: INailProfileItem[];
   }
 
   /** The outline object of {@link INail}. */
@@ -263,5 +257,14 @@ export namespace IAutoMovieHumanNail {
      * nail's.
      */
     floor: number;
+  }
+
+  /** One element of `profile` of `INail`. */
+  export interface INailProfileItem {
+    along: number;
+    middle: number;
+    height: number;
+    edge: number;
+    turn: number;
   }
 }

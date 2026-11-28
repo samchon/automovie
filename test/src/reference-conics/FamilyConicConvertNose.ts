@@ -29,7 +29,9 @@ export namespace FamilyConicConvertNose {
         if (section.ends === undefined) return { s: row.y, points };
         // The closure runs round the back (phase pi) from one skin end to the other, counter-clockwise.
         const [a, b] = section.ends.map((p: C.P): number => Math.atan2(p[1] - POINT[1], p[0] - POINT[0]));
-        const wrap = (x: number): number => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        function wrap(x: number): number {
+          return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        }
         const closure: [number, number] = wrap(Math.PI - a!) < wrap(b! - a!) ? [a!, b!] : [b!, a!];
         return { s: row.y, points, closure };
       });

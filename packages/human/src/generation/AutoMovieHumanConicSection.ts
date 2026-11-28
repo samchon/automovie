@@ -5,6 +5,8 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
+import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
+
 /**
  * One section of a conic family as a short vector of named shape numbers,
  * read through a layout of anchors.
@@ -220,7 +222,9 @@ export namespace AutoMovieHumanConicSection {
     freed: readonly number[] = [],
   ): IAutoMovieHumanConicSection.ILayout {
     // A least per arc names the base's arcs, which the inserted features split; it has no reading on the featured layout.
-    if (typeof base.least === "object")
+    const least: IAutoMovieHumanConicSection.Least | undefined =
+      admitHumanConicLeast(base.least);
+    if (least?.type === "perArc")
       throw new Error(
         "featured: a least per arc does not carry over to inserted features",
       );
@@ -229,7 +233,7 @@ export namespace AutoMovieHumanConicSection {
         throw new Error(`featured: anchor ${k} of the base is not a median`);
     return {
       mirror: base.mirror,
-      ...(base.least === undefined ? {} : { least: base.least }),
+      ...(least === undefined ? {} : { least }),
       anchors: base.anchors.flatMap(
         (
           anchor: IAutoMovieHumanConicSection.IAnchor,
@@ -282,12 +286,9 @@ export namespace AutoMovieHumanConicSection {
     const K: number = base.anchors.length;
     const arcs: number = base.mirror ? K - 1 : K;
     // The base arc `k` as homogeneous controls: its ends, and the meeting of their tangents weighted by the arc's middle weight.
-    const controls = (
+    function controls(
       k: number,
-    ): {
-      p: [AutoMovieVector2Tuple, AutoMovieVector2Tuple, AutoMovieVector2Tuple];
-      w: number;
-    } => {
+    ): IConvertControlsResult {
       const p0: AutoMovieVector2Tuple = chain.points[
         k
       ] as AutoMovieVector2Tuple;
@@ -310,13 +311,13 @@ export namespace AutoMovieHumanConicSection {
         ],
         w: rho / (1 - rho),
       };
-    };
+    }
     // The blossom of the arc's homogeneous quadratic at (s, t): a weighted point.
-    const blossom = (
+    function blossom(
       k: number,
       s: number,
       t: number,
-    ): { x: AutoMovieVector2Tuple; weight: number } => {
+    ): IConvertBlossomResult {
       const { p, w } = controls(k);
       const b0: number = (1 - s) * (1 - t),
         b1: number = ((1 - s) * t + s * (1 - t)) * w,
@@ -329,12 +330,12 @@ export namespace AutoMovieHumanConicSection {
         ],
         weight,
       };
-    };
+    }
     // The point and the heading of travel on arc `k` at `t`.
-    const at = (
+    function at(
       k: number,
       t: number,
-    ): { point: AutoMovieVector2Tuple; heading: number } => {
+    ): IConvertAtResult {
       const { p, w } = controls(k);
       const point: AutoMovieVector2Tuple = blossom(k, t, t).x;
       // The derivative of the rational curve: (N' D - N D') / D^2, whose direction is that of N' D - N D'.
@@ -361,22 +362,23 @@ export namespace AutoMovieHumanConicSection {
         dN[1] * D - N[1] * dD,
       ];
       return { point, heading: Math.atan2(d[1], d[0]) };
-    };
+    }
     // Each target anchor as a base arc and a rational parameter on it (an end of an arc for a base anchor).
-    const placed: { arc: number; t: number }[] = [];
+    const placed: IConvertPlacedItem[] = [];
     // The frame chord of a run inserted on base arc `k`: the extremes either side of it in the base (`frame` on the base layout).
-    const chordOf = (
+    function chordOf(
       k: number,
-    ): [AutoMovieVector2Tuple, AutoMovieVector2Tuple] => {
-      const extreme = (j: number): boolean =>
-        ["u", "v"].includes(base.anchors[(j + K) % K]!.kind);
+    ): [AutoMovieVector2Tuple, AutoMovieVector2Tuple] {
+      function extreme(j: number): boolean {
+        return ["u", "v"].includes(base.anchors[(j + K) % K]!.kind);
+      }
       const before: number = around(k, K, -1, extreme, "featured");
       const after: number = around((k + 1) % K, K, 1, extreme, "featured");
       return [
         chain.points[before] as AutoMovieVector2Tuple,
         chain.points[after] as AutoMovieVector2Tuple,
       ];
-    };
+    }
     base.anchors.forEach(
       (_: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
         placed.push({ arc: Math.min(k, arcs - 1), t: k < arcs ? 0 : 1 });
@@ -394,13 +396,13 @@ export namespace AutoMovieHumanConicSection {
         const [c0, c1]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] =
           chordOf(k);
         const d: AutoMovieVector2Tuple = [c1[0] - c0[0], c1[1] - c0[1]];
-        const project = (t: number): number => {
+        function project(t: number): number {
           const q: AutoMovieVector2Tuple = blossom(k, t, t).x;
           return (
             ((q[0] - c0[0]) * d[0] + (q[1] - c0[1]) * d[1]) /
             (d[0] * d[0] + d[1] * d[1] || 1)
           );
-        };
+        }
         const [s0, s1]: [number, number] = [project(0), project(1)];
         for (let j: number = 1; j <= n; ++j) {
           const target: number = s0 + ((s1 - s0) * j) / (n + 1);
@@ -467,7 +469,7 @@ export namespace AutoMovieHumanConicSection {
           );
         if (k === 0 || target.anchors[k - 1]!.kind !== "f") previous = 0;
         const [before, after]: [number, number] = frame(k, target);
-        const read: { values: [number, number, number]; t: number } = unplace(
+        const read: IConvertRead = unplace(
           points[before]!,
           points[after]!,
           points[k]!,
@@ -561,8 +563,9 @@ export namespace AutoMovieHumanConicSection {
     layout: IAutoMovieHumanConicSection.ILayout,
   ): IAutoMovieHumanConicSection.FrameResult {
     const K: number = layout.anchors.length;
-    const extreme = (j: number): boolean =>
-      ["u", "v"].includes(layout.anchors[j]!.kind);
+    function extreme(j: number): boolean {
+      return ["u", "v"].includes(layout.anchors[j]!.kind);
+    }
     return [
       around((k + K - 1) % K, K, -1, extreme, "frame"),
       around((k + 1) % K, K, 1, extreme, "frame"),
@@ -632,7 +635,9 @@ export namespace AutoMovieHumanConicSection {
     done: readonly (AutoMovieVector2Tuple | null)[],
   ): IAutoMovieHumanConicSection.NeighboursResult {
     const K: number = done.length;
-    const resolved = (j: number): boolean => done[j] !== null;
+    function resolved(j: number): boolean {
+      return done[j] !== null;
+    }
     return [
       around((k + K - 1) % K, K, -1, resolved, "neighbours"),
       around((k + 1) % K, K, 1, resolved, "neighbours"),
@@ -653,7 +658,12 @@ export namespace AutoMovieHumanConicSection {
     layout: IAutoMovieHumanConicSection.ILayout,
     arc: number = 0,
   ): number {
-    return Math.min(FAIR, Math.max(leastOf(layout, arc) ?? 0, clamp(value)));
+    return boundedShoulder(value, leastOf(layout, arc) ?? 0);
+  }
+
+  /** Confine a stored shoulder under the arc's known lower limit. */
+  function boundedShoulder(value: number, least: number): number {
+    return Math.min(FAIR, Math.max(least, clamp(value)));
   }
 
   /**
@@ -667,12 +677,13 @@ export namespace AutoMovieHumanConicSection {
     layout: IAutoMovieHumanConicSection.ILayout,
     arc: number,
   ): number | undefined {
-    if (layout.least === undefined || typeof layout.least === "number")
-      return layout.least;
-    const own: number | undefined = layout.least[arc];
+    const least: IAutoMovieHumanConicSection.Least | undefined =
+      admitHumanConicLeast(layout.least);
+    if (least === undefined || least.type === "uniform") return least?.shoulder;
+    const own: number | undefined = least.shoulders[arc];
     if (own === undefined)
       throw new Error(
-        `leastOf: the layout lists ${layout.least.length} least shoulders and has no arc ${arc}`,
+        `leastOf: the layout lists ${least.shoulders.length} least shoulders and has no arc ${arc}`,
       );
     return own;
   }
@@ -699,13 +710,57 @@ export namespace AutoMovieHumanConicSection {
     values: readonly number[],
     layout: IAutoMovieHumanConicSection.ILayout,
   ): IAutoMovieHumanConicSection.IChain {
+    return prepare(layout)(values);
+  }
+
+  /**
+   * Prepare the field offsets, guide order and anchor dependencies of a fixed
+   * section layout. The returned reader resolves each new field vector into
+   * independent points, tangents and shoulders.
+   *
+   * @param layout The fixed layout for every section read in this scope.
+   * @returns The original section law applied to one field vector at a time.
+   * @evidence contracts/development/implementation.md#principled-implementation Reuses the original layout offsets, extreme frame, dependent anchor order and arc limits. The section still resolves in their original order with the same geometric operations.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Layout scans, dependency sort and arc minimum selection occur once for the requested layout. Each field reading allocates only its own section data.
+   * @evidence contracts/development/implementation.md#reuse-equivalent-work The closure borrows the fixed layout and its prepared topology for the caller's scope. No section result is retained between readings.
+   * @evidence contracts/development/common.md#meaningful-documentation States the required fixed layout and the independent output of each field reading.
+   */
+  export function prepare(
+    layout: IAutoMovieHumanConicSection.ILayout,
+  ): (values: readonly number[]) => IAutoMovieHumanConicSection.IChain {
+    const plan = planLayout(layout);
+    return (values) => resolveLayout(values, layout, plan);
+  }
+
+  /** Read the static relationships between anchors and arcs. */
+  function planLayout(layout: IAutoMovieHumanConicSection.ILayout) {
     const K: number = layout.anchors.length;
+    const { at, shoulders } = offsets(layout);
+    const boxed: number[] = layout.anchors.flatMap((anchor, k) =>
+      anchor.guide === true ? [k] : [],
+    );
+    const frames = layout.anchors.map((anchor, k) =>
+      anchor.kind === "f" ? frame(k, layout) : null,
+    );
+    const ordered = dependents(layout);
+    const arcs = Array.from({ length: K }, (_, k) => {
+      const arc = layout.mirror && k === K - 1 ? K - 2 : k;
+      return { arc, least: leastOf(layout, arc) ?? 0 };
+    });
+    return { K, at, shoulders, boxed, frames, ordered, arcs };
+  }
+
+  /** Resolve new fields against a prepared layout using independent sections. */
+  function resolveLayout(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+    plan: ReturnType<typeof planLayout>,
+  ): IAutoMovieHumanConicSection.IChain {
+    const { K, at, shoulders, boxed, frames, ordered, arcs } = plan;
     const points: (AutoMovieVector2Tuple | null)[] =
       new Array<AutoMovieVector2Tuple | null>(K).fill(null);
     const tangents: (AutoMovieVector2Tuple | null)[] =
       new Array<AutoMovieVector2Tuple | null>(K).fill(null);
-    const { at, shoulders }: { at: number[]; shoulders: number } =
-      offsets(layout);
 
     // Extremes first: an extreme's tangent follows the counter-clockwise travel of the chain.
     layout.anchors.forEach(
@@ -724,9 +779,6 @@ export namespace AutoMovieHumanConicSection {
     // A guide that reaches its box's corner leaves its arc no first leg. Where one point of a section is both its forward
     // and its side extreme (a section standing like a diamond in its chart) the touch offset would do exactly that, so each
     // guide is held inside the share CORNER of the way to the corners its two neighbouring guides set.
-    const boxed: number[] = layout.anchors
-      .map((_: IAutoMovieHumanConicSection.IAnchor, k: number): number => k)
-      .filter((k: number): boolean => layout.anchors[k]!.guide === true);
     if (!layout.mirror && boxed.length === 4)
       boxed.forEach((k: number, q: number): void => {
         const across: 0 | 1 = q % 2 === 0 ? 1 : 0;
@@ -746,12 +798,9 @@ export namespace AutoMovieHumanConicSection {
       (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
         if (anchor.kind !== "f") return;
         if (k === 0 || layout.anchors[k - 1]!.kind !== "f") previous = 0;
-        const [before, after]: [number, number] = frame(k, layout);
+        const [before, after] = frames[k]!;
         previous = along(previous, values[at[k]!]!);
-        const placed: {
-          point: AutoMovieVector2Tuple;
-          tangent: AutoMovieVector2Tuple;
-        } = place(
+        const placed: IResolvePlaced = place(
           points[before]!,
           points[after]!,
           previous,
@@ -764,7 +813,7 @@ export namespace AutoMovieHumanConicSection {
     );
 
     // Then the anchors that stand on their neighbours' triangle or chord, lower levels first.
-    for (const k of dependents(layout)) {
+    for (const k of ordered) {
       const [before, after]: [number, number] = neighbours(k, points);
       const p0: AutoMovieVector2Tuple = points[before]!;
       const p2: AutoMovieVector2Tuple = points[after]!;
@@ -801,13 +850,14 @@ export namespace AutoMovieHumanConicSection {
       shoulders: [],
     };
     const guides: number[] = [];
-    const rho = (arc: number): number =>
-      shoulder(values[shoulders + arc]!, layout, arc);
+    function rho({ arc, least }: (typeof arcs)[number]): number {
+      return boundedShoulder(values[shoulders + arc]!, least);
+    }
     for (let k: number = 0; k < K; ++k) {
       if (layout.anchors[k]!.guide === true) guides.push(input.points.length);
       input.points.push(points[k]!);
       input.tangents.push(tangents[k]!);
-      input.shoulders.push(rho(layout.mirror && k === K - 1 ? K - 2 : k));
+      input.shoulders.push(rho(arcs[k]!));
     }
     if (layout.mirror)
       for (let k: number = K - 2; k >= 1; --k) {
@@ -818,7 +868,7 @@ export namespace AutoMovieHumanConicSection {
           guides.push(input.points.length);
         input.points.push([points[k]![0], -points[k]![1]]);
         input.tangents.push([-tangents[k]![0], tangents[k]![1]]);
-        input.shoulders.push(rho(k - 1));
+        input.shoulders.push(rho(arcs[k - 1]!));
       }
     return { input, guides };
   }
@@ -845,13 +895,13 @@ export namespace AutoMovieHumanConicSection {
     k: number,
   ): number[] {
     const chain: IAutoMovieViewChain.IInput = resolve(values, layout).input;
-    const triangle = (
+    function triangle(
       a: number,
     ): [
       AutoMovieVector2Tuple,
       AutoMovieVector2Tuple,
       AutoMovieVector2Tuple,
-    ] => {
+    ] {
       const p0: AutoMovieVector2Tuple = chain.points[
         a
       ] as AutoMovieVector2Tuple;
@@ -868,19 +918,20 @@ export namespace AutoMovieHumanConicSection {
         ),
         p2,
       ];
-    };
-    const turn = (
+    }
+    function turn(
       [p0, p1, p2]: [
         AutoMovieVector2Tuple,
         AutoMovieVector2Tuple,
         AutoMovieVector2Tuple,
       ],
       leg: number,
-    ): number =>
-      Math.abs(
+    ): number {
+      return Math.abs(
         (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0]),
       ) /
       leg ** 3;
+    }
     const [b0, b1, b2]: [
       AutoMovieVector2Tuple,
       AutoMovieVector2Tuple,
@@ -899,18 +950,20 @@ export namespace AutoMovieHumanConicSection {
       [a0, a1, a2],
       Math.hypot(a1[0] - a0[0], a1[1] - a0[1]),
     );
-    const weight = (rho: number): number => rho / (1 - rho);
+    function weight(rho: number): number {
+      return rho / (1 - rho);
+    }
     const target: number = Math.sqrt(
       (before / weight(chain.shoulders[k - 1]!) ** 2) *
         (after / weight(chain.shoulders[k]!) ** 2),
     );
-    const shoulder = (factor: number, arc: number): number => {
+    function shoulder(factor: number, arc: number): number {
       const w: number = Math.sqrt(factor / target);
       return Math.min(
         FAIR,
         Math.max(leastOf(layout, arc) ?? EDGE, w / (1 + w)),
       );
-    };
+    }
     const out: number[] = [...values];
     const { shoulders }: { shoulders: number } = offsets(layout);
     out[shoulders + k - 1] = shoulder(before, k - 1);
@@ -942,6 +995,24 @@ export namespace AutoMovieHumanConicSection {
    * Largest share of the way to a box corner that a guide's touch offset may take.
    */
   const CORNER: number = 0.92;
+
+  interface IConvertControlsResult {
+    p: [AutoMovieVector2Tuple, AutoMovieVector2Tuple, AutoMovieVector2Tuple];
+    w: number;
+  }
+
+  interface IConvertBlossomResult { x: AutoMovieVector2Tuple; weight: number }
+
+  interface IConvertAtResult { point: AutoMovieVector2Tuple; heading: number }
+
+  interface IConvertPlacedItem { arc: number; t: number }
+
+  interface IConvertRead { values: [number, number, number]; t: number }
+
+  interface IResolvePlaced {
+    point: AutoMovieVector2Tuple;
+    tangent: AutoMovieVector2Tuple;
+  }
 }
 
 /*

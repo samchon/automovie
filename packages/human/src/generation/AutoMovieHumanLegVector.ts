@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -12,7 +16,7 @@ export namespace AutoMovieHumanLegVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    return AutoMovieEngineSolidVector.add(a, b);
   }
 
   /** Difference `a - b` of any three-component lists. */
@@ -20,7 +24,10 @@ export namespace AutoMovieHumanLegVector {
     a: readonly number[],
     b: readonly number[],
   ): AutoMovieVector3Tuple {
-    return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+    return AutoMovieEngineSolidVector.sub(
+      a as Readonly<AutoMovieVector3Tuple>,
+      b as Readonly<AutoMovieVector3Tuple>,
+    );
   }
 
   /** Scalar multiple. */
@@ -28,12 +35,15 @@ export namespace AutoMovieHumanLegVector {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return [a[0] * s, a[1] * s, a[2] * s];
+    return AutoMovieEngineSolidVector.scale(a, s);
   }
 
   /** Dot product. */
   export function dot(a: readonly number[], b: readonly number[]): number {
-    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    return AutoMovieEngineSolidVector.dot(
+      a as Readonly<AutoMovieVector3Tuple>,
+      b as Readonly<AutoMovieVector3Tuple>,
+    );
   }
 
   /** Cross product. */
@@ -41,16 +51,12 @@ export namespace AutoMovieHumanLegVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /** Euclidean length. */
   export function norm(a: AutoMovieVector3Tuple): number {
-    return Math.hypot(a[0], a[1], a[2]);
+    return AutoMovieEngineSolidVector.norm(a);
   }
 
   /** Unit vector; a zero vector stays zero. */
@@ -91,13 +97,11 @@ export namespace AutoMovieHumanLegVector {
 
   /** Smoothstep clamped to [0, 1]. */
   export function smooth(x: number): number {
-    const t: number = Math.min(1, Math.max(0, x));
-    return t * t * (3 - 2 * t);
+    return AutoMovieEngineEnvelope.smooth(x);
   }
 
   /** Smootherstep clamped to [0, 1], flat to the second derivative at both ends. */
   export function fifth(x: number): number {
-    const t: number = Math.min(1, Math.max(0, x));
-    return t * t * t * (t * (6 * t - 15) + 10);
+    return AutoMovieEngineEnvelope.smoother(x);
   }
 }

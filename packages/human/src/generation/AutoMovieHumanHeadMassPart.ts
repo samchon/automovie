@@ -15,41 +15,41 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadMassProfile } from "./AutoMovieHumanHeadMassProfile";
-import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
 import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
+import { AutoMovieHumanHeadMassProfile } from "./AutoMovieHumanHeadMassProfile";
+import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
 
 /**
- * The head mass and its neck (cranium, face and neck without the nose, lips and
- * ears) as a part drawn from its three views, the input of the view-to-section
- * operator (`AutoMovieEngineViewLoft`).
+ * The head mass and its neck (cranium, face and neck without the nose,
+ * lips and ears) as a part drawn from its three views, the input of the
+ * view-to-section operator (`AutoMovieViewLoft`).
  *
- * - Side view: the actual upper front source and lower conic-template band share
- *   their endpoint value and parameter jets through one root-clock bridge. A
- *   clinical cohort's C is not a skin point or flat skin jet. B, the median
- *   back profile (`AutoMovieHumanHeadBackProfile`), down the nape to the neck
- *   ring.
- * - Front view: L, the head's front-view silhouette, one outline through the
- *   vertex, the eurion's level (half the head breadth), the tragion's (half the
- *   cranial base width t-t), the gonion's (half go-go) and the neck's original
- *   radius source, whose normal plane and named base course have distinct
- *   measurement definitions.
- * - Axis: parallel level planes whose source origin drifts from the neck centre
- *   to the skull's centre. An axis leaning to the neck tilted the sections
- *   under the tragion, so the lowest ran from behind the ear to under the chin
- *   and their outlines flared out past the jaw.
- * - Fullness: the vault's quarters take the conic shoulder of the retained
- *   horizontal super-ellipse proxy (`AutoMovieHumanHeadVault.closing`, `r =
- *   2^(1 - 1/n) - 1`, the share of the diagonal point of `|x/a|^n + |z/b|^n =
- *   1`); the face's front quarters depart to the face plan's exponent under the
- *   nasion and return to the vault's over the forehead.
+ * - Side view: the actual upper front source and lower conic-template band
+ *   share their endpoint value and parameter jets through one root-clock
+ *   bridge. A clinical cohort's C is not a skin point or flat skin jet.
+ *   B, the median back profile
+ *   (`AutoMovieHumanHeadBackProfile`), down the nape to the neck ring.
+ * - Front view: L, the head's front-view silhouette, one outline through
+ *   the vertex, the eurion's level (half the head breadth), the tragion's
+ *   (half the cranial base width t-t), the gonion's (half go-go) and the
+ *   neck's original radius source, whose normal plane and named base course
+ *   have distinct measurement definitions.
+ * - Axis: parallel level planes whose source origin drifts from the neck
+ *   centre to the skull's centre. An axis leaning to the neck tilted
+ *   the sections under the tragion, so the lowest ran from behind the ear to
+ *   under the chin and their outlines flared out past the jaw.
+ * - Fullness: the vault's quarters take the conic shoulder of the
+ *   retained horizontal super-ellipse proxy
+ *   (`AutoMovieHumanHeadVault.closing`, `r = 2^(1 - 1/n) - 1`, the share of
+ *   the diagonal point of `|x/a|^n + |z/b|^n = 1`); the face's front quarters
+ *   depart to the face plan's exponent under the nasion and return to the
+ *   vault's over the forehead.
  *
- * The vertex is a pole. The actual lower domain starts at the supplied regular
- * neck boundary. Original support controls below it preserve the same scalar
- * functions without exposing an overlap. Public head-tape closure on the actual
- * oblique source course remains distinct from the horizontal proxy and the
- * final joined skin.
+ * The vertex is a pole. The actual lower domain starts at the supplied
+ * regular neck boundary. Original support controls below it preserve the
+ * same scalar functions without exposing an overlap. Public head-tape closure on the actual oblique source course
+ * remains distinct from the horizontal proxy and the final joined skin.
  *
  * @evidence contracts/common.md#principled-implementation Authors the four signed original scalar fields and level-plane axis; the lower actual neck source and upper head share a root-clock bridge with their available endpoint jets.
  * @evidence contracts/common.md#clear-and-simple-design One mass part feeds source readers, raw lofting and the invocation-bound production leaf.
@@ -103,11 +103,10 @@ export namespace AutoMovieHumanHeadMassPart {
    * The head mass as a view part.
    *
    * @param plan The landmark skeleton, the vault exponent solved.
-   * @param faceExponent The face plan's super-ellipse exponent
-   *   (`AutoMovieHumanFacePlan.exponent`); absent, the head prior's row.
-   * @param bottom The neck base's station, inside the trunk; absent, the neck
-   *   ring's height.
+   * @param faceExponent The face plan's super-ellipse exponent (`AutoMovieHumanFacePlan.exponent`); absent, the head prior's row.
+   * @param bottom The neck base's station, inside the trunk; absent, the neck ring's height.
    * @returns The part, chain name `head.mass`.
+   *
    * @evidence contracts/common.md#principled-implementation Prepares actual level-plane coordinate sources, signed outlines and per-quarter native fullness; named lateral constraints read the same original front field emitted to production.
    * @evidence contracts/common.md#clear-and-simple-design Returns one original view part and delegates every loft, join and skin to the engine.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Refuses nonpositive supports and failed scalar admission; it neither pins clinical C nor moves the head onto a realized trunk.
@@ -130,10 +129,11 @@ export namespace AutoMovieHumanHeadMassPart {
   }
 
   /**
-   * The conic shoulder of a quarter super-ellipse of exponent `n`: its diagonal
-   * point `2^(-1/n) (a, b)` written as `(1 + r)(a, b) / 2`.
+   * The conic shoulder of a quarter super-ellipse of exponent `n`: its
+   * diagonal point `2^(-1/n) (a, b)` written as `(1 + r)(a, b) / 2`.
    *
    * @param n The exponent, 2 for the ellipse.
+   *
    * @evidence contracts/common.md#principled-implementation Transfers a Lame diagonal to the existing conic shoulder convention.
    * @evidence contracts/common.md#clear-and-simple-design One scalar conversion is shared by the mass's vault and face quarters.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts The declared shoulder bounds are representation policy, not actual tape closure or measured curvature.
@@ -147,16 +147,17 @@ export namespace AutoMovieHumanHeadMassPart {
   }
 
   /**
-   * Clinical C from Legan and Burstone 1980 pp745-746, Fig1 and Table1. Their
-   * constructed Gn' is Sn-Pg' intersected by the line from Me' making
-   * Sn-Gn'-C=100 degrees. C then stands Sn-Gn'/1.2 along that posterior line.
-   * The posterior branch and population means are explicit construction
-   * assumptions; neither contour Gn nor an individual neck tangent/curvature is
-   * supplied by the public inputs. This is a sagittal two-dimensional segment
-   * ratio, not a vertical-height projection.
+   * Clinical C from Legan and Burstone 1980 pp745-746, Fig1 and Table1.
+   * Their constructed Gn' is Sn-Pg' intersected by the line from Me'
+   * making Sn-Gn'-C=100 degrees. C then stands Sn-Gn'/1.2 along that
+   * posterior line. The posterior branch and population means are explicit
+   * construction assumptions; neither contour Gn nor an individual neck
+   * tangent/curvature is supplied by the public inputs. This is a sagittal
+   * two-dimensional segment ratio, not a vertical-height projection.
    *
    * @param plan The landmark skeleton.
    * @returns `[x, y]`, mm.
+   *
    * @evidence contracts/common.md#principled-implementation Intersects the adopted clinical sagittal construction and applies its cohort segment ratio.
    * @evidence contracts/common.md#clear-and-simple-design A diagnostic datum is separate from production front-source authoring.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not impose that datum, a flat jet or cohort mean as an individual skin target; a singular intersection throws.
@@ -177,10 +178,8 @@ export namespace AutoMovieHumanHeadMassPart {
     const ux: number = Math.cos(throat);
     const uy: number = Math.sin(throat);
     const determinant: number = dx * uy - dy * ux;
-    if (determinant === 0 || !Number.isFinite(determinant))
-      throw new Error(
-        "Head clinical Gn' has no finite Sn-Pg'/C-Me' intersection",
-      );
+    if (determinant === 0)
+      throw new Error("Head clinical Gn' has no Sn-Pg'/C-Me' intersection");
     const t: number =
       ((m.menton[0] - m.pogonion[0]) * uy -
         (m.menton[1] - m.pogonion[1]) * ux) /
@@ -195,8 +194,7 @@ export namespace AutoMovieHumanHeadMassPart {
   }
 
   /**
-   * Sagittal segment ratio Sn-Gn'/C-Gn', not a vertical projection (Legan and
-   * Burstone 1980).
+   * Sagittal segment ratio Sn-Gn'/C-Gn', not a vertical projection (Legan and Burstone 1980).
    *
    * @evidence contracts/common.md#principled-implementation The adopted cohort ratio supplies cervical()'s diagnostic construction only.
    * @evidence contracts/common.md#clear-and-simple-design One named clinical constant stays separate from source dimensions.
@@ -209,16 +207,16 @@ export namespace AutoMovieHumanHeadMassPart {
   export const HEIGHT_DEPTH: number = 1.2;
 
   /**
-   * Forward attachment on the mass's actual original level-section curves, at a
-   * world height and lateral place. Both outlines and quarter fullness use
-   * their common engine source owner, including the authored origin. This reads
-   * no mesh, completed skin or compensating parent-foot move.
+   * Forward attachment on the mass's actual original level-section curves,
+   * at a world height and lateral place. Both outlines and quarter fullness
+   * use their common engine source owner, including the authored origin.
+   * This reads no mesh, completed skin or compensating parent-foot move.
    *
    * @param part The actual head mass source used by this composition.
    * @param y Height, mm.
    * @param z Lateral place, mm; its side does not matter.
-   * @returns Forward place, mm. Invalid support or an outside lateral place
-   *   throws.
+   * @returns Forward place, mm. Invalid support or an outside lateral place throws.
+   *
    * @evidence contracts/common.md#principled-implementation Inverts the actual mass's native forward conic branch at the requested lateral coordinate.
    * @evidence contracts/common.md#clear-and-simple-design Shares the complete original section reader with frontRadiusAt.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts No realized skin, reference fit or output projection supplies the point.
@@ -236,8 +234,7 @@ export namespace AutoMovieHumanHeadMassPart {
   }
 
   /**
-   * Local transverse radius, not a footprint minimum or a measured tissue
-   * radius.
+   * Local transverse radius, not a footprint minimum or a measured tissue radius.
    *
    * @evidence contracts/common.md#principled-implementation Uses the native radial value and phase derivatives in the analytic planar curvature formula.
    * @evidence contracts/common.md#clear-and-simple-design Borrows frontReading's original section and inverse.
@@ -256,10 +253,10 @@ export namespace AutoMovieHumanHeadMassPart {
   }
 
   /**
-   * Scalp point on the identical original level section, at a chosen X/Y. A
-   * lateral line is the explicit geometric direction used for the ear's p2
-   * datum; Cho Figure 1 does not specify a world-space normal formula. This
-   * evaluates the authored section, never a realized parent mesh.
+   * Scalp point on the identical original level section, at a chosen X/Y.
+   * A lateral line is the explicit geometric direction used for the ear's
+   * p2 datum; Cho Figure 1 does not specify a world-space normal formula.
+   * This evaluates the authored section, never a realized parent mesh.
    *
    * @evidence contracts/common.md#principled-implementation Solves the selected side of the common original conic section at fixed world X and Y.
    * @evidence contracts/common.md#clear-and-simple-design Shares source/fullness preparation with frontAt and returns the named scalp endpoint.
@@ -289,10 +286,7 @@ export namespace AutoMovieHumanHeadMassPart {
     for (let k: number = 0; k < 50; k++) {
       const mid: number = (lo + hi) / 2;
       const phi: number = sign * mid;
-      if (
-        AutoMovieEngineViewSection.radius(section, phi)[0] * Math.cos(phi) >
-        target
-      )
+      if (AutoMovieEngineViewSection.radius(section, phi)[0] * Math.cos(phi) > target)
         lo = mid;
       else hi = mid;
     }
@@ -355,7 +349,7 @@ export namespace AutoMovieHumanHeadMassPart {
     part: IAutoMovieViewPart,
     y: number,
     z: number,
-  ): { forward: number; radius: number } {
+  ): IFrontReadingResult {
     const { section, frame, extents }: ReturnType<typeof sectionAt> = sectionAt(
       part,
       y,
@@ -381,7 +375,7 @@ export namespace AutoMovieHumanHeadMassPart {
     const [r, first, second]: [number, number, number] =
       AutoMovieEngineViewSection.radius(section, phi);
     const turn: number = r * r + 2 * first * first - r * second;
-    if (!(turn > 0))
+    if (turn <= 0)
       throw new Error(
         `Head attachment has no positive transverse curvature at ${y}/${z}`,
       );
@@ -397,11 +391,7 @@ export namespace AutoMovieHumanHeadMassPart {
   function sectionAt(
     part: IAutoMovieViewPart,
     y: number,
-  ): {
-    section: IAutoMovieViewSection.ISection;
-    frame: IAutoMovieLoftSectionFrame;
-    extents: [number, number, number, number];
-  } {
+  ): ISectionAtResult {
     const source: IAutoMovieViewCurves.IResult =
       AutoMovieEngineViewCurves.create(part);
     function scalar(index: number): number {
@@ -412,12 +402,9 @@ export namespace AutoMovieHumanHeadMassPart {
           `Head attachment: ${source.diagnostics.map((d: IAutoMovieViewCurves.IResult["diagnostics"][number]): string => d.detail).join("; ")}`,
         );
       const valueResult = AutoMovieEngineViewOutline.value(outline, y);
-      const value: number | string = valueResult.success
-        ? valueResult.value
-        : valueResult.reason;
-      if (typeof value === "string")
-        throw new Error(`Head attachment: ${value}`);
-      return value;
+      if (!valueResult.success)
+        throw new Error(`Head attachment: ${valueResult.reason}`);
+      return valueResult.value;
     }
     const extents: [number, number, number, number] = [
       scalar(0),
@@ -434,21 +421,15 @@ export namespace AutoMovieHumanHeadMassPart {
         "Head attachment requires the head mass's stated shoulder source",
       );
     function read(outline: IAutoMovieViewPart.IOutline): number {
-      const preparedResult = AutoMovieEngineViewOutline.create(outline);
-      const prepared:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = preparedResult.success
-        ? preparedResult.value
-        : preparedResult;
-      if ("detail" in prepared)
-        throw new Error(`Head attachment fullness: ${prepared.detail}`);
+      const preparedResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(outline);
+      if (!preparedResult.success)
+        throw new Error(`Head attachment fullness: ${preparedResult.detail}`);
+      const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
       const valueResult = AutoMovieEngineViewOutline.value(prepared, y);
-      const value: number | string = valueResult.success
-        ? valueResult.value
-        : valueResult.reason;
-      if (typeof value === "string")
-        throw new Error(`Head attachment fullness: ${value}`);
-      return value;
+      if (!valueResult.success)
+        throw new Error(`Head attachment fullness: ${valueResult.reason}`);
+      return valueResult.value;
     }
     const common: number = read(part.fullness.shoulder);
     function departure(q: number): number {
@@ -457,16 +438,26 @@ export namespace AutoMovieHumanHeadMassPart {
         ? read(part.fullness.departures[q]!)
         : 0;
     }
-    const section: IAutoMovieViewSection.ISection =
-      AutoMovieEngineViewSection.bare({ extents }, [
+    const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
+      { extents },
+      [
         common + departure(0),
         common + departure(1),
         common + departure(2),
         common + departure(3),
-      ]);
-    const fault: string | null = AutoMovieEngineViewSection.fault(section);
+      ],
+    );
+    const fault: string | null = AutoMovieEngineViewSection.geometryFault(section);
     if (fault !== null)
       throw new Error(`Head attachment section at ${y}: ${fault}`);
     return { section, extents, frame: part.axis.at(y) };
+  }
+
+  interface IFrontReadingResult { forward: number; radius: number }
+
+  interface ISectionAtResult {
+    section: IAutoMovieViewSection.ISection;
+    frame: IAutoMovieLoftSectionFrame;
+    extents: [number, number, number, number];
   }
 }

@@ -41,7 +41,7 @@ export namespace AutoMovieHumanSeamUnion {
    * @returns Merged radial distance, mm, never under `base`.
    */
   export function bump(base: number, height: number): number {
-    if (!(height >= 0)) throw new Error(`An additive piece has a height of ${height} mm`);
+    if (height < 0) throw new Error(`An additive piece has a height of ${height} mm`);
     return base + height;
   }
 
@@ -56,7 +56,6 @@ export namespace AutoMovieHumanSeamUnion {
    *   most that plus `width / 6`.
    */
   export function body(base: number, piece: number, width: number): number {
-    if (!(piece > -Infinity)) return base;
     const k: number = Math.max(0, width - Math.abs(base - piece)) / width;
     return Math.max(base, piece) + (width * k * k * k) / 6;
   }
@@ -75,7 +74,7 @@ export namespace AutoMovieHumanSeamUnion {
    */
   export function width(height: number, halfExtent: number): number {
     const w: number = Math.min(Math.abs(height), Math.abs(halfExtent)) / 2;
-    if (!(w > 0)) throw new Error(`A piece of height ${height} and half extent ${halfExtent} mm has no blend width`);
+    if (w <= 0) throw new Error(`A piece of height ${height} and half extent ${halfExtent} mm has no blend width`);
     return w;
   }
 }

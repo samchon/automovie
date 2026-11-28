@@ -24,10 +24,13 @@ export namespace IAutoMovieHumanHandDigitBones {
    *   sections start; 0 for the thumb, whose line starts at its root.
    * @param joints Lengths of its joints along the line, proximal first.
    */
-  export type OnBonesLegs = readonly {
+  export type OnBonesLegs = readonly IOnBonesLegsItem[];
+
+  /** One element of `OnBonesLegs`. */
+  export interface IOnBonesLegsItem {
     /** Unit direction of this bone segment in the registered frame. */
     direction: AutoMovieVector3Tuple;
     /** Distance along this bone segment, millimetres. */
     length: number;
-  }[];
+  }
 }

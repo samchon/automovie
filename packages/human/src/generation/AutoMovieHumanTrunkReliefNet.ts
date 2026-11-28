@@ -82,12 +82,12 @@ export namespace AutoMovieHumanTrunkReliefNet {
 
     // The feature drawn toward its apex on a side a bound holds, so the
     // footprint's edge stands on that side's first inner control.
-    const draw = (
+    function draw(
       lo: number,
       hi: number,
       apex: number,
       held: readonly [number, number],
-    ): ((x: number) => number) => {
+    ): ((x: number) => number) {
       const innerLow: number = held[0] + first * (held[1] - held[0]);
       const innerHigh: number = held[0] + last * (held[1] - held[0]);
       const below: number =
@@ -97,7 +97,7 @@ export namespace AutoMovieHumanTrunkReliefNet {
 
       return (x: number): number =>
         apex + (x - apex) * (x < apex ? below : above);
-    };
+    }
     const drawn: (s: number) => number = draw(
       window.stations.start,
       window.stations.end,

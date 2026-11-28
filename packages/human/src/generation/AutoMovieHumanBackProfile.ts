@@ -182,7 +182,7 @@ export namespace AutoMovieHumanBackProfile {
     // Each arc inverted for its tangent angle psi at a height: on the
     // thoracic arc sin psi = sin alpha + (y - top) / R1, on the lumbar one
     // sin psi = (turn - y) / R2 - sin beta; the lean is tan psi.
-    const at = (y: number): [number, number, number] => {
+    function at(y: number): [number, number, number] {
       if (y >= top) return [Math.tan(alpha) * (y - top), Math.tan(alpha), 0];
       if (y >= turn[1]) {
         const psi: number = Math.asin(Math.sin(alpha) + (y - top) / r1);
@@ -201,7 +201,7 @@ export namespace AutoMovieHumanBackProfile {
         ];
       }
       return [psis[0] + Math.tan(gamma) * (y - psis[1]), Math.tan(gamma), 0];
-    };
+    }
     return { knots, radii: [r1, r2], at };
   }
 

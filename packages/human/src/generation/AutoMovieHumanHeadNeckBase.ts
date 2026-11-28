@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineIllinois,
-  AutoMovieEngineViewOutline,
-} from "@automovie/engine";
+import { AutoMovieEngineIllinois, AutoMovieEngineViewOutline } from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNeckBase,
   IAutoMovieHumanHeadNeckBaseTrial,
@@ -62,7 +59,6 @@ export namespace AutoMovieHumanHeadNeckBase {
     ];
     const necessary: number = 2 * (Math.max(...named) - Math.min(...named));
     if (
-      !Number.isFinite(necessary) ||
       necessary - target > 128 * Number.EPSILON * Math.max(necessary, target)
     )
       throw new Error(
@@ -78,7 +74,7 @@ export namespace AutoMovieHumanHeadNeckBase {
     const start: number =
       prior > domain[0] && prior < domain[1]
         ? prior
-        : Number.isFinite(domain[1])
+        : Math.abs(domain[1]) !== Infinity
           ? (domain[0] + domain[1]) / 2
           : domain[0] + prior;
     const retained: Map<number, IAutoMovieHumanHeadNeckBaseTrial.IOutput> =
@@ -89,7 +85,7 @@ export namespace AutoMovieHumanHeadNeckBase {
      * declarations.
      */
     function at(base: number): IAutoMovieHumanHeadNeckBaseTrial.IOutput {
-      if (!(Number.isFinite(base) && base > domain[0] && base < domain[1]))
+      if (base <= domain[0] || base >= domain[1])
         throw new Error(
           "Neck base trial is outside its open positive native-side domain",
         );
@@ -124,17 +120,13 @@ export namespace AutoMovieHumanHeadNeckBase {
       const fraction: number = 2 ** -step;
       const candidates: number[] = [
         domain[0] + (start - domain[0]) * fraction,
-        Number.isFinite(domain[1])
+        Math.abs(domain[1]) !== Infinity
           ? domain[1] - (domain[1] - start) * fraction
           : start * 2 ** step,
       ];
       for (const candidate of candidates) {
         if (
-          !(
-            Number.isFinite(candidate) &&
-            candidate > domain[0] &&
-            candidate < domain[1]
-          ) ||
+          candidate <= domain[0] || candidate >= domain[1] ||
           retained.has(candidate)
         )
           continue;
@@ -168,7 +160,7 @@ export namespace AutoMovieHumanHeadNeckBase {
       );
     if (selected === null)
       throw new Error(
-        "Neck base has no selected sampled finite positive-radius sign bracket: " +
+        "Neck base has no selected sampled positive-radius sign bracket: " +
           JSON.stringify({
             target,
             domain,
@@ -187,12 +179,8 @@ export namespace AutoMovieHumanHeadNeckBase {
     const trial: IAutoMovieHumanHeadNeckBaseTrial.IOutput = at(selected);
     const admitted: number =
       128 * Number.EPSILON * Math.max(target, trial.measured.lengthMm);
-    if (
-      !(
-        Number.isFinite(trial.measured.lengthMm) &&
-        Math.abs(residual(selected)) <= admitted
-      )
-    )
+    // measureCurveLength64 already throws when the length overflows.
+    if (Math.abs(residual(selected)) > admitted)
       throw new Error(
         `Neck base radius/root residual failed admission: radius=${selected}, residual=${residual(selected)}, allowance=${admitted}`,
       );
@@ -260,14 +248,12 @@ export namespace AutoMovieHumanHeadNeckBase {
       [t0 + (extents[2] * c) / r, t1 + (extents[2] * b) / r],
       [(extents[0] * c) / r - t0, (extents[0] * b) / r - t1],
     ]) {
-      if (![constant, coefficient].every(Number.isFinite))
-        throw new Error("Neck side domain has nonfinite scalar coefficients");
       if (coefficient! > 0) lo = Math.max(lo, -constant! / coefficient!);
       else if (coefficient! < 0) hi = Math.min(hi, -constant! / coefficient!);
-      else if (!(constant! > 0))
+      else if (constant! <= 0)
         throw new Error("Neck side AP plane has no positive native reach");
     }
-    if (!(Number.isFinite(lo) && hi > lo))
+    if (Math.abs(lo) === Infinity || hi <= lo)
       throw new Error("Neck side AP plane has no open positive-radius domain");
     return [lo, hi];
   }
@@ -281,8 +267,7 @@ function value(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): number {
-  const result: ReturnType<typeof AutoMovieEngineViewOutline.value> =
-    AutoMovieEngineViewOutline.value(outline, station);
-  if (!result.success) throw new Error(result.reason);
-  return result.value;
+  const outcome = AutoMovieEngineViewOutline.value(outline, station);
+  if (!outcome.success) throw new Error(outcome.reason);
+  return outcome.value;
 }

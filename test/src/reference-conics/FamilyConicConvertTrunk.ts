@@ -1,6 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { AutoMovieHumanConicLoft, AutoMovieHumanF1 } from "@automovie/human";
+import {
+  AutoMovieHumanConicLoft,
+  AutoMovieHumanF1,
+} from "@automovie/human";
 import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
@@ -59,7 +62,9 @@ export namespace FamilyConicConvertTrunk {
     });
     const starts: number[] = invented.map((flag: boolean, k: number): number => (flag && !invented[(k - 1 + n) % n] ? k : -1)).filter((k: number): boolean => k >= 0);
     if (starts.length === 0) return { section: { s, points: loop }, runs: 0 };
-    const phase = (p: C.P): number => Math.atan2(p[1], p[0]);
+    function phase(p: C.P): number {
+      return Math.atan2(p[1], p[0]);
+    }
     const closures: [number, number][] = starts.map((start: number): [number, number] => {
       let end: number = start;
       while (invented[(end + 1) % n]) end = (end + 1) % n;

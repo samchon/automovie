@@ -21,38 +21,10 @@ export namespace IAutoMovieHumanArmCurveSpec {
 
   /** Where a datum's value comes from. */
   export type ISource =
-    | {
-        /** A field of the public input. */
-        kind: "input";
-        /**
-         * Public input field supplying this datum; its measurement protocol
-         * remains the field's own.
-         */
-        field: string;
-      }
-    | {
-        /** A published relation or definition. */
-        kind: "published";
-        /** Publication identifying the measurement or geometric rule. */
-        citation: string;
-        /** The cited observation needed to reconstruct this datum. */
-        detail: string;
-      }
-    | {
-        /** A construction derived from other datums. */
-        kind: "derived";
-        /** Construction rule that derives this datum from the stated inputs. */
-        rule: string;
-      }
-    | {
-        /** Unsourced value kept visibly as debt. */
-        kind: "debt";
-        /**
-         * Why this declared construction is needed when no measured datum is
-         * available.
-         */
-        reason: string;
-      };
+    | ISourceInput
+    | ISourcePublished
+    | ISourceDerived
+    | ISourceDebt;
 
   /** One ISB-style segment frame, relative to its parent frame. */
   export interface ISegmentFrame {
@@ -89,146 +61,15 @@ export namespace IAutoMovieHumanArmCurveSpec {
    * the constructor.
    */
   export type IConstraint =
-    | {
-        /** The curve passes through the datum. */
-        kind: "pass";
-        /** Name of the previously declared datum that constrains this curve. */
-        datum: string;
-      }
-    | {
-        /**
-         * The closed curve lies in the plane through `origin` with unit
-         * `normal`.
-         */
-        kind: "planar";
-        /**
-         * Point on the constraint plane in the curve's declared frame,
-         * millimetres.
-         */
-        origin: AutoMovieVector3Tuple;
-        /**
-         * Plane normal in the curve's declared frame; its direction defines the
-         * constraint plane.
-         */
-        normal: AutoMovieVector3Tuple;
-      }
-    | {
-        /** The closed curve's perimeter equals the tape. */
-        kind: "perimeter";
-        /** Required geometric distance or arc length, millimetres. */
-        length: number;
-        /** Measurement or construction provenance for this required distance. */
-        source: ISource;
-      }
-    | {
-        /** The closed curve's extent along `direction` equals `length`. */
-        kind: "breadth";
-        /**
-         * Tangent direction in the curve's declared frame, with magnitude
-         * ignored by the directional constraint.
-         */
-        direction: AutoMovieVector3Tuple;
-        /** Required geometric distance or arc length, millimetres. */
-        length: number;
-        /** Measurement or construction provenance for this required distance. */
-        source: ISource;
-      }
-    | {
-        /**
-         * The open curve shares the neighbour's position and tangent where they
-         * meet.
-         */
-        kind: "continuity";
-        /** Identity of the adjacent curve whose boundary jet must agree. */
-        neighbour: string;
-        /** Required boundary agreement: 0 for position, 1 for tangent direction. */
-        order: 0 | 1;
-      }
-    | {
-        /**
-         * Where the curve passes the named datum, its tangent is parallel to
-         * `direction` with the same sense (G1 to that direction). `direction`
-         * is a unit vector in the spec's frame; its length carries no speed.
-         */
-        kind: "tangent";
-        /** Name of the previously declared datum that constrains this curve. */
-        datum: string;
-        /**
-         * Tangent direction in the curve's declared frame, with magnitude
-         * ignored by the directional constraint.
-         */
-        direction: AutoMovieVector3Tuple;
-      }
-    | {
-        /**
-         * The curve's extremum along the unit `axis` (spec frame) on the
-         * parameter `interval` lies at the named datum: `sense` "max" means no
-         * point of the interval reaches farther along `axis` than the datum,
-         * "min" the reverse. `value` is the datum's coordinate along `axis`
-         * from the frame origin, calibration mm.
-         */
-        kind: "extremum";
-        /** Name of the previously declared datum that constrains this curve. */
-        datum: string;
-        /**
-         * Direction along which the extremum or monotonicity is tested in the
-         * declared frame.
-         */
-        axis: AutoMovieVector3Tuple;
-        /** Which extremum or direction of monotonic change the curve must have. */
-        sense: "max" | "min";
-        /** Required coordinate along the declared constraint axis, millimetres. */
-        value: number;
-        /**
-         * Inclusive interval of the curve's declared parameter on which this
-         * constraint applies.
-         */
-        interval: [number, number];
-      }
-    | {
-        /**
-         * The coordinate along the unit `axis` (spec frame) is monotone over
-         * the parameter `interval`: "increasing" or "decreasing" in the curve's
-         * own parameter direction.
-         */
-        kind: "monotone";
-        /**
-         * Direction along which the extremum or monotonicity is tested in the
-         * declared frame.
-         */
-        axis: AutoMovieVector3Tuple;
-        /** Which extremum or direction of monotonic change the curve must have. */
-        sense: "increasing" | "decreasing";
-        /**
-         * Inclusive interval of the curve's declared parameter on which this
-         * constraint applies.
-         */
-        interval: [number, number];
-      }
-    | {
-        /**
-         * The signed curvature of the curve projected on the plane with unit
-         * `normal` (spec frame) keeps `sign` over the parameter `interval`: +1
-         * turns counter-clockwise about `normal`, -1 clockwise. A straight
-         * interval satisfies neither sign.
-         */
-        kind: "curvature-sign";
-        /**
-         * Plane normal in the curve's declared frame; its direction defines the
-         * constraint plane.
-         */
-        normal: AutoMovieVector3Tuple;
-        /**
-         * Required signed curvature orientation relative to the declared
-         * normal.
-         */
-        sign: 1 | -1;
-        /**
-         * Inclusive interval of the curve's declared parameter on which this
-         * constraint applies.
-         */
-        interval: [number, number];
-      };
+    | IConstraintPass
+    | IConstraintPlanar
+    | IConstraintPerimeter
+    | IConstraintBreadth
+    | IConstraintContinuity
+    | IConstraintTangent
+    | IConstraintExtremum
+    | IConstraintMonotone
+    | IConstraintCurvatureSign;
 
   /** Closed section representation: an ellipse in its plane. */
   export interface IEllipse {
@@ -477,5 +318,203 @@ export namespace IAutoMovieHumanArmCurveSpec {
 
     /** Readers of this curve and the interval each reads. */
     consumers: string[];
+  }
+
+  /** The `kind: "input"` variant of `ISource`. */
+  export interface ISourceInput {
+    /** A field of the public input. */
+    kind: "input";
+    /**
+     * Public input field supplying this datum; its measurement protocol
+     * remains the field's own.
+     */
+    field: string;
+  }
+
+  /** The `kind: "published"` variant of `ISource`. */
+  export interface ISourcePublished {
+    /** A published relation or definition. */
+    kind: "published";
+    /** Publication identifying the measurement or geometric rule. */
+    citation: string;
+    /** The cited observation needed to reconstruct this datum. */
+    detail: string;
+  }
+
+  /** The `kind: "derived"` variant of `ISource`. */
+  export interface ISourceDerived {
+    /** A construction derived from other datums. */
+    kind: "derived";
+    /** Construction rule that derives this datum from the stated inputs. */
+    rule: string;
+  }
+
+  /** The `kind: "debt"` variant of `ISource`. */
+  export interface ISourceDebt {
+    /** Unsourced value kept visibly as debt. */
+    kind: "debt";
+    /**
+     * Why this declared construction is needed when no measured datum is
+     * available.
+     */
+    reason: string;
+  }
+
+  /** The `kind: "pass"` variant of `IConstraint`. */
+  export interface IConstraintPass {
+    /** The curve passes through the datum. */
+    kind: "pass";
+    /** Name of the previously declared datum that constrains this curve. */
+    datum: string;
+  }
+
+  /** The `kind: "planar"` variant of `IConstraint`. */
+  export interface IConstraintPlanar {
+    /**
+     * The closed curve lies in the plane through `origin` with unit
+     * `normal`.
+     */
+    kind: "planar";
+    /**
+     * Point on the constraint plane in the curve's declared frame,
+     * millimetres.
+     */
+    origin: AutoMovieVector3Tuple;
+    /**
+     * Plane normal in the curve's declared frame; its direction defines the
+     * constraint plane.
+     */
+    normal: AutoMovieVector3Tuple;
+  }
+
+  /** The `kind: "perimeter"` variant of `IConstraint`. */
+  export interface IConstraintPerimeter {
+    /** The closed curve's perimeter equals the tape. */
+    kind: "perimeter";
+    /** Required geometric distance or arc length, millimetres. */
+    length: number;
+    /** Measurement or construction provenance for this required distance. */
+    source: ISource;
+  }
+
+  /** The `kind: "breadth"` variant of `IConstraint`. */
+  export interface IConstraintBreadth {
+    /** The closed curve's extent along `direction` equals `length`. */
+    kind: "breadth";
+    /**
+     * Tangent direction in the curve's declared frame, with magnitude
+     * ignored by the directional constraint.
+     */
+    direction: AutoMovieVector3Tuple;
+    /** Required geometric distance or arc length, millimetres. */
+    length: number;
+    /** Measurement or construction provenance for this required distance. */
+    source: ISource;
+  }
+
+  /** The `kind: "continuity"` variant of `IConstraint`. */
+  export interface IConstraintContinuity {
+    /**
+     * The open curve shares the neighbour's position and tangent where they
+     * meet.
+     */
+    kind: "continuity";
+    /** Identity of the adjacent curve whose boundary jet must agree. */
+    neighbour: string;
+    /** Required boundary agreement: 0 for position, 1 for tangent direction. */
+    order: 0 | 1;
+  }
+
+  /** The `kind: "tangent"` variant of `IConstraint`. */
+  export interface IConstraintTangent {
+    /**
+     * Where the curve passes the named datum, its tangent is parallel to
+     * `direction` with the same sense (G1 to that direction). `direction`
+     * is a unit vector in the spec's frame; its length carries no speed.
+     */
+    kind: "tangent";
+    /** Name of the previously declared datum that constrains this curve. */
+    datum: string;
+    /**
+     * Tangent direction in the curve's declared frame, with magnitude
+     * ignored by the directional constraint.
+     */
+    direction: AutoMovieVector3Tuple;
+  }
+
+  /** The `kind: "extremum"` variant of `IConstraint`. */
+  export interface IConstraintExtremum {
+    /**
+     * The curve's extremum along the unit `axis` (spec frame) on the
+     * parameter `interval` lies at the named datum: `sense` "max" means no
+     * point of the interval reaches farther along `axis` than the datum,
+     * "min" the reverse. `value` is the datum's coordinate along `axis`
+     * from the frame origin, calibration mm.
+     */
+    kind: "extremum";
+    /** Name of the previously declared datum that constrains this curve. */
+    datum: string;
+    /**
+     * Direction along which the extremum or monotonicity is tested in the
+     * declared frame.
+     */
+    axis: AutoMovieVector3Tuple;
+    /** Which extremum or direction of monotonic change the curve must have. */
+    sense: "max" | "min";
+    /** Required coordinate along the declared constraint axis, millimetres. */
+    value: number;
+    /**
+     * Inclusive interval of the curve's declared parameter on which this
+     * constraint applies.
+     */
+    interval: [number, number];
+  }
+
+  /** The `kind: "monotone"` variant of `IConstraint`. */
+  export interface IConstraintMonotone {
+    /**
+     * The coordinate along the unit `axis` (spec frame) is monotone over
+     * the parameter `interval`: "increasing" or "decreasing" in the curve's
+     * own parameter direction.
+     */
+    kind: "monotone";
+    /**
+     * Direction along which the extremum or monotonicity is tested in the
+     * declared frame.
+     */
+    axis: AutoMovieVector3Tuple;
+    /** Which extremum or direction of monotonic change the curve must have. */
+    sense: "increasing" | "decreasing";
+    /**
+     * Inclusive interval of the curve's declared parameter on which this
+     * constraint applies.
+     */
+    interval: [number, number];
+  }
+
+  /** The `kind: "curvature-sign"` variant of `IConstraint`. */
+  export interface IConstraintCurvatureSign {
+    /**
+     * The signed curvature of the curve projected on the plane with unit
+     * `normal` (spec frame) keeps `sign` over the parameter `interval`: +1
+     * turns counter-clockwise about `normal`, -1 clockwise. A straight
+     * interval satisfies neither sign.
+     */
+    kind: "curvature-sign";
+    /**
+     * Plane normal in the curve's declared frame; its direction defines the
+     * constraint plane.
+     */
+    normal: AutoMovieVector3Tuple;
+    /**
+     * Required signed curvature orientation relative to the declared
+     * normal.
+     */
+    sign: 1 | -1;
+    /**
+     * Inclusive interval of the curve's declared parameter on which this
+     * constraint applies.
+     */
+    interval: [number, number];
   }
 }

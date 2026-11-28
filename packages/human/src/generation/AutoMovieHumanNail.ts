@@ -3,7 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanNail,
-  IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
 /**
@@ -58,6 +57,105 @@ export namespace AutoMovieHumanNail {
     return Math.abs(z) <= tabled(plan.edges, x);
   }
 
+  /** A table `[at, value][]` with `at` increasing, read at a place: straight between its rows and held past its ends. */
+  function tabled(table: readonly [number, number][], at: number): number {
+    let i: number = 0;
+    while (i < table.length - 2 && at >= table[i + 1]![0]) i += 1;
+    const [a, b]: [[number, number], [number, number]] = [table[i]!, table[i + 1]!];
+    return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (at - a[0]) / (b[0] - a[0])));
+  }
+
+  /** The bed's net spacing over the ramp's half width: a roll is resolved by samplings a quarter of it apart (the lofting skill's fitting rule). */
+  const NET: number = 0.5;
+
+  /** The bed's depth under the plate's upper face over the fold's depth: the skin under the plate only has to stay inside the plate's body. */
+  const UNDER: number = 0;
+
+  /** The ramp's half width over the fold's depth. */
+  const RAMP: number = 2;
+
+  /** Phases a ring of the skin is read at before a point on it is refined: a digit's section turns by 2 degrees between two of them. */
+  const RING: number = 180;
+
+  /** The ellipse's shoulder: `sqrt(2) - 1`, the conic through the middle of a quarter ellipse. */
+  const ELLIPSE: number = Math.SQRT2 - 1;
+
+  const sub = (a: readonly number[], b: readonly number[]): AutoMovieVector3Tuple => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  const cross = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const mix = (a: AutoMovieVector3Tuple, p: number, b: AutoMovieVector3Tuple, q: number): AutoMovieVector3Tuple => [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q];
+  const unit = (a: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+    const n: number = Math.hypot(a[0], a[1], a[2]);
+    return [a[0] / n, a[1] / n, a[2] / n];
+  };
+
+  /** One section of the plate, in its own chart about its crown. */
+  interface ISection {
+    /** The edge's distance from the median line, mm. */
+    edge: number;
+
+    /** The side extreme's distance from the median line, mm. */
+    side: number;
+
+    /** How far the side extreme stands under the crown, mm. */
+    drop: number;
+
+    /** The middle weight of the upper face's conic from the crown to the side extreme. */
+    weight: number;
+
+    /** How far the edge stands under the crown, mm. */
+    sagitta: number;
+
+    /** The section's turn about the plate's course from the nail's dorsal direction toward its lateral, radians. */
+    turn: number;
+
+    /** How far the plate's edge lies under the mean of the skin's two edges there, mm; negative where it stands over them. */
+    under: number;
+
+    /** Half the skin's breadth there, mm. */
+    reach: number;
+  }
+
+  /** Stations along the bed the nail's frame is fitted over. */
+  const BED: number = 9;
+
+  /**
+   * How far the fitted skin may stand off the digit across the plate, mm: the greatest rms of f1's fitted tip sections (0.08 to
+   * 0.17 mm, the body note's dome table). Over the plate's half width it is the angle a level roll read on that skin can be off by.
+   */
+  const FIT_RMS: number = 0.17;
+
+  /** The golden section's share, `(sqrt(5) - 1) / 2`. */
+  const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
+
+  /** The vector a 3 by 3 matrix takes to a given one, by determinants; `null` where the matrix has none. */
+  function solved(matrix: readonly number[][], vector: readonly number[]): number[] | null {
+    function det(m: readonly number[][]): number {
+      return m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) - m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) + m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
+    }
+    const whole: number = det(matrix);
+    if (whole === 0 || Math.abs(whole) === Infinity) return null;
+    return [0, 1, 2].map((k: number): number => det(matrix.map((row: number[], a: number): number[] => row.map((x: number, b: number): number => (b === k ? vector[a]! : x)))) / whole);
+  }
+
+  /**
+   * The middle weight of the conic from a level crown to an upright side extreme that turns on `radius` at the crown, where a conic of
+   * weight `w` and depth `drop` turns on `2 w^2 side^2 / drop`, and has fallen `sagitta` at the edge. By bisection between the section
+   * model's bounds of a shoulder `w / (1 + w)`, 0.03 and 0.85; where no weight between them passes through the edge, the ellipse's.
+   */
+  function weight(side: number, radius: number, edge: number, sagitta: number): number {
+    const miss = (w: number): number => sink(side, (2 * w * w * side * side) / radius, w, edge) - sagitta;
+    let [a, b]: [number, number] = [0.03 / 0.97, 0.85 / 0.15];
+    if (miss(a) * miss(b) > 0) return Math.SQRT1_2;
+    const rising: boolean = miss(b) > 0;
+    for (let i: number = 0; i < 48; ++i) {
+      const w: number = (a + b) / 2;
+      if (miss(w) > 0 === rising) b = w;
+      else a = w;
+    }
+    return (a + b) / 2;
+  }
+
   /**
    * How far the conic from a level crown to an upright side extreme has fallen a distance from the median line. The conic is the rational
    * quadratic on the crown `(0, 0)`, the corner `(side, 0)` and the side extreme `(side, drop)` with the middle weight `w`: at parameter
@@ -80,6 +178,94 @@ export namespace AutoMovieHumanNail {
     return x * x * x * (10 + x * (-15 + 6 * x));
   }
 
+  /** A skin read in a frame: `[along the distal axis, dorsal height, lateral]` from the frame's origin. */
+  interface IReader {
+    /** The frame's lateral direction, `distal x dorsal`. */
+    lateral: AutoMovieVector3Tuple;
+
+    /** The chart point's frame coordinates. */
+    at: (station: number, phase: number) => AutoMovieVector3Tuple;
+
+    /** The station whose point at a phase stands a distance along the distal axis. */
+    station: (x: number, phase: number) => number;
+
+    /** Read only the ring, for the frame solve that rotates each section itself. */
+    ring: (x: number) => AutoMovieVector3Tuple[];
+
+    /** Prepare a cross-section at a fixed distance along the nail frame. */
+    cut: (x: number) => ICut;
+  }
+
+  interface ICut {
+    /** The `RING` equally spaced phase samples starting at phase zero. */
+    ring: AutoMovieVector3Tuple[];
+
+    /** The cross-section's smallest and largest lateral coordinates. */
+    extent: [number, number];
+
+    /** Find the dorsal point at a lateral offset in the prepared cross-section. */
+    find: (z: number) => { station: number; phase: number; height: number };
+  }
+
+  /** Read a skin in a frame. */
+  function reader(skin: IAutoMovieHumanNail.ISkin, frame: IAutoMovieHumanNail.IFrame): IReader {
+    const lateral: AutoMovieVector3Tuple = cross(frame.distal, frame.dorsal);
+    const at = (station: number, phase: number): AutoMovieVector3Tuple => {
+      const d: AutoMovieVector3Tuple = sub(skin.point(station, phase), frame.origin);
+      return [dot(d, frame.distal), dot(d, frame.dorsal), dot(d, lateral)];
+    };
+    // The distance along grows with the station on the distal segment, so a bisection finds the station. Twenty-four halvings take a
+    // distal segment of 30 mm under 2e-6 mm, the chord error of the net a digit's skin is read on (`AutoMovieHumanF1Nails`).
+    const station = (x: number, phase: number): number => {
+      let [low, high]: [number, number] = [skin.first, skin.tip];
+      for (let i: number = 0; i < 24; ++i) {
+        const middle: number = (low + high) / 2;
+        if (at(middle, phase)[0] < x) low = middle;
+        else high = middle;
+      }
+      return (low + high) / 2;
+    };
+    const lateralAt = (x: number, phase: number): AutoMovieVector3Tuple => at(station(x, phase), phase);
+
+    // The dorsal phase: where the skin crosses the median plane on the dorsal side, found once on a scan and refined by bisection.
+    const crossing = (x: number, z: number, from: number, to: number): number => {
+      let [a, b]: [number, number] = [from, to];
+      const sign: number = Math.sign(lateralAt(x, a)[2] - z);
+      for (let i: number = 0; i < 48; ++i) {
+        const middle: number = (a + b) / 2;
+        if (Math.sign(lateralAt(x, middle)[2] - z) === sign) a = middle;
+        else b = middle;
+      }
+      return (a + b) / 2;
+    };
+    const find = (x: number, around: AutoMovieVector3Tuple[], z: number): { station: number; phase: number; height: number } => {
+      const count: number = RING;
+      let best: { phase: number; height: number } | null = null;
+      for (let k: number = 0; k < count; ++k) {
+        const [a, b]: [number, number] = [(2 * Math.PI * k) / count, (2 * Math.PI * (k + 1)) / count];
+        const [p, q]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [around[k]!, around[(k + 1) % count]!];
+        if (p[2] - z === 0 || (p[2] - z) * (q[2] - z) < 0) {
+          const phase: number = crossing(x, z, a, b);
+          const height: number = lateralAt(x, phase)[1];
+          if (best === null || height > best.height) best = { phase, height };
+        }
+      }
+      if (best === null) throw new Error("nail: the skin has no dorsal point " + x.toFixed(2) + " mm along and " + z.toFixed(2) + " mm aside; it spans " + Math.min(...around.map((p: AutoMovieVector3Tuple): number => p[2])).toFixed(2) + " to " + Math.max(...around.map((p: AutoMovieVector3Tuple): number => p[2])).toFixed(2) + " mm there");
+      return { station: station(x, best.phase), phase: best.phase, height: best.height };
+    };
+    const ring = (x: number): AutoMovieVector3Tuple[] => Array.from({ length: RING }, (_: unknown, k: number): AutoMovieVector3Tuple => lateralAt(x, (2 * Math.PI * k) / RING));
+    const cut = (x: number): ICut => {
+      const samples: AutoMovieVector3Tuple[] = ring(x);
+      let [least, greatest]: [number, number] = [Infinity, -Infinity];
+      for (const p of samples) {
+        least = Math.min(least, p[2]);
+        greatest = Math.max(greatest, p[2]);
+      }
+      return { ring: samples, extent: [least, greatest], find: (z: number) => find(x, samples, z) };
+    };
+    return { lateral, at, station, ring, cut };
+  }
+
   /**
    * One digit's nail.
    *
@@ -95,17 +281,15 @@ export namespace AutoMovieHumanNail {
   export function create(name: string, bed: string, segment: IAutoMovieHumanNail.IFrame, skin: IAutoMovieHumanNail.ISkin, proportions: IAutoMovieHumanNail.IProportions, margin: number, spread: number): IAutoMovieHumanNail.INail {
     // 1. Breadth across the joint and length to the tip, in the segment's frame.
     const first: IReader = reader(skin, segment);
-    const across: [number, number] = first.extent(0);
+    const across: [number, number] = first.cut(0).extent;
     const breadth: number = across[1] - across[0];
     let width: number = proportions.width * breadth;
     let half: number = width / 2;
     const tip0: number = first.at(skin.tip, 0)[0];
     let fold0: number = tip0 - width / proportions.aspect;
     // The middle of the skin's breadth a distance along: the dorsal profile and the plate's edges are read about it.
-    const mid = (r: IReader, x: number): number => {
-      const [a, b]: [number, number] = r.extent(x);
-      return (a + b) / 2;
-    };
+    const mid = ({ extent: [a, b] }: ICut): number => (a + b) / 2;
+    const dorsal = (cut: ICut): number => cut.find(mid(cut)).height;
     if (!(fold0 > 0)) throw new Error("nail: " + name + "'s proximal fold stands " + fold0.toFixed(2) + " mm from the last joint, behind it");
 
     // 3. The nail's frame from the digit's own skin, over the whole bed. A rigid plate lies on its bed along its whole length, so
@@ -246,10 +430,16 @@ export namespace AutoMovieHumanNail {
 
     // 2, bounded. The plate's edges stay on the digit's back: midway along the plate they stand no farther under the crown than `wrap`
     // of the digit's height there. Where the asked width would wrap farther, the plate is narrowed, and shortened with it, to that.
-    const [atFold, atMiddle]: [[number, number], [number, number]] = [rolled.extent(fold0), rolled.extent(midway0)];
-    const tall: number = Math.max(...rolled.ring(midway0).map((p: AutoMovieVector3Tuple): number => p[1])) - Math.min(...rolled.ring(midway0).map((p: AutoMovieVector3Tuple): number => p[1]));
-    const centre: number = (atMiddle[0] + atMiddle[1]) / 2;
-    const fall = (e: number): number => rolled.find(midway0, centre).height - (rolled.find(midway0, centre + e).height + rolled.find(midway0, centre - e).height) / 2;
+    const originalFold: number = fold0;
+    const foldBeforeWidth: ICut = rolled.cut(originalFold);
+    const middleBeforeWidth: ICut = rolled.cut(midway0);
+    const atFold: [number, number] = foldBeforeWidth.extent;
+    const atMiddle: [number, number] = middleBeforeWidth.extent;
+    const levels: number[] = middleBeforeWidth.ring.map((p: AutoMovieVector3Tuple): number => p[1]);
+    const tall: number = Math.max(...levels) - Math.min(...levels);
+    const centre: number = mid(middleBeforeWidth);
+    const crownHeight: number = middleBeforeWidth.find(centre).height;
+    const fall = (e: number): number => crownHeight - (middleBeforeWidth.find(centre + e).height + middleBeforeWidth.find(centre - e).height) / 2;
     const asked: number = Math.min(half * Math.min(1, (atMiddle[1] - atMiddle[0]) / (atFold[1] - atFold[0])), 0.49 * (atMiddle[1] - atMiddle[0]));
     let kept: number = asked;
     if (fall(asked) > proportions.wrap * tall)
@@ -262,15 +452,17 @@ export namespace AutoMovieHumanNail {
     width *= narrowed;
     half *= narrowed;
     fold0 = tip0 - width / proportions.aspect;
-    const foldHeight: number = rolled.find(fold0, mid(rolled, fold0)).height;
+    const rolledFold: ICut = fold0 === originalFold ? foldBeforeWidth : rolled.cut(fold0);
+    const foldPoint: { station: number; phase: number; height: number } = rolledFold.find(mid(rolledFold));
+    const foldHeight: number = foldPoint.height;
     const end: number = rolled.at(skin.tip, 0)[0];
     let rise: number = -Infinity;
-    for (let x: number = fold0 + 0.5; x < end - 0.25; x += 0.25) rise = Math.max(rise, (rolled.find(x, mid(rolled, x)).height - foldHeight) / (x - fold0));
+    for (let x: number = fold0 + 0.5; x < end - 0.25; x += 0.25) rise = Math.max(rise, (dorsal(rolled.cut(x)) - foldHeight) / (x - fold0));
     // The bed's net needs its three outer rings zero, so three cells before the tip the bed must already lower nothing: the plate's
     // face must stand `UNDER` folds over the skin there. Where the skin falls away too late for that (a short toe whose back slopes
     // all the way to its tip), the line is raised until it does.
     const last: number = end - 3 * NET * RAMP * proportions.fold;
-    if (last > fold0 + 1) rise = Math.max(rise, (rolled.find(last, mid(rolled, last)).height + UNDER * proportions.fold - (foldHeight - proportions.fold)) / (last - fold0));
+    if (last > fold0 + 1) rise = Math.max(rise, (dorsal(rolled.cut(last)) + UNDER * proportions.fold - (foldHeight - proportions.fold)) / (last - fold0));
     const pitch: number = Math.atan(rise);
     const lateral: AutoMovieVector3Tuple = rolled.lateral;
     const distal: AutoMovieVector3Tuple = unit(mix(frame.distal, Math.cos(pitch), frame.dorsal, Math.sin(pitch)));
@@ -278,28 +470,40 @@ export namespace AutoMovieHumanNail {
     const read: IReader = reader(skin, frame);
 
     // 2 and 3 in the nail's frame: the fold's point is the skin's point found above, the crown line one fold under it.
-    const foldPoint: { station: number; phase: number } = rolled.find(fold0, mid(rolled, fold0));
     const at: AutoMovieVector3Tuple = sub(skin.point(foldPoint.station, foldPoint.phase), frame.origin);
     const fold: number = dot(at, frame.distal);
     const crown: number = dot(at, frame.dorsal) - proportions.fold;
     const tip: number = read.at(skin.tip, 0)[0];
-    const height = (x: number): number => read.find(x, mid(read, x)).height;
+    const height = (x: number): number => dorsal(read.cut(x));
 
     // 5. The free edge: where the crown line stands one thickness over the skin and stays so to the tip. Read back from the tip a tenth
     // of a millimetre at a time to the last place it does not, then by bisection: a skin that dips and rises again under the plate
     // (the thumb's fitted dorsum does, by 0.2 mm) has an earlier place where the line is that far over it, which is not the plate's end.
-    const proud = (x: number): number => crown - height(x) - proportions.thickness;
+    const proud = (cut: ICut): number => crown - dorsal(cut) - proportions.thickness;
     let high: number = tip - 1e-3;
-    if (proud(high) < 0) throw new Error("nail: " + name + "'s plate never stands a thickness over the skin before the tip");
     let low: number = high;
-    while (low > fold && proud(low) >= 0) {
+    let cut: ICut = read.cut(low);
+    const tipGap: number = proud(cut);
+    if (tipGap < 0) throw new Error("nail: " + name + "'s plate never stands a thickness over the skin before the tip");
+
+    // Both terminal searches walk the same represented cuts. Carry the lateral
+    // trace needed for the edge outline as far as this search goes.
+    const sides: [number, number, number][] = [];
+    const spansPlate = (row: [number, number, number] | undefined): boolean =>
+      row !== undefined && row[1] <= -half && row[2] >= half;
+    for (let gap: number = tipGap; low > fold; gap = proud(cut)) {
+      if (!spansPlate(sides.at(-1))) sides.push([low, ...cut.extent]);
+      if (!(gap >= 0)) break;
       high = low;
       low -= 0.1;
+      if (low <= fold) break;
+      cut = read.cut(low);
     }
     low = Math.max(low, fold);
     for (let i: number = 0; i < 48; ++i) {
       const middle: number = (low + high) / 2;
-      if (proud(middle) < 0) low = middle;
+      if (middle === low || middle === high) break;
+      if (proud(read.cut(middle)) < 0) low = middle;
       else high = middle;
     }
     // The plate's sections end one thickness before the free edge's place on the middle line and its cap closes on from there.
@@ -313,7 +517,8 @@ export namespace AutoMovieHumanNail {
     // the free edge, and between them the crown runs from under the digit's back to over it. Held straight, the plate lay a fold
     // under the back all along (run 15-09-05: 5.69 mm against a back at 6.14). Read one net cell apart.
     const archCount: number = Math.max(2, Math.ceil((free - fold) / (NET * RAMP * proportions.fold)) + 1);
-    const [backAtFold, backAtFree]: [number, number] = [height(fold), height(free)];
+    const foldCut: ICut = read.cut(fold);
+    const [backAtFold, backAtFree]: [number, number] = [dorsal(foldCut), height(free)];
     const arch: [number, number][] = Array.from({ length: archCount }, (_: unknown, k: number): [number, number] => {
       const x: number = fold + ((free - fold) * k) / (archCount - 1);
       return [x, k === 0 || k === archCount - 1 ? 0 : height(x) - (backAtFold + ((backAtFree - backAtFold) * k) / (archCount - 1))];
@@ -328,13 +533,10 @@ export namespace AutoMovieHumanNail {
     const root: number = Math.max(fold - 2 * RAMP * proportions.fold, read.at(skin.first, foldPoint.phase)[0] + 1);
     const count: number = Math.ceil(edge - root) + 1;
     const stations: number[] = Array.from({ length: count }, (_: unknown, i: number): number => root + ((edge - root) * i) / (count - 1));
-    const reach = (x: number): number => {
-      const [a, b]: [number, number] = read.extent(x);
-      return (b - a) / 2;
-    };
-    const reachAtFold: number = reach(fold);
+    const reach = ({ extent: [a, b] }: ICut): number => (b - a) / 2;
+    const reachAtFold: number = reach(foldCut);
     // The plate keeps its share of the digit's breadth where the tip narrows, so its edges run along the skin and never past its sides.
-    const edgeAt = (x: number): number => half * Math.min(1, reach(x) / reachAtFold);
+    const edgeAt = (cut: ICut): number => half * Math.min(1, reach(cut) / reachAtFold);
     // The plate's arc across. A plate lies on its bed across as it does along. At the fold and at the free edge its section is the
     // bed's: its edges stand under its crown by what the skin's edges stand under the skin's crown there (`bedArc`), so the plate is
     // one fold under the skin all across at the fold and one thickness over it all across at the free edge. The published radius is
@@ -342,23 +544,31 @@ export namespace AutoMovieHumanNail {
     // crown. Between, the difference of the two, read midway (`ownArc`), runs out to nothing at both ends by `4 t (1 - t)`, the lowest
     // polynomial that is one midway and zero at both ends. A digit with no published radius has no difference to add. One circle held
     // from fold to free edge set a finger's edges 1.1 mm under the skin at the fold and 1.7 mm over it at the far end (run 15-27-45).
-    const bedArc = (x: number, e: number): number => height(x) - (read.find(x, mid(read, x) + e).height + read.find(x, mid(read, x) - e).height) / 2;
-    const halfway: number = (fold + free) / 2;
     const gauged: number = (proportions.radius ?? 0) * width;
-    const ownArc: number = proportions.radius === null ? 0 : gauged - Math.sqrt(gauged * gauged - edgeAt(halfway) ** 2) - bedArc(halfway, edgeAt(halfway));
-    const section = (x: number): ISection => {
-      const e: number = edgeAt(x);
+    const ownArc: number = proportions.radius === null ? 0 : gauge(read.cut((fold + free) / 2));
+    function gauge(cut: ICut): number {
+      const e: number = edgeAt(cut);
+      const middle: number = mid(cut);
+      const arc: number = dorsal(cut) - (cut.find(middle + e).height + cut.find(middle - e).height) / 2;
+      return gauged - Math.sqrt(gauged * gauged - e ** 2) - arc;
+    }
+
+    const section = (x: number): { shape: ISection; middle: number; height: number } => {
+      const cut: ICut = read.cut(x);
+      const e: number = edgeAt(cut);
+      const middle: number = mid(cut);
       // A digit twists along its length (the big toe's two sides stand 2 mm apart in height at its fold and level midway), and the
       // plate, which grows on it, twists with it: each section is turned about the course until the skin's two edges would stand
       // equally high in it, by the angle the two heights ask for. A plate held square all along showed its root through the skin on
       // the lower side (probes 13-27-27 to 13-32-21: a lobe 2 to 3.7 mm long on the big toe).
-      const [up, down]: [number, number] = [read.find(x, mid(read, x) + e).height, read.find(x, mid(read, x) - e).height];
+      const [up, down]: [number, number] = [cut.find(middle + e).height, cut.find(middle - e).height];
       const turn: number = -Math.atan2(up - down, 2 * e);
       // The edge's depth under the crown: the bed's own here and the plate's own share of the published difference. A bed that is flat
       // or hollow across leaves a plate as good as flat, on a radius of a thousand widths. The section's circle is the one through
       // its crown and its two edges: a chord `2 e` with the sagitta `s` lies on the radius `(e^2 + s^2) / (2 s)`.
       const share: number = Math.max(0, Math.min(1, (x - fold) / (free - fold)));
-      const sagitta: number = Math.max((e * e) / (2000 * width), height(x) - (up + down) / 2 + 4 * share * (1 - share) * ownArc);
+      const height: number = cut.find(middle).height;
+      const sagitta: number = Math.max((e * e) / (2000 * width), height - (up + down) / 2 + 4 * share * (1 - share) * ownArc);
       const arcRadius: number = (e * e + sagitta * sagitta) / (2 * sagitta);
       const under: number = (up + down) / 2 - (crown + lifted(x) - sagitta);
       // The side extreme stands outside the edge by the margin's share of the half width, so it narrows with the plate and stays within
@@ -368,12 +578,14 @@ export namespace AutoMovieHumanNail {
       // thickness deep met the bed along its underside as well (probe 13-18-26: nine of ten traces lost, `crossings left 4`).
       const side: number = e * (1 + margin / half);
       const w: number = weight(side, arcRadius, e, sagitta);
-      return { edge: e, side, drop: (2 * w * w * side * side) / arcRadius, weight: w, sagitta, turn, under, reach: reach(x) };
+      const shape: ISection = { edge: e, side, drop: (2 * w * w * side * side) / arcRadius, weight: w, sagitta, turn, under, reach: reach(cut) };
+      return { shape, middle, height };
     };
     // A rigid plate twists at one rate along its length: the sections take the straight line fitted to the turns the skin asks for at
     // each of them, by least squares. Each station's own turn follows the skin's small unevenness, most where the tip narrows and the
     // two edges stand close (probe 13-34-20: the middle toe's blend folded before its far corner).
-    const loose: ISection[] = stations.map(section);
+    const samples = stations.map(section);
+    const loose: ISection[] = samples.map(({ shape }): ISection => shape);
     const [meanX, meanTurn]: [number, number] = [stations.reduce((sum: number, x: number): number => sum + x, 0) / count, loose.reduce((sum: number, s: ISection): number => sum + s.turn, 0) / count];
     const rate: number = stations.reduce((sum: number, x: number, i: number): number => sum + (x - meanX) * (loose[i]!.turn - meanTurn), 0) / stations.reduce((sum: number, x: number): number => sum + (x - meanX) ** 2, 0);
     const sections: ISection[] = loose.map((s: ISection, i: number): ISection => ({ ...s, turn: meanTurn + rate * (stations[i]! - meanX) }));
@@ -386,8 +598,11 @@ export namespace AutoMovieHumanNail {
     // that: the longest of a thickness and its halves whose pole the skin still covers.
     const pole = (length: number): number => crown - below - height(Math.min(tip - 1e-3, edge + length));
     let cap: number = proportions.thickness;
-    while (!(pole(cap) < 0) && cap > proportions.thickness / 64) cap /= 2;
-    if (!(pole(cap) < 0)) throw new Error("nail: " + name + "'s plate would end " + pole(cap).toFixed(2) + " mm out of the skin");
+    for (let gap: number = pole(cap); !(gap < 0); gap = pole(cap)) {
+      if (!(cap > proportions.thickness / 64))
+        throw new Error("nail: " + name + "'s plate would end " + gap.toFixed(2) + " mm out of the skin");
+      cap /= 2;
+    }
     const world = (x: number, y: number): AutoMovieVector3Tuple => [0, 1, 2].map((k: number): number => frame.origin[k]! + frame.distal[k]! * x + frame.dorsal[k]! * y) as AutoMovieVector3Tuple;
     const plate: IAutoMovieHumanConicLoft.IFamily = {
       name,
@@ -452,12 +667,9 @@ export namespace AutoMovieHumanNail {
     // tabled at offsets one net cell apart. Derived instead as the place where the plate stands a thickness over the skin at each
     // offset, it depended on the plate's arc and the tip's at once and came out a gable (run 15-27-45).
     const frontCount: number = 2 * Math.ceil(half / (NET * ramp)) + 1;
-    const sides: [number, number, number][] = [];
-    for (let x: number = tip - 1e-3; x > fold; x -= 0.1) {
-      const [least, greatest]: [number, number] = read.extent(x);
-      sides.push([x, least, greatest]);
-      if (least <= -half && greatest >= half) break;
-    }
+    const lastSide = sides.at(-1);
+    for (let x: number = lastSide === undefined ? tip - 1e-3 : lastSide[0] - 0.1; x > fold && !spansPlate(sides.at(-1)); x -= 0.1)
+      sides.push([x, ...read.cut(x).extent]);
     const past = (row: [number, number, number], z: number): number => (z >= 0 ? row[2] - z : z - row[1]);
     const front: [number, number][] = Array.from({ length: frontCount }, (_: unknown, k: number): [number, number] => {
       const z: number = -half + (2 * half * k) / (frontCount - 1);
@@ -513,8 +725,9 @@ export namespace AutoMovieHumanNail {
     // end, or to the skin's side where it turns under before that, and three cells on, which the net's zero rings take.
     const midway: number = (fold + edge) / 2;
     const walled: number = between(midway).edge + room(between(midway));
-    const around: AutoMovieVector3Tuple[] = read.ring(midway);
-    const around0: number = read.find(midway, mid(read, midway)).phase;
+    const windowCut: ICut = read.cut(midway);
+    const around: AutoMovieVector3Tuple[] = windowCut.ring;
+    const around0: number = windowCut.find(mid(windowCut)).phase;
     const start: number = Math.round((around0 / (2 * Math.PI)) * RING) % RING;
     const walk = (direction: 1 | -1): { steps: number; length: number } => {
       let [length, extra, steps]: [number, number, number] = [0, 0, 0];
@@ -549,9 +762,8 @@ export namespace AutoMovieHumanNail {
       }
       return [least, Math.min(skin.tip - 1e-6, greatest)];
     };
-    const stationBounds: [number, number] = windowed(fold - reachOut, frontMost + reachOut);
-    const net: { stations: IAutoMovieLoftRelief.IRange; phases: IAutoMovieLoftRelief.IRange } = { stations: { start: stationBounds[0], end: stationBounds[1] }, phases: { start: phases[0], end: phases[1] } };
-    const rows: number = Math.max(7, Math.ceil((net.stations.end - net.stations.start) / cell) + 3);
+    const net: { stations: [number, number]; phases: [number, number] } = { stations: windowed(fold - reachOut, frontMost + reachOut), phases };
+    const rows: number = Math.max(7, Math.ceil((net.stations[1] - net.stations[0]) / cell) + 3);
     let clipped: number = 0;
     let clippedAt: [number, number] = [0, 0];
     let clippedIn: [number, number, number, number, number] = [0, 0, 0, 0, 0];
@@ -562,7 +774,7 @@ export namespace AutoMovieHumanNail {
       const out: number[] = [];
       for (let i: number = 0; i < count; ++i) {
         const s: number = Math.max(skin.first, Math.min(skin.tip, from + ((to - from) * (i - 1)) / (count - 3)));
-        const points: AutoMovieVector3Tuple[] = Array.from({ length: columns }, (_: unknown, j: number): AutoMovieVector3Tuple => read.at(s, net.phases.start + (span * (j - 1)) / (columns - 3)));
+        const points: AutoMovieVector3Tuple[] = Array.from({ length: columns }, (_: unknown, j: number): AutoMovieVector3Tuple => read.at(s, net.phases[0] + (span * (j - 1)) / (columns - 3)));
         let [least, greatest]: [number, number] = [0, 0];
         for (let j: number = 1; j < columns; ++j) {
           if (points[j]![2] < points[least]![2]) least = j;
@@ -582,7 +794,7 @@ export namespace AutoMovieHumanNail {
       }
       return out;
     };
-    const heights: number[] = fill(rows, net.stations.start, net.stations.end, false);
+    const heights: number[] = fill(rows, net.stations[0], net.stations[1], false);
     // The free edge's strip: the bed's window round the digit, and along it from two ramps and three of its own cells before the
     // apex to three cells past it; its cells along are a quarter of the step's length, one thickness (the lofting skill's rule).
     const fine: number = proportions.thickness / 4;
@@ -595,8 +807,8 @@ export namespace AutoMovieHumanNail {
     const sagittas: number[] = visible.map((s: ISection): number => s.sagitta);
     return {
       plate,
-      bed: { name: bed, stations: net.stations, phases: { start: net.phases.start, end: net.phases.start + span }, axis: frame.dorsal, rows, columns, heights },
-      strip: { name: bed + ".edge", stations: { start: band[0], end: band[1] }, phases: { start: net.phases.start, end: net.phases.start + span }, axis: frame.dorsal, rows: lines, columns, heights: steps },
+      bed: { name: bed, stations: { start: net.stations[0], end: net.stations[1] }, phases: { start: net.phases[0], end: net.phases[0] + span }, axis: frame.dorsal, rows, columns, heights },
+      strip: { name: bed + ".edge", stations: { start: band[0], end: band[1] }, phases: { start: net.phases[0], end: net.phases[0] + span }, axis: frame.dorsal, rows: lines, columns, heights: steps },
       frame,
       plan: {
         span: [fold, free],
@@ -606,10 +818,10 @@ export namespace AutoMovieHumanNail {
         // The plate's back stands its deepest section's drop and one thickness under the crown line (the plate family's back extreme).
         floor: crown - Math.max(...sections.map((s: ISection): number => s.drop)) - proportions.thickness,
       },
-      profile: stations.map((x: number, i: number): { along: number; middle: number; height: number; edge: number; turn: number } => ({ along: x, middle: mid(read, x), height: height(x), edge: loose[i]!.edge, turn: loose[i]!.turn })),
+      profile: stations.map((x: number, i: number): { along: number; middle: number; height: number; edge: number; turn: number } => ({ along: x, middle: samples[i]!.middle, height: samples[i]!.height, edge: loose[i]!.edge, turn: loose[i]!.turn })),
       outline: {
         centre: [read.station(midway, around0), around0],
-        semi: [(read.station(edge, around0) - read.station(fold, around0)) / 2, Math.abs(Math.asin(Math.sin(read.find(midway, mid(read, midway) + between(midway).edge).phase - around0)))],
+        semi: [(read.station(edge, around0) - read.station(fold, around0)) / 2, Math.abs(Math.asin(Math.sin(windowCut.find(mid(windowCut) + between(midway).edge).phase - around0)))],
       },
       readings: {
         breadth,
@@ -633,239 +845,5 @@ export namespace AutoMovieHumanNail {
         levelling,
       },
     };
-  }
-
-  /*
-   * A table `[at, value][]` with `at` increasing, read at a place: straight between its rows and held past its ends.
-   */
-  function tabled(table: readonly [number, number][], at: number): number {
-    let i: number = 0;
-    while (i < table.length - 2 && at >= table[i + 1]![0]) i += 1;
-    const [a, b]: [[number, number], [number, number]] = [table[i]!, table[i + 1]!];
-    return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (at - a[0]) / (b[0] - a[0])));
-  }
-
-  /*
-   * The bed's net spacing over the ramp's half width: a roll is resolved by samplings a quarter of it apart (the lofting skill's fitting rule).
-   */
-  const NET: number = 0.5;
-
-  /*
-   * The bed's depth under the plate's upper face over the fold's depth: the skin under the plate only has to stay inside the plate's body.
-   */
-  const UNDER: number = 0;
-
-  /*
-   * The ramp's half width over the fold's depth.
-   */
-  const RAMP: number = 2;
-  /*
-   * Phases a ring of the skin is read at before a point on it is refined: a digit's section turns by 2 degrees between two of them.
-   */
-  const RING: number = 180;
-  /*
-   * The ellipse's shoulder: `sqrt(2) - 1`, the conic through the middle of a quarter ellipse.
-   */
-  const ELLIPSE: number = Math.SQRT2 - 1;
-  const sub = (a: readonly number[], b: readonly number[]): AutoMovieVector3Tuple => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-
-  const cross = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-
-  const mix = (a: AutoMovieVector3Tuple, p: number, b: AutoMovieVector3Tuple, q: number): AutoMovieVector3Tuple => [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q];
-
-  const unit = (a: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-    const n: number = Math.hypot(a[0], a[1], a[2]);
-    return [a[0] / n, a[1] / n, a[2] / n];
-  };
-
-  /*
-   * Stations along the bed the nail's frame is fitted over.
-   */
-  const BED: number = 9;
-
-  /*
-   * How far the fitted skin may stand off the digit across the plate, mm: the greatest rms of f1's fitted tip sections (0.08 to
-   * 0.17 mm, the body note's dome table). Over the plate's half width it is the angle a level roll read on that skin can be off by.
-   */
-  const FIT_RMS: number = 0.17;
-
-  /*
-   * The golden section's share, `(sqrt(5) - 1) / 2`.
-   */
-  const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
-
-  /*
-   * The vector a 3 by 3 matrix takes to a given one, by determinants; `null` where the matrix has none.
-   */
-  function solved(matrix: readonly number[][], vector: readonly number[]): number[] | null {
-    const det = (m: readonly number[][]): number => m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) - m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) + m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
-    const whole: number = det(matrix);
-    if (whole === 0 || !Number.isFinite(whole)) return null;
-    return [0, 1, 2].map((k: number): number => det(matrix.map((row: number[], a: number): number[] => row.map((x: number, b: number): number => (b === k ? vector[a]! : x)))) / whole);
-  }
-
-  /*
-   * The middle weight of the conic from a level crown to an upright side extreme that turns on `radius` at the crown, where a conic of
-   * weight `w` and depth `drop` turns on `2 w^2 side^2 / drop`, and has fallen `sagitta` at the edge. By bisection between the section
-   * model's bounds of a shoulder `w / (1 + w)`, 0.03 and 0.85; where no weight between them passes through the edge, the ellipse's.
-   */
-  function weight(side: number, radius: number, edge: number, sagitta: number): number {
-    const miss = (w: number): number => sink(side, (2 * w * w * side * side) / radius, w, edge) - sagitta;
-    let [a, b]: [number, number] = [0.03 / 0.97, 0.85 / 0.15];
-    if (miss(a) * miss(b) > 0) return Math.SQRT1_2;
-    const rising: boolean = miss(b) > 0;
-    for (let i: number = 0; i < 48; ++i) {
-      const w: number = (a + b) / 2;
-      if (miss(w) > 0 === rising) b = w;
-      else a = w;
-    }
-    return (a + b) / 2;
-  }
-
-  /*
-   * Read a skin in a frame.
-   */
-  function reader(skin: IAutoMovieHumanNail.ISkin, frame: IAutoMovieHumanNail.IFrame): IReader {
-    const lateral: AutoMovieVector3Tuple = cross(frame.distal, frame.dorsal);
-    const at = (station: number, phase: number): AutoMovieVector3Tuple => {
-      const d: AutoMovieVector3Tuple = sub(skin.point(station, phase), frame.origin);
-      return [dot(d, frame.distal), dot(d, frame.dorsal), dot(d, lateral)];
-    };
-    // The distance along grows with the station on the distal segment, so a bisection finds the station. Twenty-four halvings take a
-    // distal segment of 30 mm under 2e-6 mm, the chord error of the net a digit's skin is read on (`AutoMovieHumanF1Nails`).
-    const station = (x: number, phase: number): number => {
-      let [low, high]: [number, number] = [skin.first, skin.tip];
-      for (let i: number = 0; i < 24; ++i) {
-        const middle: number = (low + high) / 2;
-        if (at(middle, phase)[0] < x) low = middle;
-        else high = middle;
-      }
-      return (low + high) / 2;
-    };
-    const lateralAt = (x: number, phase: number): AutoMovieVector3Tuple => at(station(x, phase), phase);
-    // The skin's ring a distance along, read once at `RING` phases: every question about that distance starts from it.
-    const rings: Map<number, AutoMovieVector3Tuple[]> = new Map();
-    const ring = (x: number): AutoMovieVector3Tuple[] => {
-      let made: AutoMovieVector3Tuple[] | undefined = rings.get(x);
-      if (made === undefined) rings.set(x, (made = Array.from({ length: RING }, (_: unknown, k: number): AutoMovieVector3Tuple => lateralAt(x, (2 * Math.PI * k) / RING))));
-      return made;
-    };
-    // The dorsal phase: where the skin crosses the median plane on the dorsal side, found once on a scan and refined by bisection.
-    const crossing = (x: number, z: number, from: number, to: number): number => {
-      let [a, b]: [number, number] = [from, to];
-      const sign: number = Math.sign(lateralAt(x, a)[2] - z);
-      for (let i: number = 0; i < 48; ++i) {
-        const middle: number = (a + b) / 2;
-        if (Math.sign(lateralAt(x, middle)[2] - z) === sign) a = middle;
-        else b = middle;
-      }
-      return (a + b) / 2;
-    };
-    const find = (x: number, z: number): { station: number; phase: number; height: number } => {
-      const count: number = RING;
-      const around: AutoMovieVector3Tuple[] = ring(x);
-      let best: { phase: number; height: number } | null = null;
-      for (let k: number = 0; k < count; ++k) {
-        const [a, b]: [number, number] = [(2 * Math.PI * k) / count, (2 * Math.PI * (k + 1)) / count];
-        const [p, q]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [around[k]!, around[(k + 1) % count]!];
-        if (p[2] - z === 0 || (p[2] - z) * (q[2] - z) < 0) {
-          const phase: number = crossing(x, z, a, b);
-          const height: number = lateralAt(x, phase)[1];
-          if (best === null || height > best.height) best = { phase, height };
-        }
-      }
-      if (best === null) throw new Error("nail: the skin has no dorsal point " + x.toFixed(2) + " mm along and " + z.toFixed(2) + " mm aside; it spans " + Math.min(...around.map((p: AutoMovieVector3Tuple): number => p[2])).toFixed(2) + " to " + Math.max(...around.map((p: AutoMovieVector3Tuple): number => p[2])).toFixed(2) + " mm there");
-      return { station: station(x, best.phase), phase: best.phase, height: best.height };
-    };
-    const extent = (x: number): [number, number] => {
-      let [least, greatest]: [number, number] = [Infinity, -Infinity];
-      for (const p of ring(x)) {
-        least = Math.min(least, p[2]);
-        greatest = Math.max(greatest, p[2]);
-      }
-      return [least, greatest];
-    };
-    return { lateral, at, station, ring, find, extent };
-  }
-
-  /*
-   * One section of the plate, in its own chart about its crown.
-   */
-  interface ISection {
-    /*
-     * The edge's distance from the median line, mm.
-     */
-    edge: number;
-
-    /*
-     * The side extreme's distance from the median line, mm.
-     */
-    side: number;
-
-    /*
-     * How far the side extreme stands under the crown, mm.
-     */
-    drop: number;
-
-    /*
-     * The middle weight of the upper face's conic from the crown to the side extreme.
-     */
-    weight: number;
-
-    /*
-     * How far the edge stands under the crown, mm.
-     */
-    sagitta: number;
-
-    /*
-     * The section's turn about the plate's course from the nail's dorsal direction toward its lateral, radians.
-     */
-    turn: number;
-
-    /*
-     * How far the plate's edge lies under the mean of the skin's two edges there, mm; negative where it stands over them.
-     */
-    under: number;
-
-    /*
-     * Half the skin's breadth there, mm.
-     */
-    reach: number;
-  }
-
-  /*
-   * A skin read in a frame: `[along the distal axis, dorsal height, lateral]` from the frame's origin.
-   */
-  interface IReader {
-    /*
-     * The frame's lateral direction, `distal x dorsal`.
-     */
-    lateral: AutoMovieVector3Tuple;
-
-    /*
-     * The chart point's frame coordinates.
-     */
-    at: (station: number, phase: number) => AutoMovieVector3Tuple;
-
-    /*
-     * The station whose point at a phase stands a distance along the distal axis.
-     */
-    station: (x: number, phase: number) => number;
-
-    /*
-     * The phase and station of the dorsal skin at a distance along and a lateral offset.
-     */
-    find: (x: number, z: number) => { station: number; phase: number; height: number };
-
-    /*
-     * The skin's ring a distance along, at `RING` equal steps of phase from 0.
-     */
-    ring: (x: number) => AutoMovieVector3Tuple[];
-
-    /*
-     * The skin's lateral extent at a distance along: `[least, greatest]`.
-     */
-    extent: (x: number) => [number, number];
   }
 }

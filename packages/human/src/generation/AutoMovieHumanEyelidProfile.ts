@@ -47,9 +47,10 @@ export namespace AutoMovieHumanEyelidProfile {
       );
     }
     /*
-     * Globe depth at the same physical transverse position, in millimetres.
+     * Globe depth at the same physical transverse position, in millimetres;
+     * null beyond the globe's silhouette.
      */
-    function globe(u: number): number {
+    function globe(u: number): number | null {
       return E.surface(g, E.add(s.contact, E.scale(s.outward, u)));
     }
 
@@ -99,8 +100,8 @@ export namespace AutoMovieHumanEyelidProfile {
         );
 
         // Lid thickness over the globe, never less than the clearance.
-        const under: number = globe(u);
-        if (Number.isFinite(under))
+        const under: number | null = globe(u);
+        if (under !== null)
           x += positive(under + E.rule.clearance - x, 0.3);
         return [u, x];
       },
@@ -140,13 +141,13 @@ export namespace AutoMovieHumanEyelidProfile {
     const tuckRho: number = s.rho;
     const tuckX: number =
       (1 - into) *
-        (AutoMovieHumanEyeGlobe.anterior(Math.min(s.rho, 0.95 * radial)) -
+        (AutoMovieHumanEyeGlobe.anterior(Math.min(s.rho, 0.95 * radial))! -
           TUCK) +
       into * -TUCK;
-    const lost = (u: number): AutoMovieVector3Tuple => {
+    function lost(u: number): AutoMovieVector3Tuple {
       const q: number = Math.min(1, Math.max(0, (u - edgeU) / span));
       return E.scale(drift, q * q);
-    };
+    }
     const points: AutoMovieVector3Tuple[] = [
       ...surface.map(
         ([u, x]: [number, number]): AutoMovieVector3Tuple =>

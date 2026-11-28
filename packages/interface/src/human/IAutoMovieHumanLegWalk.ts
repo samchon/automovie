@@ -42,8 +42,11 @@ export namespace IAutoMovieHumanLegWalk {
 
   /** The exact pre-loft leg and the source station of its shared ankle anchor. */
   export type IDefinition = IAutoMovieHumanSourceDefinition & {
-    /** Physical station of bone 2/share 1 in this identical source, mm. */
-    ankleStation: number;
+    /**
+     * Physical station of bone 2/share 1 in this identical source, mm; null
+     * when the source failed to prepare and the diagnostics say why.
+     */
+    ankleStation: number | null;
     /** Same actual parent contact used to author the unmeasured proximal source. */
     proximal?: IAutoMovieHumanLegProximal.IContact;
     /**

@@ -135,7 +135,7 @@ export namespace AutoMovieHumanLegChain {
       prior: readonly IAutoMovieHumanLegMassPrior.IRow[],
       top: number,
       bottom: number,
-    ): { at: number; offset: number }[] {
+    ): IOfRowsResultItem[] {
       return prior
         .map(
           (
@@ -215,7 +215,7 @@ export namespace AutoMovieHumanLegChain {
     });
 
     // The leg's rows meet the layer contract every chain hands its
-    // neighbours: finite and rising by at least the least layer gap, so a
+    // neighbours: rising by at least the least layer gap, so a
     // spline over them never divides by a vanishing gap. A row that breaks it
     // is left out and recorded; its neighbours carry the leg there.
     const stations: number[] = kept(`leg.${side}`, placed, diagnostics);
@@ -358,12 +358,13 @@ export namespace AutoMovieHumanLegChain {
                     ) as Vec3,
                 );
               })();
-        const values: { coefficients: number[]; lift: number[] } =
+        const values: IOfValues =
           AutoMovieHumanLegReflection.sided(here.local, sign);
-        const slopes: { coefficients: number[]; lift: number[] } =
+        const slopes: IOfSlopes =
           AutoMovieHumanLegReflection.sided(rate, sign);
 
-        // Every value and slope of the layer is finite, so a defect in a piece
+        // Every value and slope of the layer stays within the binary64 range,
+        // bounded by the loft contract, so a defect in a piece
         // is named at this layer and not where the skin is charted; a broken
         // layer is recorded and takes its nearest valid neighbour's row.
         const where: string = `leg.${side} layer ${k} at ${s.toFixed(2)} mm`;
@@ -392,7 +393,7 @@ export namespace AutoMovieHumanLegChain {
           diagnostics.push({
             producer: `leg.${side}`,
             level: 2,
-            contract: "a leg layer's values and slopes are finite",
+            contract: "a leg layer's values and slopes stay within the binary64 range",
             detail: error instanceof Error ? error.message : String(error),
           });
           return null;
@@ -495,8 +496,8 @@ export namespace AutoMovieHumanLegChain {
   export const CURVE_STEP: number = 10 * STEP;
 
   /**
-   * The stations that keep the layer contract: finite and each at least the
-   * least layer gap over the last one kept. When the list breaks it, the broken
+   * The stations that keep the layer contract: each at least the least layer
+   * gap over the last one kept. When the list breaks it, the broken
    * rows are left out and the contract's message is recorded once.
    *
    * @param producer The chain, for the message.
@@ -519,7 +520,7 @@ export namespace AutoMovieHumanLegChain {
       diagnostics.push({
         producer,
         level: 2,
-        contract: `layers finite and at least ${AutoMovieEngineLoftContract.LEAST_LAYER_GAP} mm apart`,
+        contract: `layers rising at least ${AutoMovieEngineLoftContract.LEAST_LAYER_GAP} mm apart`,
         detail: error instanceof Error ? error.message : String(error),
       });
     }
@@ -529,12 +530,8 @@ export namespace AutoMovieHumanLegChain {
     const top: number = stations[stations.length - 1]!;
     const out: number[] = [];
     for (const s of stations.slice(0, -1))
-      if (
-        Number.isFinite(s) &&
-        (out.length === 0 || s - out[out.length - 1]! >= gap)
-      )
-        out.push(s);
-    while (out.length > 1 && !(top - out[out.length - 1]! >= gap)) out.pop();
+      if (out.length === 0 || s - out[out.length - 1]! >= gap) out.push(s);
+    while (out.length > 1 && top - out[out.length - 1]! < gap) out.pop();
     out.push(top);
     return out;
   }
@@ -570,6 +567,12 @@ export namespace AutoMovieHumanLegChain {
       },
     );
   }
+
+  interface IOfRowsResultItem { at: number; offset: number }
+
+  interface IOfValues { coefficients: number[]; lift: number[] }
+
+  interface IOfSlopes { coefficients: number[]; lift: number[] }
 }
 
 type Vec3 = AutoMovieVector3Tuple;

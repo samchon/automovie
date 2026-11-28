@@ -28,7 +28,7 @@ export namespace AutoMovieHumanFootWebRing {
     const prior: IAutoMovieHumanFootPrior.IPrior =
       AutoMovieHumanFootPrior.PRIOR;
     const ring: IAutoMovieHumanFootBody.ISection = body.section(0);
-    const pinches: { dorsal: number; plantar: number }[] = prior.clefts.map(
+    const pinches: IOfPinch[] = prior.clefts.map(
       (c: readonly [number, number]): { dorsal: number; plantar: number } =>
         ring.pinches(
           G.dot(G.sub(k.at(c[0], c[1], 0), ring.frame.origin), ring.frame.v),
@@ -50,4 +50,6 @@ export namespace AutoMovieHumanFootWebRing {
 
     return { arcs };
   }
+
+  interface IOfPinch { dorsal: number; plantar: number }
 }

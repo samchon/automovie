@@ -1,4 +1,3 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
 import { FamilyConicCaptureCatalog as Catalog } from "./FamilyConicCaptureCatalog";
 import { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
 import { FamilyConicMeshTopology } from "./FamilyConicMeshTopology";
@@ -6,7 +5,7 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
 import { FamilyConicSourceCapture as Source } from "./FamilyConicSourceCapture";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-
+import { AutoMovieEngineConstruction } from "@automovie/engine";
 import { AutoMovieHumanF1 as F1 } from "@automovie/human";
 import type { IAutoMovieHumanF1 } from "@automovie/interface";
 import fs from "node:fs/promises";

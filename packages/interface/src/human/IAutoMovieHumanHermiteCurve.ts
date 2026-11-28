@@ -10,7 +10,13 @@ export interface IAutoMovieHumanHermiteCurve {
   closed: boolean;
 
   /** Ordered spans; derivatives retain their original physical phase units. */
-  spans: Array<{
+  spans: Array<IAutoMovieHumanHermiteCurve.ISpan>;
+}
+
+/** Named shapes of `IAutoMovieHumanHermiteCurve`. */
+export namespace IAutoMovieHumanHermiteCurve {
+  /** The `spans` of `IAutoMovieHumanHermiteCurve`. */
+  export interface ISpan {
     /** Original source curve and span address, for boundary diagnostics. */
     address: string;
     /** Positive physical phase interval in millimetres. */
@@ -23,5 +29,5 @@ export interface IAutoMovieHumanHermiteCurve {
     startDerivative: [number, number, number];
     /** Last endpoint derivative per phase millimetre. */
     endDerivative: [number, number, number];
-  }>;
+  }
 }

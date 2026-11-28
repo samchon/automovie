@@ -65,7 +65,7 @@ export namespace AutoMovieHumanFootColumnLaw {
       s[0]! * (s[2]! * s[4]! - s[3]! * s[3]!) -
       s[1]! * (s[1]! * s[4]! - s[3]! * s[2]!) +
       s[2]! * (s[1]! * s[3]! - s[2]! * s[2]!);
-    if (n === 2 || !(Math.abs(det) > SINGULAR * s[0]! * s[2]! * s[4]!))
+    if (n === 2 || Math.abs(det) <= SINGULAR * s[0]! * s[2]! * s[4]!)
       return (h: number): number => level + slope * (h - mean);
 
     // Cramer's rule for the three coefficients.

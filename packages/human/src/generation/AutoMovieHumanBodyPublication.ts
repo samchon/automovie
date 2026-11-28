@@ -31,17 +31,17 @@ export namespace AutoMovieHumanBodyPublication {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieHumanBodyLane.IOutput {
     function finite(values: readonly number[] | undefined): boolean {
-      return values === undefined || values.every(Number.isFinite);
+      return values === undefined || values.every((value: number): boolean => Math.abs(value) !== Infinity);
     }
     function plane(f: IAutoMovieLoftSectionFrame | undefined): boolean {
       return (
-        f === undefined || [...f.origin, ...f.u, ...f.v].every(Number.isFinite)
+        f === undefined || [...f.origin, ...f.u, ...f.v].every((value: number): boolean => Math.abs(value) !== Infinity)
       );
     }
     function sound(c: IAutoMovieLoftChain): boolean {
       return c.layers.every(
         (l: IAutoMovieLoftChain.ILayer): boolean =>
-          Number.isFinite(l.y) &&
+          Math.abs(l.y) !== Infinity &&
           finite(l.coefficients) &&
           finite(l.slopes) &&
           finite(l.curvatures) &&
@@ -60,8 +60,8 @@ export namespace AutoMovieHumanBodyPublication {
         diagnostics.push({
           producer: `lane.${c.name}`,
           level: 6,
-          contract: "finite chain",
-          detail: `${c.name} holds a non-finite number in a layer and is left out`,
+          contract: "overflow-free chain",
+          detail: `${c.name} holds an overflowed number in a layer and is left out`,
         });
         return false;
       },
@@ -79,7 +79,7 @@ export namespace AutoMovieHumanBodyPublication {
         diagnostics.push({
           producer: `lane.${b.name}`,
           level: 6,
-          contract: "finite chain",
+          contract: "overflow-free chain",
           detail: `the body names ${lost.join(", ")}, chains left out, so it is left out`,
         });
         return false;

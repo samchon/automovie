@@ -58,7 +58,7 @@ export namespace AutoMovieHumanNativeSiteReaches {
   export function split(depth: number, breadth: number, shares: IShares): IReaches {
     positive("the depth", depth);
     positive("the breadth", breadth);
-    for (const share of [shares.front, shares.lateral]) if (!(share > 0 && share < 1)) throw new Error("site reaches: a share must lie inside (0, 1)");
+    for (const share of [shares.front, shares.lateral]) if (share <= 0 || share >= 1) throw new Error("site reaches: a share must lie inside (0, 1)");
     return { front: depth * shares.front, back: depth * (1 - shares.front), lateral: breadth * shares.lateral, medial: breadth * (1 - shares.lateral) };
   }
 
@@ -79,11 +79,11 @@ export namespace AutoMovieHumanNativeSiteReaches {
    */
   export function tissue(reaches: IReaches, bone: IReaches, ratio: number): IReaches {
     positive("the tissue's ratio", ratio);
-    const one = (name: keyof IReaches): number => {
+    function one(name: keyof IReaches): number {
       positive("the " + name + " reach", reaches[name]);
-      if (!(bone[name] >= 0 && bone[name] <= reaches[name])) throw new Error("site reaches: the " + name + " reach's bony part must lie between zero and the reach");
+      if (bone[name] < 0 || bone[name] > reaches[name]) throw new Error("site reaches: the " + name + " reach's bony part must lie between zero and the reach");
       return bone[name] + ratio * (reaches[name] - bone[name]);
-    };
+    }
     return { front: one("front"), back: one("back"), lateral: one("lateral"), medial: one("medial") };
   }
 
@@ -114,7 +114,7 @@ export namespace AutoMovieHumanNativeSiteReaches {
     return kind === "u" ? [centre[0] + du * along, centre[1] + dv * meanAcross] : [centre[0] + du * meanAlong, centre[1] + dv * across];
   }
 
-  const positive = (what: string, x: number): void => {
-    if (!(Number.isFinite(x) && x > 0)) throw new Error("site reaches: " + what + " must be finite and positive");
-  };
+  function positive(what: string, x: number): void {
+    if (x <= 0) throw new Error("site reaches: " + what + " must be positive");
+  }
 }

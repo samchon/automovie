@@ -145,10 +145,10 @@ export namespace AutoMovieHumanFootKnots {
     frame: IAutoMovieHumanFootFrame.IFrame,
     line: IAutoMovieHumanFootWebLine.IWebLine,
   ): IAutoMovieHumanFootBody.IGuides {
-    const guide = (
+    function guide(
       name: keyof IAutoMovieHumanFootBody.IGuides,
-    ): IAutoMovieHumanFootGuide.IGuide =>
-      AutoMovieHumanFootGuide.of(
+    ): IAutoMovieHumanFootGuide.IGuide {
+      return AutoMovieHumanFootGuide.of(
         frame,
         line,
         GUIDES[name].flatMap(
@@ -156,6 +156,7 @@ export namespace AutoMovieHumanFootKnots {
             knots(r, frame, line),
         ),
       );
+    }
 
     return {
       crest: guide("crest"),

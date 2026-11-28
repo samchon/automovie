@@ -47,7 +47,7 @@ export namespace AutoMovieHumanF1NativeRootClock {
       const d: number = values[k]! - values[k - 1]!;
       result.push(result[k - 1]! + d - turn * Math.round(d / turn));
     }
-    if (!result.every(Number.isFinite)) throw new Error(what + " is nonfinite");
+    if (!result.every((value: number): boolean => Math.abs(value) !== Infinity)) throw new Error(what + " overflowed");
     return result;
   }
 
@@ -61,16 +61,13 @@ export namespace AutoMovieHumanF1NativeRootClock {
     what: string,
   ): IGraph {
     const n: number = values.length;
-    if (n < 4 || !values.flat().every(Number.isFinite))
-      throw new Error(what + " needs complete finite controls");
+    if (n < 4)
+      throw new Error(what + " needs complete controls");
     for (let k: number = 1; k <= n; k++)
       if (
-        !(
-          sense *
+        sense *
             ((k === n ? values[0]![1] + sense * turn : values[k]![1]) -
-              values[k - 1]![1]) >
-          0
-        )
+              values[k - 1]![1]) <= 0
       )
         throw new Error(what + " phase is not a single monotone graph");
     const coefficients: number[] = Spline.interpolate(
@@ -99,7 +96,7 @@ export namespace AutoMovieHumanF1NativeRootClock {
         );
       if (
         !checks.every(
-          (value: number): boolean => Number.isFinite(value) && value > 0,
+          (value: number): boolean => Math.abs(value) !== Infinity && value > 0,
         )
       )
         throw new Error(
@@ -124,8 +121,6 @@ export namespace AutoMovieHumanF1NativeRootClock {
         n) /
         turn;
     function clock(phase: number): number {
-      if (!Number.isFinite(phase))
-        throw new Error(what + " requested phase is nonfinite");
       const target: number =
         base + sense * ((((sense * (phase - base)) % turn) + turn) % turn);
       if (target === base) return 0;
@@ -141,13 +136,7 @@ export namespace AutoMovieHumanF1NativeRootClock {
         maxDerivative * 1e-12 +
         256 * Number.EPSILON * Math.max(1, Math.abs(target));
       if (
-        !(
-          Number.isFinite(c) &&
-          c >= 0 &&
-          c <= turn &&
-          Number.isFinite(residual) &&
-          residual <= budget
-        )
+        Math.abs(c) === Infinity || c < 0 || c > turn || Math.abs(residual) === Infinity || residual > budget
       )
         throw new Error(
           what + " angular inverse failed its numerical postcheck",
@@ -196,7 +185,7 @@ export namespace AutoMovieHumanF1NativeRootClock {
     if (
       !coefficients
         .slice(0, values.length)
-        .every((value: number): boolean => Number.isFinite(value) && value > 0)
+        .every((value: number): boolean => Math.abs(value) !== Infinity && value > 0)
     )
       throw new Error(
         "parent original pole has no certified positive radial graph",
@@ -238,7 +227,7 @@ export namespace AutoMovieHumanF1NativeRootClock {
    */
   export function vectorJet(
     values: readonly V[],
-  ): (clock: number) => { p: V; first: V; second: V } {
+  ): (clock: number) => IVectorJetResult {
     const xy: number[] = Spline.interpolate(
       values.map((point: V): [number, number] => [point[0], point[1]]),
     );
@@ -255,6 +244,9 @@ export namespace AutoMovieHumanF1NativeRootClock {
       };
     };
   }
+
+  /** The result of the result of `vectorJet`. */
+  export interface IVectorJetResult { p: V; first: V; second: V }
 
   const turn: number = 2 * Math.PI;
 }

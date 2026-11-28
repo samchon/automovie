@@ -87,10 +87,11 @@ export namespace ConicPaperLoft {
       const count: number =
         fitted === undefined ? loop.curve.spans.length : record!.arcs.length;
       for (let i: number = 0; i < count; ++i) {
-        const evaluate = (u: number): Readonly<AutoMovieVector2Tuple> =>
-          fitted === undefined
+        function evaluate(u: number): Readonly<AutoMovieVector2Tuple> {
+          return fitted === undefined
             ? I.value(loop.curve.spans[i]!, u, 0)
             : C.evaluate(record!.arcs[i]!, u);
+        }
         const samples: Readonly<AutoMovieVector2Tuple>[] = sample(evaluate);
         points.push(...samples.slice(0, -1));
       }
@@ -138,11 +139,11 @@ export namespace ConicPaperLoft {
     );
     const identities: Map<[number, number, number], number> = new Map();
     const used: Set<string> = new Set();
-    const emit = (
+    function emit(
       a: [number, number, number],
       b: [number, number, number],
       c: [number, number, number],
-    ): void => {
+    ): void {
       for (const p of [a, b, c]) {
         let index: number | undefined = identities.get(p);
         if (index === undefined) {
@@ -152,7 +153,7 @@ export namespace ConicPaperLoft {
         }
         indices.push(index);
       }
-    };
+    }
     for (const loop of packet.loops) {
       if (loop.above.length !== 1) {
         if (loop.above.length > 1) ++result.branchesNotGenerated;
@@ -223,8 +224,9 @@ export namespace ConicPaperLoft {
         if (Math.hypot(a[0] - c[0], a[2] - c[2]) < 1e-8) return false;
         if (j === i + 1 || (i === 0 && j === ring.length - 1)) continue;
         const d: [number, number, number] = ring[(j + 1) % ring.length]!;
-        const determinant = (p: I.V, q: I.V, r: I.V): number =>
-          (q[0] - p[0]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[0] - p[0]);
+        function determinant(p: I.V, q: I.V, r: I.V): number {
+          return (q[0] - p[0]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[0] - p[0]);
+        }
         if (
           determinant(a, b, c) * determinant(a, b, d) <= 0 &&
           determinant(c, d, a) * determinant(c, d, b) <= 0 &&
@@ -244,13 +246,13 @@ export namespace ConicPaperLoft {
     evaluate: (u: number) => Readonly<AutoMovieVector2Tuple>,
   ): Readonly<AutoMovieVector2Tuple>[] {
     const output: Readonly<AutoMovieVector2Tuple>[] = [evaluate(0)];
-    const visit = (
+    function visit(
       a: number,
       b: number,
       p: Readonly<AutoMovieVector2Tuple>,
       q: Readonly<AutoMovieVector2Tuple>,
       depth: number,
-    ): void => {
+    ): void {
       const m: number = (a + b) / 2;
       const middle: Readonly<AutoMovieVector2Tuple> = evaluate(m);
       const error: number = Math.max(
@@ -278,7 +280,7 @@ export namespace ConicPaperLoft {
         visit(a, m, p, middle, depth + 1);
         visit(m, b, middle, q, depth + 1);
       } else output.push(q);
-    };
+    }
     visit(0, 1, output[0]!, evaluate(1), 0);
     return output;
   }

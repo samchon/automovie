@@ -221,13 +221,13 @@ export namespace CompactCurveLoft {
     piece: IAutoMovieRegisteredPlanarCurvePiece,
   ): Readonly<AutoMovieVector2Tuple>[] {
     const points: Readonly<AutoMovieVector2Tuple>[] = [C.evaluate(piece, 0)];
-    const visit = (
+    function visit(
       a: number,
       b: number,
       p: Readonly<AutoMovieVector2Tuple>,
       q: Readonly<AutoMovieVector2Tuple>,
       depth: number,
-    ): void => {
+    ): void {
       const dx: number = q[0] - p[0],
         dy: number = q[1] - p[1],
         square: number = dx * dx + dy * dy;
@@ -256,7 +256,7 @@ export namespace CompactCurveLoft {
         visit(a, m, p, middle, depth + 1);
         visit(m, b, middle, q, depth + 1);
       } else points.push(q);
-    };
+    }
     visit(0, 1, points[0]!, C.evaluate(piece, 1), 0);
     return points;
   }
@@ -264,11 +264,13 @@ export namespace CompactCurveLoft {
   /** Simple finite polygons are required before minimum-area strip tessellation; this does not certify the between-row skin. */
   function admit(ring: readonly Readonly<AutoMovieVector2Tuple>[]): boolean {
     if (ring.length < 3) return false;
-    const cross = (
+    function cross(
       a: Readonly<AutoMovieVector2Tuple>,
       b: Readonly<AutoMovieVector2Tuple>,
       c: Readonly<AutoMovieVector2Tuple>,
-    ): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    ): number {
+      return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    }
     let area: number = 0;
     for (let i: number = 0; i < ring.length; ++i) {
       const a: Readonly<AutoMovieVector2Tuple> = ring[i]!,

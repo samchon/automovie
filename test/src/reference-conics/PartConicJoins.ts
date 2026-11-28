@@ -5,15 +5,9 @@ import type { PartConicFields as F } from "./PartConicFields";
 import { PartConicInput as I } from "./PartConicInput";
 import type { PartConicTypes as T } from "./PartConicTypes";
 
-/**
- * Moving-boundary checks use the engine's analytic surface jets, with
- * explicitly finite one-sided approaches.
- */
+/** Moving-boundary checks use the engine's analytic surface jets, with explicitly finite one-sided approaches. */
 export namespace PartConicJoins {
-  /**
-   * Inspect the full surface, not merely the G1 directions of independent
-   * section conics.
-   */
+  /** Inspect the full surface, not merely the G1 directions of independent section conics. */
   export function inspect(
     part: T.Part,
     result: F.Result,
@@ -40,8 +34,8 @@ export namespace PartConicJoins {
     const fields: IAutoMovieViewOutline.IOutline[] =
       result.coefficients.fields.map(
         (knots): IAutoMovieViewOutline.IOutline => {
-          const prepared = O.create({ knots });
-          if ("contract" in prepared) throw new Error(prepared.detail);
+          const prepared: IAutoMovieViewOutline.IResult = O.create({ knots });
+          if (!prepared.success) throw new Error(prepared.detail);
           return prepared.value;
         },
       );
@@ -57,26 +51,25 @@ export namespace PartConicJoins {
     for (const row of part.rows)
       for (const contact of contacts) {
         try {
-          const aResult = O.at(fields[contact[0]]!, row.s);
-          const a = aResult.success ? aResult.value : aResult.reason;
-          const bResult = O.at(fields[contact[1]]!, row.s);
-          const b = bResult.success ? bResult.value : bResult.reason;
+          const a: ReturnType<typeof O.at> = O.at(fields[contact[0]]!, row.s);
+          const b: ReturnType<typeof O.at> = O.at(fields[contact[1]]!, row.s);
           if (
-            typeof a === "string" ||
-            typeof b === "string" ||
-            a.stationJet === null ||
-            b.stationJet === null
+            !a.success ||
+            !b.success ||
+            a.value.stationJet === null ||
+            b.value.stationJet === null
           )
             throw new Error("Moving-contact physical station jet unavailable.");
-          const theta: number = Math.atan2(b.value, a.value);
+          const theta: number = Math.atan2(b.value.value, a.value.value);
           const thetaPrime: number =
-            (a.value * b.stationJet[0] - b.value * a.stationJet[0]) /
-            (a.value * a.value + b.value * b.value);
+            (a.value.value * b.value.stationJet[0] -
+              b.value.value * a.value.stationJet[0]) /
+            (a.value.value * a.value.value + b.value.value * b.value.value);
           const expected: T.V = [0, 1, 2].map(
             (k: number): number =>
               part.n[k]! +
-              part.u[k]! * a.stationJet![0] +
-              part.v[k]! * b.stationJet![0],
+              part.u[k]! * a.value.stationJet![0] +
+              part.v[k]! * b.value.stationJet![0],
           ) as T.V;
           for (const delta of summary.approachRadians) {
             const left = surface.jet(

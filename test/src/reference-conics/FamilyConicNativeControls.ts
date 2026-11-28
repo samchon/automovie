@@ -1,7 +1,7 @@
 import {
   AutoMovieHumanConicSection as Section,
-  AutoMovieHumanF1Placing as T,
   AutoMovieHumanSegmentFrame as F,
+  AutoMovieHumanF1Placing as T,
 } from "@automovie/human";
 import type { IAutoMovieHumanF1 } from "@automovie/interface";
 
@@ -211,7 +211,7 @@ export namespace FamilyConicNativeControls {
         ),
       ];
       const units = Section.units(prior.layout);
-      const unit = (address: string): string => {
+      function unit(address: string): string {
         if (address.endsWith(".length")) return "count";
         const values = address.slice(name.length).match(/^\.values\[(\d+)\]/);
         if (values !== null) {
@@ -229,8 +229,9 @@ export namespace FamilyConicNativeControls {
         )
           return "mm";
         return "non-numeric ownership";
-      };
-      const raw = (family: typeof actual) => ({
+      }
+      function raw(family: NonNullable<typeof actual>) {
+        return ({
         centres: family.centres,
         up: family.up,
         halves: family.halves,
@@ -240,6 +241,7 @@ export namespace FamilyConicNativeControls {
         tips: family.tips ?? null,
         reliefs: family.reliefs ?? [],
       });
+      }
       const rows = differences(raw(actual), raw(prior), name).map((row) => {
         const address = row.address.slice(name.length),
           match = address.match(/^\.values\[(\d+)\](?:\[(\d+)\])?/);

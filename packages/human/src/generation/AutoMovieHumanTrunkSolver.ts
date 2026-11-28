@@ -58,10 +58,7 @@ export namespace AutoMovieHumanTrunkSolver {
     // same person's trunk from the same inputs object; the second takes the
     // first's solution, which its readers never change.
     const kept:
-      | {
-          fixed: IAutoMovieHumanTrunkSolver.IFixed;
-          solution: IAutoMovieHumanTrunkSolution;
-        }
+      | ISolveKept
       | undefined = SOLVED.get(fixed.inputs);
     if (
       kept !== undefined &&
@@ -129,10 +126,7 @@ export namespace AutoMovieHumanTrunkSolver {
    */
   const SOLVED: WeakMap<
     IAutoMovieHumanTrunkInputs,
-    {
-      fixed: IAutoMovieHumanTrunkSolver.IFixed;
-      solution: IAutoMovieHumanTrunkSolution;
-    }
+    ISolvedEntry
   > = new WeakMap();
 
   /*
@@ -320,5 +314,15 @@ export namespace AutoMovieHumanTrunkSolver {
         ),
       },
     };
+  }
+
+  interface ISolveKept {
+    fixed: IAutoMovieHumanTrunkSolver.IFixed;
+    solution: IAutoMovieHumanTrunkSolution;
+  }
+
+  interface ISolvedEntry {
+    fixed: IAutoMovieHumanTrunkSolver.IFixed;
+    solution: IAutoMovieHumanTrunkSolution;
   }
 }

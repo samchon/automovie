@@ -4,8 +4,8 @@ import {
   AutoMovieEngineConstructionSplitSeam,
   AutoMovieEngineConstructionViews,
   AutoMovieEngineSolidChain,
-  AutoMovieEngineViewLoft,
   AutoMovieEngineSolidVector as V,
+  AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import {
   AutoMovieHumanSegmentFrame as F,
@@ -31,14 +31,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 /**
- * Five explicitly supplied hip-support perturbations, not population
- * percentiles. This preflight reads actual full source factories (including
- * reliefs), their world jets and the actual shared crotch seam/SplitBand
- * operators. It never draws a whole skin or accepts anatomy from a finite grid.
- * Other sources are reused only after their parameters and complete sampled
- * jets show the exact predicted rigid translation/identity. Run an esbuild CJS
- * bundle from test with --out=<absolute directory under
- * packages/human/.shots>.
+ * Five explicitly supplied hip-support perturbations, not population percentiles.
+ * This preflight reads actual full source factories (including reliefs), their
+ * world jets and the actual shared crotch seam/SplitBand operators. It never
+ * draws a whole skin or accepts anatomy from a finite grid. Other sources are
+ * reused only after their parameters and complete sampled jets show the exact
+ * predicted rigid translation/identity. Run an esbuild CJS bundle from test
+ * with --out=<absolute directory under packages/human/.shots>.
  */
 namespace FamilyConicHipSupport {
   /** One actual source material address. */
@@ -78,10 +77,7 @@ namespace FamilyConicHipSupport {
   function hash(value: unknown): string {
     return createHash("sha256").update(JSON.stringify(value)).digest("hex");
   }
-  /**
-   * Every original non-axis parameter, including actual caps, grids and
-   * reliefs.
-   */
+  /** Every original non-axis parameter, including actual caps, grids and reliefs. */
   function parameters(part: IAutoMovieViewPart): unknown {
     return {
       name: part.name,
@@ -121,20 +117,19 @@ namespace FamilyConicHipSupport {
     const canonical: string = name.replace(/\.mirror$/, "");
     const course: string[] | undefined = T.COURSES[canonical];
     if (course === undefined) return null;
-    const descends = (frame: string): boolean => {
+    function descends(frame: string): boolean {
       let current: string | null = frame;
       while (current !== null) {
         if (current === "femur") return true;
         const entry: IAutoMovieHumanSegmentJoint | undefined = T.CHAIN.find(
-          (joint: IAutoMovieHumanSegmentJoint): boolean =>
-            joint.name === current,
+          (joint: IAutoMovieHumanSegmentJoint): boolean => joint.name === current,
         );
         if (entry === undefined)
           throw new Error("Missing declared course frame " + current);
         current = entry.parent;
       }
       return false;
-    };
+    }
     const carried: boolean[] = course.map((datum: string): boolean =>
       descends(T.POINTS[datum]!.frame),
     );
@@ -172,7 +167,7 @@ namespace FamilyConicHipSupport {
     if (normal === null)
       return { unavailable: "Actual host end plane degenerate" };
     const scale: number = AutoMovieEngineConstructionViews.SCALE;
-    const curveResult =
+    const curve: IAutoMovieConstructionSplitSeam.ISeam | string | undefined =
       split.profile === undefined
         ? undefined
         : AutoMovieEngineConstructionSplitSeam.create({
@@ -189,12 +184,7 @@ namespace FamilyConicHipSupport {
               ? {}
               : { heading: split.profile.heading }),
           });
-    const curve: IAutoMovieConstructionSplitSeam.ISeam | string | undefined =
-      curveResult === undefined
-        ? undefined
-        : curveResult.success
-          ? curveResult.value
-          : curveResult.reason;
+    // A split without a profile has no seam to refuse.
     if (typeof curve === "string")
       return { unavailable: "Actual seam: " + curve };
     return {
@@ -232,29 +222,25 @@ namespace FamilyConicHipSupport {
               domain,
               unavailable: "Actual child rail leaves its open owned domain",
             };
-          const bandResult = AutoMovieEngineConstructionSplitBand.create({
-            name: child.band,
-            host: { surface: host.surface, station: layer.y, into: hostInto },
-            arc:
-              index === 0
-                ? [split.seam.startPhaseRad, split.seam.endPhaseRad]
-                : [
-                    split.seam.endPhaseRad,
-                    split.seam.startPhaseRad + 2 * Math.PI,
-                  ],
-            normal,
-            child: { surface: source.surface, station: rail, into },
-            count: split.count,
-            ...(child.crease === undefined ? {} : { crease: child.crease }),
-            ...(child.correspondence === undefined
-              ? {}
-              : { correspondence: child.correspondence }),
-            ...(curve === undefined || split.profile === undefined
-              ? {}
-              : { seam: { curve, corner: split.profile.corner } }),
-          });
           const band: IAutoMovieConstructionSplitBand.IBand | string =
-            bandResult.success ? bandResult.value : bandResult.reason;
+            AutoMovieEngineConstructionSplitBand.create({
+              name: child.band,
+              host: { surface: host.surface, station: layer.y, into: hostInto },
+              arc:
+                index === 0
+                  ? [split.seam.startPhaseRad, split.seam.endPhaseRad]
+                  : [split.seam.endPhaseRad, split.seam.startPhaseRad + 2 * Math.PI],
+              normal,
+              child: { surface: source.surface, station: rail, into },
+              count: split.count,
+              ...(child.crease === undefined ? {} : { crease: child.crease }),
+              ...(child.correspondence === undefined
+                ? {}
+                : { correspondence: child.correspondence }),
+              ...(curve === undefined || split.profile === undefined
+                ? {}
+                : { seam: { curve, corner: split.profile.corner } }),
+            });
           if (typeof band === "string")
             return {
               name: child.partFace,
@@ -303,16 +289,11 @@ namespace FamilyConicHipSupport {
   function inspect(
     breadth: number,
     baseline: Baseline,
-  ): {
-    report: unknown;
-    sources: Map<string, Source>;
-    assembly: IAutoMovieHumanF1.IAssembly;
-  } {
+  ): { report: unknown; sources: Map<string, Source>; assembly: IAutoMovieHumanF1.IAssembly } {
     const assembly: IAutoMovieHumanF1.IAssembly = H.assembleBody({
       hipJointCentreBreadth: breadth,
     });
-    const declared: IAutoMovieHumanF1.IConstruction =
-      H.constructionFrom(assembly);
+    const declared: IAutoMovieHumanF1.IConstruction = H.constructionFrom(assembly);
     const failures: { owner: string; detail: string }[] = [];
     try {
       AutoMovieEngineConstructionAdmission.admit(declared.root);
@@ -326,8 +307,7 @@ namespace FamilyConicHipSupport {
     const rows: unknown[] = [];
     for (const [name, part] of declared.sources) {
       try {
-        const raw: IAutoMovieViewLoft.IResult =
-          AutoMovieEngineViewLoft.create(part);
+        const raw: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(part);
         if (raw.chain === null) {
           failures.push({
             owner: name,
@@ -446,8 +426,7 @@ namespace FamilyConicHipSupport {
     }
     const frames: unknown[] = [...assembly.frames].map(
       ([name, frame]): unknown => {
-        const old: IAutoMovieHumanSegmentFrame | undefined =
-          baseline.assembly.frames.get(name);
+        const old: IAutoMovieHumanSegmentFrame | undefined = baseline.assembly.frames.get(name);
         return {
           name,
           origin: frame.origin,
@@ -485,10 +464,7 @@ namespace FamilyConicHipSupport {
       },
     };
   }
-  /**
-   * Run one complete five-case source/column inspection round without final
-   * skin.
-   */
+  /** Run one complete five-case source/column inspection round without final skin. */
   export async function main(): Promise<void> {
     const output: string | undefined = process.argv
       .find((argument: string): boolean => argument.startsWith("--out="))

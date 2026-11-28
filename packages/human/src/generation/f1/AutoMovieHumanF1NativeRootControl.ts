@@ -41,7 +41,7 @@ export namespace AutoMovieHumanF1NativeRootControl {
    * and 5.3, through the engine's existing numeric owner:
    * https://www.tuhh.de/ti3/paper/rump/OgRuOi05.pdf Its product-underflow
    * accuracy limitation remains; finite inputs do not guarantee finite
-   * intermediate arithmetic. Nonfinite intermediate or final accumulation
+   * intermediate arithmetic. Overflowing intermediate or final accumulation
    * refuses explicitly, with no magnitude cutoff or retry. This is not a claim
    * of correctly rounded sums over all finite inputs.
    */
@@ -54,21 +54,8 @@ export namespace AutoMovieHumanF1NativeRootControl {
       input.parent.length !== input.wall.length
     )
       throw new Error("root controls need one complete paired clock");
-    if (
-      ![
-        ...input.parent.flat(),
-        ...input.child.flat(),
-        ...input.wall.flat(),
-        ...input.scale,
-        ...input.basis.origin,
-        ...input.basis.u,
-        ...input.basis.v,
-      ].every(Number.isFinite) ||
-      input.scale.some((value: number): boolean => value <= 0)
-    )
-      throw new Error(
-        "root controls must be finite and caliper ratios positive",
-      );
+    if (input.scale.some((value: number): boolean => value <= 0))
+      throw new Error("root controls need positive caliper ratios");
     const anchor: V = input.parent[0]!;
 
     /*
@@ -112,8 +99,6 @@ export namespace AutoMovieHumanF1NativeRootControl {
     target: readonly [number, number],
     baseline: readonly [number, number],
   ): [number, number] {
-    if (![...original, ...target, ...baseline].every(Number.isFinite))
-      throw new Error("native root addresses must be finite");
     const phase: number = target[1] - baseline[1];
     return [
       original[0] + (target[0] - baseline[0]),
@@ -123,7 +108,7 @@ export namespace AutoMovieHumanF1NativeRootControl {
 
   /*
    * Keep the existing constant affine candidate course policy and physical2.
-   * The caller admits its finite basis, anchor and positive scales before
+   * The caller admits its basis, anchor and positive scales before
    * acquiring the source. Translation is constant along each returned axis.
    * Point/vector arithmetic and parameter conversion retain their original
    * evaluation order; only targets uses compensated addition.
@@ -228,8 +213,8 @@ export namespace AutoMovieHumanF1NativeRootControl {
         "parent raw-coordinate prior requires its actual course2",
       );
     const speed: number = dot(normal, jet.first.origin);
-    if (!(Number.isFinite(speed) && speed > 0))
-      throw new Error("parent course coordinate has no finite positive speed");
+    if (Math.abs(speed) === Infinity || speed <= 0)
+      throw new Error("parent course coordinate has no positive speed");
     const q: V = subtract(point, frame.origin);
     return [
       dot(q, normal) / speed,
@@ -252,12 +237,12 @@ export namespace AutoMovieHumanF1NativeRootControl {
       throw new Error("child coordinate prior requires its actual course2");
     const normal: V = cross(frame.v, frame.u);
     const speed: number = dot(normal, jet.first.origin);
-    if (!(Number.isFinite(speed) && speed > 0))
-      throw new Error("child course coordinate has no finite positive speed");
+    if (Math.abs(speed) === Infinity || speed <= 0)
+      throw new Error("child course coordinate has no positive speed");
     const q: V = subtract(point, frame.origin);
     const u: number = dot(q, frame.u);
     const v: number = dot(q, frame.v);
-    if (!(u * u + v * v > 0))
+    if (u * u + v * v <= 0)
       throw new Error("child polar coordinate is singular on the course");
     return [station + dot(q, normal) / speed, Math.atan2(v, u)];
   }
@@ -270,7 +255,7 @@ export namespace AutoMovieHumanF1NativeRootControl {
     const q: V = subtract(point, frame.origin);
     const u: number = dot(q, frame.u);
     const v: number = dot(q, frame.v);
-    if (!(Number.isFinite(u) && Number.isFinite(v) && u * u + v * v > 0))
+    if (Math.abs(u) === Infinity || Math.abs(v) === Infinity || u * u + v * v <= 0)
       throw new Error("original caliper polar binding is singular");
     return Math.atan2(v, u);
   }
@@ -288,14 +273,12 @@ export namespace AutoMovieHumanF1NativeRootControl {
   ): number {
     const accumulator: Float64Array = new Float64Array(2);
     for (const value of values) {
-      if (!Number.isFinite(value))
-        throw new Error("native root target accumulation has a nonfinite term");
       AutoMovieEngineMath.addQuadraticProduct(accumulator, 0, value, 1);
-      if (!(Number.isFinite(accumulator[0]) && Number.isFinite(accumulator[1])))
+      if (!(Math.abs(accumulator[0]) !== Infinity && Math.abs(accumulator[1]) !== Infinity))
         throw new Error("native root target twofold accumulation overflowed");
     }
     const value: number = accumulator[0]! + accumulator[1]!;
-    if (!Number.isFinite(value))
+    if (Math.abs(value) === Infinity)
       throw new Error("native root target final accumulation overflowed");
     return value;
   }

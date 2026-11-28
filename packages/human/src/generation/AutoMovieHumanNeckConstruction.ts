@@ -67,13 +67,7 @@ export namespace AutoMovieHumanNeckConstruction {
     const bottom: number = placement.bottom[1];
     const top: number = placement.head.backLevel;
     if (
-      !(
-        Number.isFinite(bottom) &&
-        Number.isFinite(top) &&
-        bottom < top &&
-        bottom >= mass.stations[0]! &&
-        top <= mass.stations.at(-1)!
-      )
+      bottom >= top || bottom < mass.stations[0]! || top > mass.stations.at(-1)!
     )
       throw new Error(
         "Neck adapter needs an increasing regular interval inside the actual head source",
@@ -94,16 +88,14 @@ export namespace AutoMovieHumanNeckConstruction {
     ): IAutoMovieViewPart.IOutline {
       function read(station: number): IAutoMovieViewOutline.IReading {
         const valueResult = AutoMovieEngineViewOutline.at(prepared, station);
-        const value: IAutoMovieViewOutline.IReading | string =
-          valueResult.success ? valueResult.value : valueResult.reason;
-        if (typeof value === "string")
-          throw new Error(`Neck interval source: ${value}`);
-        return value;
+        if (!valueResult.success)
+          throw new Error(`Neck interval source: ${valueResult.reason}`);
+        return valueResult.value;
       }
       const span: number = read(top).parameter - read(bottom).parameter;
-      if (!(Number.isFinite(span) && span > 0))
+      if (Math.abs(span) === Infinity || span <= 0)
         throw new Error(
-          "Neck interval needs an increasing finite original parameter",
+          "Neck interval needs an increasing original parameter",
         );
       const knots: IAutoMovieViewPart.IKnot[] = [
         {
@@ -161,14 +153,11 @@ export namespace AutoMovieHumanNeckConstruction {
     function fullness(
       outline: IAutoMovieViewPart.IOutline,
     ): IAutoMovieViewPart.IOutline {
-      const preparedResult = AutoMovieEngineViewOutline.create(outline);
-      const prepared:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = preparedResult.success
-        ? preparedResult.value
-        : preparedResult;
-      if ("detail" in prepared)
-        throw new Error(`Neck interval fullness: ${prepared.detail}`);
+      const preparedResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(outline);
+      if (!preparedResult.success)
+        throw new Error(`Neck interval fullness: ${preparedResult.detail}`);
+      const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
       return interval(outline, prepared);
     }
     const originalDepartures:

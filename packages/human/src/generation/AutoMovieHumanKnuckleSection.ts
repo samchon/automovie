@@ -40,11 +40,13 @@ export namespace AutoMovieHumanKnuckleSection {
       sub(axis, scale(line, dot(axis, line))),
     );
     const other: AutoMovieVector3Tuple = cross(normal, line);
-    const point = (v: number): AutoMovieVector3Tuple => [
+    function point(v: number): AutoMovieVector3Tuple {
+      return [
       positions[3 * v]!,
       positions[3 * v + 1]!,
       positions[3 * v + 2]!,
     ];
+    }
     const points: [number, number][] = [];
     // Every triangle edge the plane crosses gives one section point; the
     // plane through the knuckles meets only the palm and its webs here, so no

@@ -138,13 +138,13 @@ export namespace RuledCompactInput {
         "The supply no longer selects the investigated original ruled recipe",
       );
     const identities: Loaded["identities"] = [];
-    const read = async (actual: string, original: Member): Promise<Buffer> => {
+    async function read(actual: string, original: Member): Promise<Buffer> {
       const bytes: Buffer = await fs.readFile(actual);
       if (bytes.length !== original.bytes || hash(bytes) !== original.sha256)
         throw new Error("Original byte commitment differs: " + actual);
       identities.push({ original, actual });
       return bytes;
-    };
+    }
     const recipe: Loaded["recipe"] = JSON.parse(
       (
         await read(
@@ -255,11 +255,11 @@ export namespace RuledCompactInput {
       createWriteStream(file);
     const digest: ReturnType<typeof createHash> = createHash("sha256");
     let bytes: number = 0;
-    const write = async (text: string): Promise<void> => {
+    async function write(text: string): Promise<void> {
       bytes += Buffer.byteLength(text);
       digest.update(text);
       if (!stream.write(text)) await once(stream, "drain");
-    };
+    }
     await write(
       '{"schema":"same-frame-selected-cubic-v1","frame":' +
         JSON.stringify(frame) +
@@ -280,8 +280,8 @@ export namespace RuledCompactInput {
       createGzip(),
       createWriteStream(compressed),
     );
-    const numeric = (value: unknown): number =>
-      typeof value === "number"
+    function numeric(value: unknown): number {
+      return typeof value === "number"
         ? 1
         : value !== null && typeof value === "object"
           ? Object.values(value).reduce(
@@ -289,6 +289,7 @@ export namespace RuledCompactInput {
               0,
             )
           : 0;
+    }
     const frameNumericEntries: number = numeric(frame);
     return {
       raw: { path: file, bytes, sha256: digest.digest("hex") },

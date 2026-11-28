@@ -299,11 +299,12 @@ namespace FamilyConicSurvey {
     F: number[][],
   ): { greville: IAutoMovieLoftRelief; fitted: IAutoMovieLoftRelief } {
     const span: number = AutoMovieEngineLoftRelief.width(relief);
-    const free = (count: number): number[] =>
-      Array.from(
+    function free(count: number): number[] {
+      return Array.from(
         { length: Math.max(0, count - 6) },
         (_: unknown, k: number): number => k + 3,
       );
+    }
     const [fr, fc]: [number[], number[]] = [free(rows), free(columns)];
     const sampled: number[] = new Array<number>(rows * columns).fill(0);
     for (const a of fr)
@@ -320,8 +321,8 @@ namespace FamilyConicSurvey {
     const B: number[][] = design(F[0]!.length, columns).map(
       (r: number[]): number[] => fc.map((b: number): number => r[b]!),
     );
-    const gram = (M: number[][]): number[][] =>
-      M[0]!.map((_: number, p: number): number[] =>
+    function gram(M: number[][]): number[][] {
+      return M[0]!.map((_: number, p: number): number[] =>
         M[0]!.map((__: number, q: number): number =>
           M.reduce(
             (sum: number, r: number[]): number => sum + r[p]! * r[q]!,
@@ -329,6 +330,7 @@ namespace FamilyConicSurvey {
           ),
         ),
       );
+    }
     // C = (A^T A)^-1 A^T F B (B^T B)^-1.
     const AtF: number[][] = fr.map((_: number, p: number): number[] =>
       F[0]!.map((__: number, j: number): number =>
@@ -444,11 +446,15 @@ namespace FamilyConicSurvey {
     );
   }
 
-  const fix = (x: number, digits: number = 2): string =>
-    Number.isFinite(x) ? x.toFixed(digits) : "lost";
-  const pad = (value: string | number, width: number): string =>
-    String(value).padStart(width);
-  const lead = (value: string, width: number): string => value.padEnd(width);
+  function fix(x: number, digits: number = 2): string {
+    return Number.isFinite(x) ? x.toFixed(digits) : "lost";
+  }
+  function pad(value: string | number, width: number): string {
+    return String(value).padStart(width);
+  }
+  function lead(value: string, width: number): string {
+    return value.padEnd(width);
+  }
 
   /** Read every family and write the survey. */
   export async function main(): Promise<void> {
@@ -823,13 +829,14 @@ namespace FamilyConicSurvey {
       const family: Family = members.find(
         (m) => m.family.name === name,
       )!.family;
-      const finest = (reliefs: IAutoMovieLoftRelief[]): number =>
-        Math.min(
+      function finest(reliefs: IAutoMovieLoftRelief[]): number {
+        return Math.min(
           ...reliefs.map(
             (r: IAutoMovieLoftRelief): number =>
               (r.phases.end - r.phases.start) / (r.columns - 3),
           ),
         );
+      }
       const [withAll, without]: [number, number] = [
         finest(family.reliefs!),
         finest(
@@ -857,7 +864,7 @@ namespace FamilyConicSurvey {
     const armTo: number = BUILT.arm!.to!;
     const keep: number =
       arm.knots.findIndex((k: number): boolean => k >= armTo) + 1;
-    const stationsOf = (lo: number, hi: number): number[] => {
+    function stationsOf(lo: number, hi: number): number[] {
       const count: number = Math.max(
         WALL.least,
         Math.ceil((hi - lo) / WALL.stepMm),
@@ -866,7 +873,7 @@ namespace FamilyConicSurvey {
         { length: count + 1 },
         (_: unknown, i: number): number => lo + ((hi - lo) * i) / count,
       );
-    };
+    }
     const armStations: number[] = stationsOf(arm.knots[0]!, armTo);
     const armMove: number = moved(
       radii(arm, arm.knots, arm.values, armStations),
@@ -1052,24 +1059,26 @@ namespace FamilyConicSurvey {
     let savedBorder: number = 0;
     const borders: unknown[] = [];
     for (const { relief } of nets) {
-      const zeroRow = (a: number): boolean =>
-        Array.from(
+      function zeroRow(a: number): boolean {
+        return Array.from(
           { length: relief.columns },
           (_: unknown, b: number): number => at(relief, a, b),
         ).every((x: number): boolean => x === 0);
-      const zeroColumn = (b: number): boolean =>
-        Array.from({ length: relief.rows }, (_: unknown, a: number): number =>
+      }
+      function zeroColumn(b: number): boolean {
+        return Array.from({ length: relief.rows }, (_: unknown, a: number): number =>
           at(relief, a, b),
         ).every((x: number): boolean => x === 0);
-      const run = (
+      }
+      function run(
         count: number,
         zero: (k: number) => boolean,
         back: boolean,
-      ): number => {
+      ): number {
         let n: number = 0;
         while (n < count && zero(back ? count - 1 - n : n)) ++n;
         return n;
-      };
+      }
       const [r0, r1, c0, c1]: number[] = [
         run(relief.rows, zeroRow, false),
         run(relief.rows, zeroRow, true),
@@ -1183,9 +1192,9 @@ namespace FamilyConicSurvey {
           );
         },
       );
-      const against = (
+      function against(
         other: IAutoMovieLoftRelief,
-      ): { max: number; p99: number; rms: number; slope: number } => {
+      ): { max: number; p99: number; rms: number; slope: number } {
         const G: number[][] = surface(other, ns, nt);
         const D: number[][] = G.map((r: number[], i: number): number[] =>
           r.map((x: number, j: number): number => x - F[i]![j]!),
@@ -1211,7 +1220,7 @@ namespace FamilyConicSurvey {
           ),
           slope: (Math.atan(slope) * 180) / Math.PI,
         };
-      };
+      }
       lines.push(
         "  " +
           relief.name +
@@ -1376,7 +1385,7 @@ namespace FamilyConicSurvey {
         family.values,
         stations,
       );
-      const without = (gone: number[]): number => {
+      function without(gone: number[]): number {
         const kept: number[] = family.knots
           .map((_: number, k: number): number => k)
           .filter((k: number): boolean => !gone.includes(k));
@@ -1391,7 +1400,7 @@ namespace FamilyConicSurvey {
             stations,
           ),
         );
-      };
+      }
       const interior: number[] = family.knots
         .map((_: number, k: number): number => k)
         .slice(1, -1);

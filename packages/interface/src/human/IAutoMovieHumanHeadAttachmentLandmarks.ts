@@ -22,11 +22,17 @@ export interface IAutoMovieHumanHeadAttachmentLandmarks {
    */
   otobasion?: Record<
     "left" | "right",
-    {
-      /** Superior ear-root attachment in the registered body frame, millimetres. */
-      superius: [number, number, number];
-      /** Inferior ear-root attachment in the registered body frame, millimetres. */
-      inferius: [number, number, number];
-    }
+    IAutoMovieHumanHeadAttachmentLandmarks.IOtobasionEntry
   >;
+}
+
+/** Named shapes of `IAutoMovieHumanHeadAttachmentLandmarks`. */
+export namespace IAutoMovieHumanHeadAttachmentLandmarks {
+  /** The `otobasion` of `IAutoMovieHumanHeadAttachmentLandmarks`. */
+  export interface IOtobasionEntry {
+    /** Superior ear-root attachment in the registered body frame, millimetres. */
+    superius: [number, number, number];
+    /** Inferior ear-root attachment in the registered body frame, millimetres. */
+    inferius: [number, number, number];
+  }
 }

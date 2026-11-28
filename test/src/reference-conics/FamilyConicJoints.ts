@@ -5,7 +5,6 @@ import { FamilyConicThumbRoot } from "./FamilyConicThumbRoot";
 import { FamilyConicValley } from "./FamilyConicValley";
 
 import {
-  AutoMovieHumanChainTopology,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanF1,
   AutoMovieHumanF1Centres,
@@ -22,6 +21,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import path from "node:path";
+
+import { AutoMovieHumanChainTopology } from "../../../packages/human/src/generation/internal/AutoMovieHumanChainTopology";
 
 /**
  * Readings of every joint of the f1 figure at once, for `packages/human/docs/techniques/joints-one-shot.md`: instruments only, nothing
@@ -67,7 +68,9 @@ import path from "node:path";
  * Usage, from `test/`: bundle with esbuild as the other tools of this folder, then `node <bundle> --starts`, `--wedge ...`, `--compose=...`, `--end=...`, `--roll=...` or `--ear`.
  */
 namespace FamilyConicJoints {
-  const fixed = (p: readonly number[]): string => "[" + p.map((x: number): string => x.toFixed(1)).join(", ") + "]";
+  function fixed(p: readonly number[]): string {
+    return "[" + p.map((x: number): string => x.toFixed(1)).join(", ") + "]";
+  }
 
   function starts(): void {
     const out: string[] = ["family | centres | halves | first knot | last knot | course at first centre | at first knot | at last knot | tips"];
@@ -93,7 +96,9 @@ namespace FamilyConicJoints {
     process.stdout.write(out.join("\n") + "\n");
   }
 
-  const option = (name: string): string | undefined => process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+  function option(name: string): string | undefined {
+    return process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+  }
 
   /** The point `distance` mm along a closed polyline from vertex `from`, forward (`way` 1) or backward (-1). */
   function along(loop: [number, number][], from: number, way: 1 | -1, distance: number): [number, number] {
@@ -114,8 +119,9 @@ namespace FamilyConicJoints {
     const box: number[] = (option("box") ?? "").split(",").map(Number);
     if (!["x", "y", "z"].includes(plane) || at.length === 0 || box.length !== 4 || box.some(Number.isNaN)) throw new Error("--wedge needs --plane=<x|y|z> --at=<mm,...> --box=<u0,u1,v0,v1>");
     const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
-    const frame = (c: number): { origin: [number, number, number]; u: [number, number, number]; v: [number, number, number] } =>
-      plane === "x" ? { origin: [c, 0, 0], u: [0, 0, 1], v: [0, 1, 0] } : plane === "y" ? { origin: [0, c, 0], u: [1, 0, 0], v: [0, 0, 1] } : { origin: [0, 0, c], u: [1, 0, 0], v: [0, 1, 0] };
+    function frame(c: number): { origin: [number, number, number]; u: [number, number, number]; v: [number, number, number] } {
+      return plane === "x" ? { origin: [c, 0, 0], u: [0, 0, 1], v: [0, 1, 0] } : plane === "y" ? { origin: [0, c, 0], u: [1, 0, 0], v: [0, 0, 1] } : { origin: [0, 0, c], u: [1, 0, 0], v: [0, 1, 0] };
+    }
     const out: string[] = [`== folds on the reference in planes ${plane} = const, charted ${plane === "x" ? "(z, y)" : plane === "y" ? "(x, z)" : "(x, y)"}, box ${box.join(", ")} ==`, "plane mm | turn's way | sharpest turn at u, v | wedge deg at 3, 6, 12 mm | skin turn deg at 3, 6, 12 mm"];
     for (const c of at) {
       let any: boolean = false;
@@ -127,7 +133,7 @@ namespace FamilyConicJoints {
         // An open chain has no area of its own sense; its inward side is then the side its end-to-end polygon gives.
         const way: number = Math.sign(R.area(loop));
         // The sharpest inward turn of the loop inside the box, read at 6 mm: the fold's floor in this plane.
-        const turnAt = (i: number, d: number): { wedge: number; inward: boolean } => {
+        function turnAt(i: number, d: number): { wedge: number; inward: boolean } {
           const floor: [number, number] = loop[i]!;
           const [p, q]: [number, number][] = [along(loop, i, 1, d), along(loop, i, -1, d)];
           const [x, y]: [number, number][] = [
@@ -137,7 +143,7 @@ namespace FamilyConicJoints {
           const wedge: number = (Math.acos(Math.max(-1, Math.min(1, (x![0] * y![0] + x![1] * y![1]) / (Math.hypot(x![0], x![1]) * Math.hypot(y![0], y![1]))))) * 180) / Math.PI;
           // Walking the loop its own way, an inward turn turns against the loop's sense.
           return { wedge, inward: (-y![0] * x![1] + y![1] * x![0]) * way > 0 };
-        };
+        }
         // The sharpest turn each way inside the box: on a closed loop one way is inward (a fold's floor) and the other outward (a ridge);
         // on an open chain the sense is the chain's own, so both are printed and the reader takes the one that is the fold.
         for (const side of [true, false]) {
@@ -201,11 +207,11 @@ namespace FamilyConicJoints {
       }
       return { ...child, part: { type: "source", name: face, source: face }, ...(rail === undefined ? {} : { rail }) };
     });
-    const bare = (profile: IAutoMovieConstructionSplit.IProfile | undefined): IAutoMovieConstructionSplit.IProfile | undefined => {
+    function bare(profile: IAutoMovieConstructionSplit.IProfile | undefined): IAutoMovieConstructionSplit.IProfile | undefined {
       if (profile === undefined) return undefined;
       const { heading: _heading, ...rest }: IAutoMovieConstructionSplit.IProfile = profile;
       return { ...rest, knots: [] };
-    };
+    }
     const root: IAutoMovieConstructionNode = {
       ...node,
       host: { type: "source", name: node.hostFace, source: node.hostFace },
@@ -264,7 +270,9 @@ namespace FamilyConicJoints {
     const out: string[] = [`== the reference in ${title}, chains within ${within} mm ==`];
     for (const d of planes) {
       const origin: [number, number, number] = [0, 1, 2].map((k: number): number => base.origin[k]! + d * normal[k]!) as [number, number, number];
-      const chart = (p: readonly number[]): [number, number] => [0, 1].map((a: number): number => [0, 1, 2].reduce((sum: number, k: number): number => sum + (p[k]! - origin[k]!) * (a === 0 ? base.u : base.v)[k]!, 0)) as [number, number];
+      function chart(p: readonly number[]): [number, number] {
+        return [0, 1].map((a: number): number => [0, 1, 2].reduce((sum: number, k: number): number => sum + (p[k]! - origin[k]!) * (a === 0 ? base.u : base.v)[k]!, 0)) as [number, number];
+      }
       // Where each child's course pierces the plane: the root of its signed distance along the course, carried back before its start.
       const pierced: { name: string; at: [number, number] | null }[] = names.map((face: string): { name: string; at: [number, number] | null } => {
         const child: { partFace: string } = { partFace: face };
@@ -272,7 +280,9 @@ namespace FamilyConicJoints {
         if (family === undefined) return { name: child.partFace, at: null };
         const own: IAutoMovieHumanConicLoft.IFamily = child.partFace.endsWith(".mirror") ? H.mirror(family, child.partFace) : family;
         const course = H.axis(own);
-        const off = (s: number): number => [0, 1, 2].reduce((sum: number, k: number): number => sum + (course.at(s).origin[k]! - origin[k]!) * normal[k]!, 0);
+        function off(s: number): number {
+          return [0, 1, 2].reduce((sum: number, k: number): number => sum + (course.at(s).origin[k]! - origin[k]!) * normal[k]!, 0);
+        }
         // The crossing nearest the family's own face: bracketed outward from its first knot.
         let [lo, hi]: [number, number] = [own.knots[0]!, own.knots[0]!];
         for (let step: number = 2; step <= 2 * own.knots.at(-1)! && off(lo) * off(hi) > 0; step += 2) [lo, hi] = [own.knots[0]! - step, Math.min(own.knots.at(-1)!, own.knots[0]! + step)];
@@ -288,14 +298,14 @@ namespace FamilyConicJoints {
       out.push("children pierce at: " + pierced.map((p: { name: string; at: [number, number] | null }): string => `${p.name} ${p.at === null ? "never" : `(${p.at[0].toFixed(1)}, ${p.at[1].toFixed(1)})`}`).join("; "));
       const chains: { points: [number, number][]; closed: boolean }[] = (R.chains(source.all, { ...base, origin } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[]).filter((chain: { points: [number, number][] }): boolean => chain.points.some((p: [number, number]): boolean => Math.hypot(p[0], p[1]) < within));
       // The children a closed chain holds, by the winding of the chain about each piercing point.
-      const holds = (points: [number, number][], q: [number, number]): boolean => {
+      function holds(points: [number, number][], q: [number, number]): boolean {
         let turn: number = 0;
         for (let i: number = 0; i < points.length; ++i) {
           const [a, b]: [number, number][] = [points[i]!, points[(i + 1) % points.length]!];
           turn += Math.atan2((a![0] - q[0]) * (b![1] - q[1]) - (a![1] - q[1]) * (b![0] - q[0]), (a![0] - q[0]) * (b![0] - q[0]) + (a![1] - q[1]) * (b![1] - q[1]));
         }
         return Math.abs(turn) > Math.PI;
-      };
+      }
       const owner: (number | null)[] = pierced.map((p: { at: [number, number] | null }): number | null => {
         if (p.at === null) return null;
         const k: number = chains.findIndex((chain: { points: [number, number][]; closed: boolean }): boolean => chain.closed && holds(chain.points, p.at!));

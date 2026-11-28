@@ -1,5 +1,6 @@
 import type { IAutoMovieConstructionView } from "../construction/IAutoMovieConstructionView";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanGlutealParent } from "./IAutoMovieHumanGlutealParent";
 
@@ -77,6 +78,6 @@ export namespace IAutoMovieHumanGlutealConnection {
      * Exact candidate-ring contact query; a retained original root must publish
      * its own matching contact reader.
      */
-    contact(phi: number): IContact | string;
+    contact(phi: number): IAutoMovieResult<IContact>;
   }
 }

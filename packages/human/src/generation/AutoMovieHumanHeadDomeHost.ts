@@ -43,15 +43,10 @@ export namespace AutoMovieHumanHeadDomeHost {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Native query geometry and local vectors are transient; only the radius escapes while the source/frame remain borrowed from IHost.
    */
   export function radius(host: IAutoMovieHumanHeadDomeHost.IHost): number {
-    const inputsResult = AutoMovieEngineLoftViewRead.values(
-      host.source,
-      host.station,
-    );
-    const inputs: IAutoMovieLoftViewRead.IValues | string = inputsResult.success
-      ? inputsResult.value
-      : inputsResult.reason;
-    if (typeof inputs === "string")
-      throw new Error(`Dome parent ${host.part.name}: ${inputs}`);
+    const inputsResult = AutoMovieEngineLoftViewRead.values(host.source, host.station);
+    if (!inputsResult.success)
+      throw new Error(`Dome parent ${host.part.name}: ${inputsResult.reason}`);
+    const inputs = inputsResult.value;
     const frame: IAutoMovieLoftSectionFrame = host.frame;
     const local: [number, number] = [frame.u, frame.v].map(
       (direction: [number, number, number]): number =>
@@ -71,9 +66,9 @@ export namespace AutoMovieHumanHeadDomeHost {
       read.t[0] * read.tt[1] - read.t[1] * read.tt[0],
     );
     const radius: number = speed ** 3 / turn;
-    if (!(radius > 0 && Number.isFinite(radius)))
+    if (radius <= 0 || Math.abs(radius) === Infinity)
       throw new Error(
-        `Dome parent ${host.part.name} has no finite positive transverse curvature`,
+        `Dome parent ${host.part.name} has no positive transverse curvature`,
       );
     return radius;
   }
@@ -199,7 +194,7 @@ export namespace AutoMovieHumanHeadDomeHost {
           );
     const low: number = Math.max(0, Math.min(...ends));
     const high: number = Math.min(dome.height, Math.max(...ends));
-    if (!(high > low))
+    if (high <= low)
       throw new Error(
         `Dome ${dome.name} has no nominal-axis interval in original parent ${parent.name}`,
       );
@@ -212,30 +207,20 @@ export namespace AutoMovieHumanHeadDomeHost {
         high,
       ]),
     ].sort((a: number, b: number): number => a - b);
-    const valuesResult =
-      fixed === null
-        ? null
-        : AutoMovieEngineLoftViewRead.values(source, fixed.station);
-    const values: IAutoMovieLoftViewRead.IValues | string | null =
-      valuesResult === null
-        ? null
-        : valuesResult.success
-          ? valuesResult.value
-          : valuesResult.reason;
-    if (typeof values === "string")
-      throw new Error(`Dome parent ${parent.name}: ${values}`);
-    const phase: ReturnType<
-      typeof AutoMovieEngineLoftSectionNative.phase
-    > | null =
+    function readValues(station: number): IAutoMovieLoftViewRead.IValues {
+      const reading = AutoMovieEngineLoftViewRead.values(source, station);
+      if (!reading.success)
+        throw new Error(`Dome parent ${parent.name}: ${reading.reason}`);
+      return reading.value;
+    }
+    const values: IAutoMovieLoftViewRead.IValues | null =
+      fixed === null ? null : readValues(fixed.station);
+    const phase: ReturnType<typeof AutoMovieEngineLoftSectionNative.phase> | null =
       values === null ||
       values.extents.some((extent: number): boolean => extent === 0)
         ? null
         : AutoMovieEngineLoftSectionNative.phase(values);
-    function read(parameter: number): {
-      host: IAutoMovieHumanHeadDomeHost.IHost;
-      residual: number;
-      regular: boolean;
-    } {
+    function read(parameter: number): IContactReadResult {
       const point: [number, number, number] = dome.origin.map(
         (value: number, i: number): number =>
           value + parameter * dome.outward[i]!,
@@ -280,18 +265,8 @@ export namespace AutoMovieHumanHeadDomeHost {
         throw new Error(
           `Dome ${dome.name} contact has no resolved original parent plane`,
         );
-      const inputsResult =
-        values === null
-          ? AutoMovieEngineLoftViewRead.values(source, host.station)
-          : null;
-      const inputs: IAutoMovieLoftViewRead.IValues | string =
-        inputsResult === null
-          ? values!
-          : inputsResult.success
-            ? inputsResult.value
-            : inputsResult.reason;
-      if (typeof inputs === "string")
-        throw new Error(`Dome parent ${parent.name}: ${inputs}`);
+      const inputs: IAutoMovieLoftViewRead.IValues =
+        values ?? readValues(host.station);
       const local: [number, number] = [host.frame.u, host.frame.v].map(
         (axis: [number, number, number]): number =>
           axis.reduce(
@@ -341,7 +316,7 @@ export namespace AutoMovieHumanHeadDomeHost {
       const selected: ReturnType<typeof read> = read((a + b) / 2);
       if (
         selected.regular &&
-        Number.isFinite(selected.residual) &&
+        Math.abs(selected.residual) !== Infinity &&
         Math.abs(selected.residual) <= 1e-8
       )
         return selected.host;
@@ -388,9 +363,9 @@ export namespace AutoMovieHumanHeadDomeHost {
           sum + component * (point[i]! - frame.origin[i]!),
         0,
       );
-      if (!Number.isFinite(value))
+      if (Math.abs(value) === Infinity)
         throw new Error(
-          `Dome parent ${parent.name} has a nonfinite attachment plane`,
+          `Dome parent ${parent.name} has an overflowed attachment plane`,
         );
       return value;
     }
@@ -425,5 +400,11 @@ export namespace AutoMovieHumanHeadDomeHost {
       frame: parent.axis.at(station),
       parameter: null,
     };
+  }
+
+  interface IContactReadResult {
+    host: IAutoMovieHumanHeadDomeHost.IHost;
+    residual: number;
+    regular: boolean;
   }
 }

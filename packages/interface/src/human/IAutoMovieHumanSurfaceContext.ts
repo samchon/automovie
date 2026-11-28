@@ -38,38 +38,12 @@ export interface IAutoMovieHumanSurfaceContext {
    */
   roots: Map<
     string,
-    {
-      /** Appendage boundary being joined to this host surface. */
-      appendage?: IAutoMovieHumanSurfaceAppendage;
-      /** Prepared aperture and its host-surface boundary ownership. */
-      opening?: IAutoMovieHumanBodyApertures.IPrepared;
-      /**
-       * Ordered aperture boundary in the host's station/phase chart:
-       * millimetres and radians.
-       */
-      loop: [number, number][];
-      /**
-       * For an opening whose trim spans two chains, the key of the one hole
-       * both chains leave their cells in (`AutoMovieHumanApertureSpan.key`).
-       */
-      span?: string;
-    }[]
+    IAutoMovieHumanSurfaceContext.IRootsEntryItem[]
   >;
   /** Root end ring of every appendage chain, in its own phases, once lofted. */
   ends: Map<
     string,
-    {
-      /**
-       * Emitted vertex indices of this appendage chain's root end ring, in the
-       * order of its corresponding phase samples.
-       */
-      ring: number[];
-      /**
-       * Corresponding section phases in radians, retained as a borrowed
-       * readonly sequence.
-       */
-      phases: readonly number[];
-    }
+    IAutoMovieHumanSurfaceContext.IEndsEntry
   >;
   /**
    * Cells a base left out inside its root loops, by base chain name, or by the
@@ -78,24 +52,62 @@ export interface IAutoMovieHumanSurfaceContext {
    */
   holes: Map<
     string,
-    {
-      /**
-       * Left-out cells: a band's quads and a zipper's triangles, corners in
-       * ring order.
-       */
-      cells: number[][];
-      /** Every corner's chart point on its own chain. */
-      charts: Map<number, [number, number]>;
-      /**
-       * Every corner's chain, which a hole spanning two chains needs to read
-       * its charts.
-       */
-      owners: Map<number, string>;
-    }
+    IAutoMovieHumanSurfaceContext.IHolesEntry
   >;
   /**
    * The rim of every opening closed from its trim loop, by the opening's name:
    * the loop's points on its base chain, in loop order, mm.
    */
   rims: Map<string, [number, number, number][]>;
+}
+
+/** Named shapes of `IAutoMovieHumanSurfaceContext`. */
+export namespace IAutoMovieHumanSurfaceContext {
+  /** One element of `roots` of `IAutoMovieHumanSurfaceContext`. */
+  export interface IRootsEntryItem {
+    /** Appendage boundary being joined to this host surface. */
+    appendage?: IAutoMovieHumanSurfaceAppendage;
+    /** Prepared aperture and its host-surface boundary ownership. */
+    opening?: IAutoMovieHumanBodyApertures.IPrepared;
+    /**
+     * Ordered aperture boundary in the host's station/phase chart:
+     * millimetres and radians.
+     */
+    loop: [number, number][];
+    /**
+     * For an opening whose trim spans two chains, the key of the one hole
+     * both chains leave their cells in (`AutoMovieHumanApertureSpan.key`).
+     */
+    span?: string;
+  }
+
+  /** The `ends` of `IAutoMovieHumanSurfaceContext`. */
+  export interface IEndsEntry {
+    /**
+     * Emitted vertex indices of this appendage chain's root end ring, in the
+     * order of its corresponding phase samples.
+     */
+    ring: number[];
+    /**
+     * Corresponding section phases in radians, retained as a borrowed
+     * readonly sequence.
+     */
+    phases: readonly number[];
+  }
+
+  /** The `holes` of `IAutoMovieHumanSurfaceContext`. */
+  export interface IHolesEntry {
+    /**
+     * Left-out cells: a band's quads and a zipper's triangles, corners in
+     * ring order.
+     */
+    cells: number[][];
+    /** Every corner's chart point on its own chain. */
+    charts: Map<number, [number, number]>;
+    /**
+     * Every corner's chain, which a hole spanning two chains needs to read
+     * its charts.
+     */
+    owners: Map<number, string>;
+  }
 }

@@ -206,10 +206,7 @@ export namespace AutoMovieHumanHeadOriginalSources {
     function invariant(
       names: readonly string[],
     ): IAutoMovieHumanHeadComposer.IDefinition {
-      const host: {
-        plan: IAutoMovieHumanHeadLayout;
-        part: IAutoMovieViewPart;
-      } = base.tapeInvariant;
+      const host: ICreateHost = base.tapeInvariant;
       lowerTop ??= AutoMovieHumanHeadFeatures.prepare(
         host.plan,
         host.part,
@@ -380,4 +377,9 @@ export namespace AutoMovieHumanHeadOriginalSources {
     "philtrum",
     "sulcus.mentolabial",
   ]);
+
+  interface ICreateHost {
+    plan: IAutoMovieHumanHeadLayout;
+    part: IAutoMovieViewPart;
+  }
 }

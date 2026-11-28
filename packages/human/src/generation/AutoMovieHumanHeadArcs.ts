@@ -90,7 +90,7 @@ export namespace AutoMovieHumanHeadArcs {
     sex: AutoMovieHumanSexType,
   ): IAutoMovieHumanHeadArcs.IArcs {
     const k: 0 | 1 = sex === AutoMovieHumanSex.Female ? 0 : 1;
-    const arc = (name: keyof IAutoMovieHumanHeadArcs.IArcs): number => {
+    function arc(name: keyof IAutoMovieHumanHeadArcs.IArcs): number {
       const fit: IAutoMovieAffineCoefficients = ARCS[name][k];
       return (
         fit.a +
@@ -99,7 +99,7 @@ export namespace AutoMovieHumanHeadArcs {
             ? head.circumference
             : head.faceWidth)
       );
-    };
+    }
     return {
       coronal: head.bitragionCoronalArc ?? arc("coronal"),
       crinion: arc("crinion"),

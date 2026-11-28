@@ -1,4 +1,7 @@
-import { AutoMovieHumanF1Divide, AutoMovieHumanLandmarkSurface } from "@automovie/human";
+import {
+  AutoMovieHumanLandmarkSurface,
+  AutoMovieHumanF1Divide,
+} from "@automovie/human";
 
 import { FamilyConicLoop } from "./FamilyConicLoop";
 import type { FamilyConicSource as R } from "./FamilyConicSource";
@@ -34,8 +37,9 @@ export namespace FamilyConicDivide {
   export const TOES: readonly string[] = ["littletoe", "ringtoe", "middletoe", "indextoe", "bigtoe"];
 
   /** A digit's part name in `FamilyConicBody.ts`. */
-  export const part = (digit: string): string =>
-    FINGERS.includes(digit) || digit === "thumb" ? "finger." + digit : "toe." + ({ littletoe: "little", ringtoe: "ring", middletoe: "middle", indextoe: "index", bigtoe: "big" } as Record<string, string>)[digit]!;
+  export function part(digit: string): string {
+    return FINGERS.includes(digit) || digit === "thumb" ? "finger." + digit : "toe." + ({ littletoe: "little", ringtoe: "ring", middletoe: "middle", indextoe: "index", bigtoe: "big" } as Record<string, string>)[digit]!;
+  }
 
   /**
    * Every dividing surface of the stored side, on the reference.
@@ -54,11 +58,11 @@ export namespace FamilyConicDivide {
    * @evidence contracts/development/common.md#meaningful-documentation States what each argument is read for.
    */
   export function build(source: R.ISource, armscye: FamilyConicLoop.ILoop, foot: number, ends: { hand: IEnd; foot: IEnd; wrist: IEnd }): ISurface[] {
-    const joint = (name: string): V => {
+    function joint(name: string): V {
       const p: V | undefined = source.joints.get(name);
       if (p === undefined) throw new Error("divide: the reference has no joint " + name);
       return p;
-    };
+    }
     const digit = (name: string): AutoMovieHumanF1Divide.IDigit => ({ part: part(name), first: joint(name + "_01_r"), second: joint(name + "_02_r") });
     // The thumb's root: the landmark surface through its four landmarks on the reference's skin about its metacarpophalangeal centre,
     // its far side toward the thumb's next joint. It divides skin inside the ball about that centre that holds its landmarks and,
@@ -71,11 +75,11 @@ export namespace FamilyConicDivide {
     const thumbRoot: AutoMovieHumanLandmarkSurface.ISurface = AutoMovieHumanLandmarkSurface.create(root.centre, landmarks, root.toward);
     // A landmark's distance from the line a part's course starts along: the root ring's radius about the course, which bounds the
     // part's own skin about it.
-    const off = (p: readonly number[], a: V, b: V): number => {
+    function off(p: readonly number[], a: V, b: V): number {
       const e: V = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
       const t: number = ((p[0]! - a[0]) * e[0] + (p[1]! - a[1]) * e[1] + (p[2]! - a[2]) * e[2]) / (e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
       return Math.hypot(p[0]! - a[0] - t * e[0], p[1]! - a[1] - t * e[1], p[2]! - a[2] - t * e[2]);
-    };
+    }
     const armCourse: V[] = [joint("upperarm_r"), joint("lowerarm_r"), joint("hand_r")];
     return AutoMovieHumanF1Divide.create({
       armscye: { side: armscye.side, centre: armCourse[0]!, reach: ARMSCYE_MM, course: armCourse, tube: Math.max(...armscye.landmarks.map((p: number[]): number => off(p, armCourse[0]!, armCourse[1]!))), part: "arm" },

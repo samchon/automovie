@@ -54,7 +54,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
       ring,
     });
 
-    const children: { name: string; arcs: number[][] }[] = event.splits.map(
+    const children: IContactChildrenItem[] = event.splits.map(
       (split: IAutoMovieHumanBranchSplit) => ({
         name: split.child,
         arcs: split.arcs.map((arc: [number, number]): number[] =>
@@ -89,12 +89,15 @@ export namespace AutoMovieHumanBodySurfaceContact {
       WEBS.set(context.mesh, paths);
       return;
     }
-    const whole = (arcs: number[][]): boolean =>
-      arcs.length === 1 && arcs[0]!.length === ring.length;
-    const span = (arcs: number[][], k: number): [number, number] => [
+    function whole(arcs: number[][]): boolean {
+      return arcs.length === 1 && arcs[0]!.length === ring.length;
+    }
+    function span(arcs: number[][], k: number): [number, number] {
+      return [
       arcs[k]![arcs[k]!.length - 1]!,
       arcs[(k + 1) % arcs.length]![0]!,
     ];
+    }
     const spans: Set<string> = new Set(
       children.flatMap((c): string[] =>
         whole(c.arcs)
@@ -117,7 +120,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
         return sum + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       }, 0) / ring.length;
     const bridges: Map<string, number[]> = new Map();
-    const bridge = (from: number, to: number): number[] => {
+    function bridge(from: number, to: number): number[] {
       if (!spans.has(`${to}:${from}`)) return [];
       const made: number[] | undefined = bridges.get(`${to}:${from}`);
       if (made !== undefined) return [...made].reverse();
@@ -145,7 +148,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
         },
       );
       points.forEach((): void => {
-        context.coordinates.push(NaN, NaN, NaN);
+        context.coordinates.push(Infinity, Infinity, Infinity);
       });
       const vertices: number[] = AutoMovieHumanLoftMesh.vertices(
         context.mesh,
@@ -153,7 +156,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
       );
       bridges.set(`${from}:${to}`, vertices);
       return vertices;
-    };
+    }
     for (const c of children)
       context.boundaries.set(c.name + ":" + childEnd, {
         kind: "inherited",
@@ -215,4 +218,6 @@ export namespace AutoMovieHumanBodySurfaceContact {
     }
     return out;
   }
+
+  interface IContactChildrenItem { name: string; arcs: number[][] }
 }

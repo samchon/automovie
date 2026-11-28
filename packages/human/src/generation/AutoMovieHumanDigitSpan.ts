@@ -53,7 +53,7 @@ export namespace AutoMovieHumanDigitSpan {
   ): IAutoMovieHumanDigitSection.IShape {
     const i: number = START[phalanx];
     const u: number = Math.min(1, Math.max(0, sigma));
-    const at = (key: keyof IAutoMovieHumanDigitSpan.IKnot): number => {
+    function at(key: keyof IAutoMovieHumanDigitSpan.IKnot): number {
       // The four stations around the phalanx, the outer two held at the ends,
       // and the mean slope at each end of the phalanx (a Catmull-Rom).
       const v: number[] = [-1, 0, 1, 2].map(
@@ -68,7 +68,7 @@ export namespace AutoMovieHumanDigitSpan {
         [(v[3]! - v[1]!) / 2],
         u,
       )[0]!;
-    };
+    }
     const w: number = input.root * at("width");
     const palmar: number = input.root * at("palmar");
     const dorsal: number = input.root * at("dorsal");

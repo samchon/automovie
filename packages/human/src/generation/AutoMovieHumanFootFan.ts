@@ -31,7 +31,7 @@ export namespace AutoMovieHumanFootFan {
     line: IAutoMovieHumanFootWebLine.IWebLine,
     station: number,
   ): IAutoMovieLoftSectionFrame {
-    const turn: { phi: number; theta: number } = angles(line, station);
+    const turn: IPlaneTurn = angles(line, station);
     const phi: number = turn.phi;
     const theta: number = turn.theta;
     const c: number = Math.cos(phi);
@@ -71,10 +71,10 @@ export namespace AutoMovieHumanFootFan {
     if (direct <= line.square - w || direct >= line.square + w) return direct;
 
     // Inside it, the side of the plane a point is on changes once.
-    const side = (s: number): number => {
+    function side(s: number): number {
       const f: IAutoMovieLoftSectionFrame = plane(line, s);
       return G.dot(r, G.cross(f.u, f.v));
-    };
+    }
     let lo: number = line.square - w;
     let hi: number = line.square + w;
     const sign: number = Math.sign(side(lo));
@@ -93,7 +93,7 @@ export namespace AutoMovieHumanFootFan {
   function angles(
     line: IAutoMovieHumanFootWebLine.IWebLine,
     station: number,
-  ): { phi: number; theta: number } {
+  ): IAnglesResult {
     const w: number = window(line);
 
     // The integral of the smoothstep's share over the window up to here.
@@ -120,6 +120,10 @@ export namespace AutoMovieHumanFootFan {
   function window(line: IAutoMovieHumanFootWebLine.IWebLine): number {
     return HANDOVER * line.square;
   }
+
+  interface IPlaneTurn { phi: number; theta: number }
+
+  interface IAnglesResult { phi: number; theta: number }
 }
 
 /*

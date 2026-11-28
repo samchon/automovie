@@ -46,7 +46,7 @@ export namespace AutoMovieHumanFootToeSpan {
     );
     const joint: number = t.joints[t.joints.length - 1]! * breadth.length;
     const middle: number = (joint + breadth.length) / 2;
-    const size = (s: number): [number, number, number] => {
+    function size(s: number): [number, number, number] {
       const at: number = Math.min(s, cap);
       const taper: [number, number, number] = AutoMovieHumanFootToeTaper.at(
         input.index,
@@ -72,7 +72,7 @@ export namespace AutoMovieHumanFootToeSpan {
         depth * prior.toeDorsal * taper[2],
         AutoMovieHumanSeamUnion.bump(plantar, pad),
       ];
-    };
+    }
 
     // The first own section from the toe's own clefts (the neighbours' gaps
     // on either side of it) and its own size, read at the toe's head height.

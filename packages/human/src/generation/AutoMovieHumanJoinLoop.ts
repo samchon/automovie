@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewFullSource,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /**
@@ -73,26 +74,35 @@ export namespace AutoMovieHumanJoinLoop {
    */
   export function address(part: IAutoMovieViewPart, domain: readonly [number, number], p: readonly number[], guess: number): [number, number] {
     // The signed distance of the point ahead of the section plane at a station, and the point in that station's frame.
-    const read = (station: number): { ahead: number; frame: IAutoMovieLoftSectionFrame; q: V } => {
+    function read(station: number): IAddressReadResult {
       const frame: IAutoMovieLoftSectionFrame = part.axis.at(station);
       const q: V = [p[0]! - frame.origin[0], p[1]! - frame.origin[1], p[2]! - frame.origin[2]];
       const normal: V = [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]];
       return { ahead: q[0] * normal[0] + q[1] * normal[1] + q[2] * normal[2], frame, q };
-    };
-    const clamp = (station: number): number => Math.min(domain[1], Math.max(domain[0], station));
-    let [last, lastAhead]: [number, number] = [NaN, NaN];
+    }
+    function clamp(station: number): number {
+      return Math.min(domain[1], Math.max(domain[0], station));
+    }
+    // The steps taken so far, each station with its offset.
+    const steps: IAddressStep[] = [];
     let station: number = clamp(guess);
     for (let i: number = 0; i < ADDRESS_STEPS; ++i) {
       const { ahead, frame, q } = read(station);
+      const previous: IAddressStep | undefined = steps.at(-1);
       // Landed: under the threshold, or the secant no longer moves the station (the frames' own rounding).
-      if (Math.abs(ahead) <= ADDRESS_MM || station === last) {
+      if (Math.abs(ahead) <= ADDRESS_MM || station === previous?.station) {
         if (Math.abs(ahead) > ADDRESS_FLOOR_MM) break;
         return [station, Math.atan2(q[0] * frame.v[0] + q[1] * frame.v[1] + q[2] * frame.v[2], q[0] * frame.u[0] + q[1] * frame.u[1] + q[2] * frame.u[2])];
       }
       // The first step is the distance itself; every later one is the secant through the last two stations.
-      const slope: number = (ahead - lastAhead) / (station - last);
-      const next: number = clamp(Number.isFinite(slope) && slope !== 0 ? station - ahead / slope : station + ahead);
-      [last, lastAhead] = [station, ahead];
+      const slope: number | null =
+        previous === undefined ? null : (ahead - previous.ahead) / (station - previous.station);
+      const next: number = clamp(
+        slope !== null && slope !== 0 && Math.abs(slope) !== Infinity
+          ? station - ahead / slope
+          : station + ahead,
+      );
+      steps.push({ station, ahead });
       station = next;
     }
     throw new Error("join loop: a point has no address on the chart of " + part.name + " (station " + station + " mm after " + ADDRESS_STEPS + " steps)");
@@ -117,12 +127,16 @@ export namespace AutoMovieHumanJoinLoop {
   export function create(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): IContact {
     const [onto, from]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(host), Full.create(part)];
 
-    const chart = (p: readonly number[], guess: number): [number, number] => address(host, onto!.domain, p, guess);
+    function chart(p: readonly number[], guess: number): [number, number] {
+      return address(host, onto!.domain, p, guess);
+    }
 
     // The part's skin cut by the surface: on each station line, the one place the line passes from the host's side to the part's.
     const stations: number[] = Array.from({ length: PHASES }, (_: unknown, j: number): number => {
       const phase: number = (2 * Math.PI * j) / PHASES;
-      const at = (s: number): number => side(from!.point(s, phase));
+      function at(s: number): number {
+        return side(from!.point(s, phase));
+      }
       const crossings: number[] = [];
       let previous: number = at(from!.domain[0]);
       for (let s: number = from!.domain[0] + STEP_MM; s <= from!.domain[1]; s += STEP_MM) {
@@ -157,7 +171,7 @@ export namespace AutoMovieHumanJoinLoop {
     });
     const centre: [number, number] = [0, 1].map((k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / PHASES) as [number, number];
     const semi: [number, number] = [0, 1].map((k: number): number => Math.max(...points.map((p: [number, number]): number => Math.abs(p[k]! - centre[k]!)))) as [number, number];
-    if (!(semi[0] > 0 && semi[1] > 0 && semi[1] < Math.PI)) throw new Error("join loop: the loop's half extents on the host's chart are " + semi.join(" mm and ") + " rad");
+    if (semi[0] <= 0 || semi[1] <= 0 || semi[1] >= Math.PI) throw new Error("join loop: the loop's half extents on the host's chart are " + semi.join(" mm and ") + " rad");
 
     // Star-shaped about the centre: the part's ring turns one way round it, once.
     const clocks: number[] = points.map((p: [number, number]): number => Math.atan2((p[1] - centre[1]) / semi[1], (p[0] - centre[0]) / semi[0]));
@@ -171,7 +185,7 @@ export namespace AutoMovieHumanJoinLoop {
       throw new Error("join loop: the loop is not star-shaped about its centre on the host's chart (" + back + " of " + PHASES + " steps turn back)");
 
     // The host's own skin cut by the same surface, along each column's ray from the centre.
-    const shape: number[] | string = AutoMovieHumanSkinCutLoop.shares({
+    const shapeResult: IAutoMovieResult<number[]> = AutoMovieHumanSkinCutLoop.shares({
       point: (u: number, v: number): V => onto!.point(u, v) as V,
       centre: { u: centre[0], v: centre[1] },
       semi: { u: semi[0], v: semi[1] },
@@ -180,7 +194,8 @@ export namespace AutoMovieHumanJoinLoop {
       side: (p: V): number => -side(p),
       reach: REACH,
     });
-    if (typeof shape === "string") throw new Error("join loop: " + shape);
+    if (!shapeResult.success) throw new Error("join loop: " + shapeResult.reason);
+    const shape: number[] = shapeResult.value;
 
     // The part's ring point nearest clock 0, for the seed.
     const first: number = clocks.reduce((best: number, clock: number, j: number): number => (Math.abs(clock) < Math.abs(clocks[best]!) ? j : best), 0);
@@ -242,4 +257,14 @@ export namespace AutoMovieHumanJoinLoop {
    */
   const REACH: number = 2;
   type V = [number, number, number];
+
+  interface IAddressReadResult { ahead: number; frame: IAutoMovieLoftSectionFrame; q: V }
+}
+
+/*
+ * One addressing step: its station and the point's offset ahead of it, mm.
+ */
+interface IAddressStep {
+  station: number;
+  ahead: number;
 }

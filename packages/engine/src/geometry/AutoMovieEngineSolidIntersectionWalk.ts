@@ -21,25 +21,25 @@ import { AutoMovieSolidTraceObservation as Observation } from "./construction/Au
  */
 export namespace AutoMovieEngineSolidIntersectionWalk {
   /**
-   * Walk the loop from the seed by pseudo-arclength continuation, once to
-   * measure its polygonal length and once in equal chords, then make the
-   * reference-guide law used for requested normalized arclength.
+   * Walk the loop by pseudo-arclength continuation and sample the accepted walk
+   * at uniform accumulated chord distances. The periodic reference guide
+   * supplies normal planes to the final exact surface solve.
    *
    * Each step predicts `P + h T` along the curve's unit tangent `T = n_A x n_B`
    * (turned with the previous) and corrects on the plane square to `T` through
-   * the prediction; the first walk halves a step that fails or lands more than
-   * a quarter step off, and ends where the start lies ahead within a step; the
-   * second takes `walkPoints * count` equal steps of that length. The first
-   * step's length is the arc a part ring step covers there, `|A_phi| 2 pi /
-   * count`.
+   * the prediction. It halves a step that fails or lands more than a quarter
+   * step off and ends where the start lies ahead within a step. The initial
+   * step is the original part-phase arc `|A_phi| 2 pi / count`. Guide density
+   * is independent of the continuation's step limit.
    *
    * The internal caller supplies captured count/tolerance values and the
-   * unchanged public controls (64 first-walk steps per target, 4 guide points
-   * per target and 6 closing trials). Valid finite counts, host-face indices
-   * and regular callback jets remain premises, not new admissions. Failed first
-   * walks retain at most the two actual terminal direction contexts.
-   * Observation never queries a surface or changes a proposal.
+   * unchanged walk and guide counts (64 steps and 4 guide points per target).
+   * Valid finite counts, host-face indices and regular callback jets remain
+   * premises, not new admissions. Failed first walks retain at most the two
+   * actual terminal direction contexts. Observation never queries a surface or
+   * changes a proposal.
    *
+   * @param _closingSteps Compatibility argument for the former closing walk.
    * @returns The walk, or why it failed.
    */
   export function create(
@@ -50,7 +50,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
     tolerance: number,
     walkSteps: number,
     walkPoints: number,
-    closingSteps: number,
+    _closingSteps: number,
   ): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk> {
     /*
      * Read the two original surface jets and consistently orient their
@@ -204,17 +204,22 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
        */
       const x: AutoMovieSolidChartVector4 = [p.s, p.phi, p.y, p.theta];
 
-      /*
-       * Original same-face extrapolation or unchanged-face starting guess.
-       */
-      const guess: AutoMovieSolidChartVector4 =
+      /** Previous accepted world chord, which may differ from the new step. */
+      const previousChord: number =
         previous === null || previous.face !== p.face
+          ? 0
+          : norm(sub(p.point, previous.point));
+      const advance: number = previousChord === 0 ? 0 : h / previousChord;
+
+      /** Same-face secant in the requested chord's scale. */
+      const guess: AutoMovieSolidChartVector4 =
+        previous === null || previousChord === 0
           ? x
           : [
-              2 * x[0] - previous.s,
-              2 * x[1] - previous.phi,
-              2 * x[2] - previous.y,
-              2 * x[3] - previous.theta,
+              x[0] + (x[0] - previous.s) * advance,
+              x[1] + (x[1] - previous.phi) * advance,
+              x[2] + (x[2] - previous.y) * advance,
+              x[3] + (x[3] - previous.theta) * advance,
             ];
 
       if (observation !== undefined)
@@ -258,25 +263,28 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
           );
     }
 
-    // The first walk: the loop's length.
+    // The walk and its accumulated physical length.
 
     /*
      * Original phase-sized initial chord, reduced only by existing failed
      * halvings.
      */
+    const n: number = walkPoints * count;
     const stride: number = (norm(a0.v) * 2 * Math.PI) / count;
 
     /*
-     * The first walk round the loop from the seed, along `T0` times `sense`:
-     * the loop's length, or why it failed. A closed loop is the same curve
-     * walked either way, and a point where the two surfaces nearly touch can be
-     * passed from one side when it loses the walk from the other: an ear's
-     * mirrored hollow lost its walk at the point its twin passes, the twin
-     * walking it the other way round.
+     * The walk round the loop from the seed, along `T0` times `sense`: its
+     * accepted points and their accumulated chord distances, or why it failed.
+     * A closed loop is the same curve walked either way, and a point where the
+     * two surfaces nearly touch can be passed from one side when it loses the
+     * walk from the other: an ear's mirrored hollow lost its walk at the point
+     * its twin passes, the twin walking it the other way round.
      */
     const directions: Observation.IDirection[] = [];
-    function around(sense: 1 | -1): IAutoMovieResult<number> {
+    function around(sense: 1 | -1): IAutoMovieResult<IAdaptiveWalk> {
       let h: number = stride;
+      const points: Vec3[] = [start.point];
+      const distances: number[] = [0];
 
       /*
        * Current accepted point of the first length walk.
@@ -331,8 +339,12 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
          * Displacement from the current point back toward its start.
          */
         const ahead: Vec3 = sub(start.point, p.point);
-        if (k > 2 && norm(ahead) <= h && dot(ahead, T) > 0)
-          return { success: true, value: length + norm(ahead) };
+        const closing: number = norm(ahead);
+        if (k > 2 && closing <= h && dot(ahead, T) > 0) {
+          points.push(start.point);
+          distances.push(length + closing);
+          return { success: true, value: { points, distances } };
+        }
 
         /*
          * Candidate retained through the original failed-halving loop.
@@ -355,6 +367,8 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
           };
         }
         length += norm(sub(next.point, p.point));
+        points.push(next.point);
+        distances.push(length);
         previous = p;
         p = next;
 
@@ -387,163 +401,41 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      * walk along it was lost and the other way round closes.
      */
     let sense: 1 | -1 = 1;
-    const forth: IAutoMovieResult<number> = around(1);
-    let length: number;
+    const forth: IAutoMovieResult<IAdaptiveWalk> = around(1);
+    let adaptive: IAdaptiveWalk;
     if (!forth.success) {
-      const back: IAutoMovieResult<number> = around(-1);
+      const back: IAutoMovieResult<IAdaptiveWalk> = around(-1);
       if (!back.success)
         return {
           success: false,
           reason: Observation.format(forth.reason, directions),
         };
       sense = -1;
-      length = back.value;
-    } else length = forth.value;
+      adaptive = back.value;
+    } else adaptive = forth.value;
 
-    // The second walk: equal chords whose last, closing the loop, matches the
-    // others. The first walk's length sums uneven steps, so `length / n`
-    // leaves the closing chord off by their difference; the chord is set by
-    // the secant method on that closing mismatch, a few walks at most.
+    // Interpolate the accepted loop by length. Each spline plane then
+    // determines its own point on the actual surface intersection.
+    const points: Vec3[] = adaptive.points;
+    const distances: number[] = adaptive.distances;
+    const length: number = distances.at(-1)!;
+    let edge: number = 1;
+    const p0: Vec3[] = Array.from(
+      { length: n },
+      (_: unknown, k: number): Vec3 => {
+        const target: number = (length * k) / n;
+        while (distances[edge]! <= target && edge + 1 < distances.length)
+          edge++;
+        const share: number =
+          (target - distances[edge - 1]!) /
+          (distances[edge]! - distances[edge - 1]!);
+        return add(
+          points[edge - 1]!,
+          scale(sub(points[edge]!, points[edge - 1]!), share),
+        );
+      },
+    );
 
-    /*
-     * Original reference point population from the public walkPoints control.
-     */
-    const n: number = walkPoints * count;
-
-    /*
-     * Repeat the original fixed-chord walk for one secant candidate.
-     */
-    function equal(chord: number): IAutoMovieResult<Vec3[]> {
-      /*
-       * Accepted world points for this one reference candidate.
-       */
-      const points: Vec3[] = [start.point];
-
-      /*
-       * Current point of the equal-chord walk.
-       */
-      let q: IPoint = start;
-
-      /*
-       * Original consistently oriented equal-walk tangent, the way round the
-       * first walk went.
-       */
-      let along: Vec3 = scale(T0, sense);
-
-      /*
-       * Previous equal-walk iterate used by the same predictor.
-       */
-      let before: IPoint | null = null;
-      for (let k: number = 1; k < n; k++) {
-        /*
-         * Next accepted point of this fixed-chord reference walk.
-         */
-        let next: IPoint | null = step(q, along, chord, before);
-
-        // Where the curve turns within less than a chord, the tangent
-        // prediction a whole chord ahead is refused. The chord is then walked
-        // in halved steps along the curve, as the first walk goes, and the
-        // point its length ahead stands in for the one a straight chord ahead.
-        if (next === null) {
-          let from: IPoint = q;
-          let heading: Vec3 = along;
-          let last: IPoint | null = before;
-          let left: number = chord;
-          let h: number = chord / 2;
-          for (
-            let halving: number = 0;
-            left > 1e-9 * chord &&
-            halving < AutoMovieEngineSolidTraceSolve.HALVINGS;
-          ) {
-            const part: IPoint | null = step(
-              from,
-              heading,
-              Math.min(h, left),
-              last,
-            );
-            if (part === null) {
-              h /= 2;
-              halving++;
-              continue;
-            }
-            left -= norm(sub(part.point, from.point));
-            last = from;
-            from = part;
-            const turned: Vec3 | null = tangent(from, heading);
-            if (turned === null) break;
-            heading = turned;
-          }
-          if (left <= 1e-9 * chord) next = from;
-        }
-        if (next === null)
-          return {
-            success: false,
-            reason: `the equal-chord walk is lost at step ${k} of ${n}, at [${q.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${q.face}`,
-          };
-        points.push(next.point);
-        before = q;
-        q = next;
-
-        /*
-         * Continue this candidate using the same directed tangent.
-         */
-        const t: Vec3 | null = tangent(q, along);
-        if (t === null)
-          return {
-            success: false,
-            reason: `the surfaces touch at step ${k} of the equal-chord walk`,
-          };
-        along = t;
-      }
-      return { success: true, value: points };
-    }
-
-    /*
-     * Closing chord minus the chosen chord, with the original sign.
-     */
-    function mismatch(points: Vec3[], chord: number): number {
-      return norm(sub(points[0]!, points[points.length - 1]!)) - chord;
-    }
-
-    /*
-     * Current secant chord candidate from the first measured length.
-     */
-    let c0: number = length / n;
-
-    /*
-     * Last accepted reference-point candidate.
-     */
-    const initial: IAutoMovieResult<Vec3[]> = equal(c0);
-    if (!initial.success) return initial;
-    let p0: Vec3[] = initial.value;
-
-    /*
-     * Closing mismatch at that accepted candidate.
-     */
-    let g0: number = mismatch(p0, c0);
-
-    /*
-     * Original next secant trial chord.
-     */
-    let c1: number = c0 + g0 / n;
-    for (let i: number = 0; i < closingSteps && Math.abs(g0) > 1e-9 * c0; i++) {
-      /*
-       * Reference points for the next trial, or its original failure.
-       */
-      const p1: IAutoMovieResult<Vec3[]> = equal(c1);
-      if (!p1.success) break;
-
-      /*
-       * Closing mismatch for the successful trial.
-       */
-      const g1: number = mismatch(p1.value, c1);
-
-      /*
-       * Original secant update, including its equal-residual fallback.
-       */
-      const c2: number = g1 === g0 ? c1 : c1 - (g1 * (c1 - c0)) / (g1 - g0);
-      [c0, p0, g0, c1] = [c1, p1.value, g1, c2];
-    }
     // Walked against `T0`, the points are read back in its order from the seed, so the parameter still increases along `n_part x n_host`.
     const ordered: Vec3[] =
       sense === 1 ? p0 : [p0[0]!, ...p0.slice(1).reverse()];
@@ -576,3 +468,18 @@ type IJet = IAutoMovieSolidSurface.IJet;
  * The unchanged public meeting-point result.
  */
 type IPoint = IAutoMovieSolidIntersection.IPoint;
+
+/*
+ * One accepted adaptive walk round the loop, closed back at its start.
+ */
+interface IAdaptiveWalk {
+  /*
+   * Accepted world points from the seed, ending again at the seed, mm.
+   */
+  points: Vec3[];
+
+  /*
+   * Accumulated chord distance at each point, from 0 to the loop's length, mm.
+   */
+  distances: number[];
+}

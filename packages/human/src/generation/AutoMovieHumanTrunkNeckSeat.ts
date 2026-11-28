@@ -9,7 +9,6 @@ import type {
   IAutoMovieHumanTrunkNeckSeat,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionSource,
 } from "@automovie/interface";
 
 /**
@@ -200,13 +199,9 @@ export namespace AutoMovieHumanTrunkNeckSeat {
     };
     if (AutoMovieEngineLoftSection.present(neck)) {
       const fieldResult = AutoMovieEngineLoftSectionConnect.capture(neck, a.y);
-      const field: IAutoMovieLoftSectionSource.IEndpoint["field"] | string =
-        fieldResult.success ? fieldResult.value : fieldResult.reason;
-      if (typeof field === "string") throw new Error(field);
-      boundary.sectionSource = AutoMovieEngineLoftSectionSource.bind(
-        boundary,
-        field,
-      );
+      if (!fieldResult.success) throw new Error(fieldResult.reason);
+      const field = fieldResult.value;
+      boundary.sectionSource = AutoMovieEngineLoftSectionSource.bind(boundary, field);
     }
     return boundary;
   }

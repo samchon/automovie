@@ -62,7 +62,7 @@ export namespace AutoMovieHumanFootToeSources {
       sign * foot.along[0],
     ];
     const L: number = foot.length;
-    const tips: readonly { tip: number; across: number }[] =
+    const tips: readonly ICreateTip[] =
       AutoMovieHumanFootPlaces.TOES;
     const partNames: readonly string[] = names(foot.side);
 
@@ -131,7 +131,7 @@ export namespace AutoMovieHumanFootToeSources {
 
         // An oblique centreline's arclength would re-interpret that chart.
         const span: number = terminal * L - stations[k]!;
-        if (!(span > distalDepth / 2))
+        if (span <= distalDepth / 2)
           throw new Error(
             `The ${foot.side} toe ${k + 1} has no shaft before its distal cap`,
           );
@@ -189,7 +189,7 @@ export namespace AutoMovieHumanFootToeSources {
             hiddenChart,
             slope,
           );
-        if (!(rootChord.depth > 0 && distalDepth > 0))
+        if (rootChord.depth <= 0 || distalDepth <= 0)
           throw new Error(
             `The ${foot.side} toe ${k + 1} needs positive actual parent and distal depths`,
           );
@@ -242,4 +242,6 @@ export namespace AutoMovieHumanFootToeSources {
       },
     );
   }
+
+  interface ICreateTip { tip: number; across: number }
 }

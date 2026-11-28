@@ -30,6 +30,8 @@ import { nclose } from "../../internal/predicates";
  *    tiny negative phases 1e-20, 1e-30 and 1e-100 gives the limit jet (20, 0,
  *    20 - 400 kappa), with kappa the smaller of 1 / (40 w^2) over the two end
  *    weights w = 0.55 / 0.45 and 0.25 / 0.75, each component within 1e-6 x 20.
+ * 5. A bare section admits geometry with its girth unmeasured. Measured
+ *    admission requires a finite positive girth on the same source.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names ellipse scale and ratio coverage, extremal guides, support-station derivative and the small negative-phase limit.
  * @evidence contracts/development/testing.md#behavioral-verification Reads actual radial jets from prepared sections and checks implicit geometry, signed curvature, input preservation and one-sided differences.
@@ -160,4 +162,27 @@ export function test_engine_geometry_conic_fidelity(): void {
       );
     });
   }
+
+  TestValidator.equals("bare girth", asymmetric.girth, 0);
+  TestValidator.equals(
+    "bare geometry admission",
+    AutoMovieEngineViewSection.geometryFault(asymmetric),
+    null,
+  );
+  const length: number | null = AutoMovieEngineViewSection.length(asymmetric);
+  TestValidator.predicate("same source measured girth", length !== null);
+  const measured: IAutoMovieViewSection.ISection = {
+    ...asymmetric,
+    girth: length!,
+  };
+  TestValidator.equals(
+    "same source measured admission",
+    AutoMovieEngineViewSection.fault(measured),
+    null,
+  );
+  for (const girth of [0, -1, Infinity])
+    TestValidator.predicate(
+      `reject measured girth ${girth}`,
+      AutoMovieEngineViewSection.fault({ ...measured, girth }) !== null,
+    );
 }

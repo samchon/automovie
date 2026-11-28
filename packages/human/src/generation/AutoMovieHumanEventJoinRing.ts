@@ -101,7 +101,7 @@ export namespace AutoMovieHumanEventJoinRing {
 
       // Only a sample that can beat the best pays for the exact length.
       const square: number = x * x + y * y + z * z;
-      if (!(square > bound)) {
+      if (square <= bound) {
         const d: number = Math.hypot(x, y, z);
         if (d < distance) {
           distance = d;

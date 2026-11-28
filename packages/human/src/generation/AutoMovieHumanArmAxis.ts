@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineEnvelope,
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
@@ -49,21 +50,19 @@ export namespace AutoMovieHumanArmAxis {
     /*
      * Reflect the native chart once into capture-world millimetres.
      */
-    const world: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = ([
+    function world([
       x,
       y,
       z,
-    ]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x, y, -z];
+    ]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      return [x, y, -z];
+    }
     const J: typeof AutoMovieHumanArmJet = AutoMovieHumanArmJet;
 
     /*
      * Preserve the observed station parameter when continuing one chart vector.
      */
-    const vector: (
-      read: (p: IAutoMovieHumanArmAxis.IFixedChart) => AutoMovieVector3Tuple,
-    ) => (s: number) => AutoMovieVector3Jet2 = (
-      read: (p: IAutoMovieHumanArmAxis.IFixedChart) => AutoMovieVector3Tuple,
-    ): ((s: number) => AutoMovieVector3Jet2) => {
+    function vector(read: (p: IAutoMovieHumanArmAxis.IFixedChart) => AutoMovieVector3Tuple): (s: number) => AutoMovieVector3Jet2 {
       const components: AutoMovieVector3Tuple[] = planes.map(read);
       const splines: IAutoMovieNaturalCubicSpline[] = [0, 1, 2].map(
         (k: number): IAutoMovieNaturalCubicSpline =>
@@ -77,7 +76,7 @@ export namespace AutoMovieHumanArmAxis {
         AutoMovieEngineNaturalSpline.read(splines[1]!, s),
         AutoMovieEngineNaturalSpline.read(splines[2]!, s),
       ];
-    };
+    }
     const origin: (s: number) => AutoMovieVector3Jet2 = vector(
       (p: IAutoMovieHumanArmAxis.IFixedChart): AutoMovieVector3Tuple =>
         world(p.originMm),
@@ -96,11 +95,7 @@ export namespace AutoMovieHumanArmAxis {
     /*
      * Orthonormalize the continued frame and retain its analytic derivatives.
      */
-    function frame(s: number): {
-      origin: AutoMovieVector3Jet2;
-      u: AutoMovieVector3Jet2;
-      v: AutoMovieVector3Jet2;
-    } {
+    function frame(s: number): IObservedFrameResult {
       const u: AutoMovieVector3Jet2 = J.unit(across(s));
       const normal: AutoMovieVector3Jet2 = J.unit(J.cross(up(s), u));
       return { origin: origin(s), u, v: J.cross(u, normal) };
@@ -120,26 +115,26 @@ export namespace AutoMovieHumanArmAxis {
             ? [1, 0]
             : AutoMovieEngineViewParameter.inverseJet(parameter, s);
         if (inverse === null) return null;
+        const [sx, sxx]: [number, number] = inverse;
 
         /*
          * Apply the caller's parameter jet without changing the physical frame.
          */
-        const derivatives: (
+        function derivatives(
           vector: AutoMovieVector3Jet2,
-        ) => AutoMovieVector3Jet2 = (
-          vector: AutoMovieVector3Jet2,
-        ): AutoMovieVector3Jet2 =>
-          vector.map(
+        ): AutoMovieVector3Jet2 {
+          return vector.map(
             ([
               value,
               first,
               second,
             ]: AutoMovieScalarJet2): AutoMovieScalarJet2 => [
               value,
-              first * inverse[0],
-              second * inverse[0] * inverse[0] + first * inverse[1],
+              first * sx,
+              second * sx * sx + first * sxx,
             ],
           ) as AutoMovieVector3Jet2;
+        }
         const origin: AutoMovieVector3Jet2 = derivatives(f.origin);
         const u: AutoMovieVector3Jet2 = derivatives(f.u);
         const v: AutoMovieVector3Jet2 = derivatives(f.v);
@@ -167,20 +162,20 @@ export namespace AutoMovieHumanArmAxis {
 
     // The heading turns from the humerus' direction onto the forearm's by a
     // smoothstep share over 2 soft, centred at `middle`.
-    const blend = (s: number, middle: number): AutoMovieVector3Tuple => {
+    function blend(s: number, middle: number): AutoMovieVector3Tuple {
       const w: number = smooth((s - middle + soft) / (2 * soft));
       return unit([
         u[0] + w * (l[0] - u[0]),
         u[1] + w * (l[1] - u[1]),
         u[2] + w * (l[2] - u[2]),
       ]);
-    };
+    }
 
     // The turn's samples for a middle, from its start on the humerus to its
     // end on the forearm, integrating the heading by Simpson's rule over each
     // step: the walk's position is the integral of its heading.
     const count: number = Math.max(8, Math.ceil((2 * soft) / STEP));
-    const sampled = (middle: number): AutoMovieVector3Tuple[] => {
+    function sampled(middle: number): AutoMovieVector3Tuple[] {
       const start: number = middle - soft;
       const out: AutoMovieVector3Tuple[] = [
         plus(bones.shoulder, scale(u, start)),
@@ -199,7 +194,7 @@ export namespace AutoMovieHumanArmAxis {
       }
 
       return out;
-    };
+    }
 
     // Place the middle so the forearm's run meets the humerus' line at the
     // elbow centre: the corner's distance along the humerus moves one for one
@@ -219,9 +214,10 @@ export namespace AutoMovieHumanArmAxis {
     // The forearm's run past the turn: from the turn's end along the forearm,
     // measured from the elbow centre, which the corner has been placed on.
     const beyond: number = dot(sub(end, bones.elbow), l);
-    const heading = (s: number): AutoMovieVector3Tuple =>
-      s <= start ? u : s >= finish ? l : blend(s, middle);
-    const at = (s: number): AutoMovieVector3Tuple => {
+    function heading(s: number): AutoMovieVector3Tuple {
+      return s <= start ? u : s >= finish ? l : blend(s, middle);
+    }
+    function at(s: number): AutoMovieVector3Tuple {
       if (s <= start) return plus(bones.shoulder, scale(u, s));
       if (s >= finish) return plus(end, scale(l, s - finish));
 
@@ -247,7 +243,7 @@ export namespace AutoMovieHumanArmAxis {
         (k: number): number =>
           h00 * a[k]! + h10 * ta[k]! + h01 * b[k]! + h11 * tb[k]!,
       ) as AutoMovieVector3Tuple;
-    };
+    }
 
     return {
       at,
@@ -265,6 +261,12 @@ export namespace AutoMovieHumanArmAxis {
               (bones.humerus - start),
       soft,
     };
+  }
+
+  interface IObservedFrameResult {
+    origin: AutoMovieVector3Jet2;
+    u: AutoMovieVector3Jet2;
+    v: AutoMovieVector3Jet2;
   }
 }
 
@@ -296,8 +298,7 @@ function cornerAlong(
 }
 
 function smooth(x: number): number {
-  const t: number = Math.min(1, Math.max(0, x));
-  return t * t * (3 - 2 * t);
+  return AutoMovieEngineEnvelope.smooth(x);
 }
 
 function sub(

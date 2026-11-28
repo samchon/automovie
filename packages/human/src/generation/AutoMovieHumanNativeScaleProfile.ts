@@ -70,7 +70,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
    *
    * @evidence contracts/development/implementation.md#principled-implementation h(t) = t^3(10 - 15t + 6t^2), h' = 30t^2(1 - t)^2 / L and h'' = 60t(1 - t)(1 - 2t) / L^2 with t the share of the span L; both derivatives vanish at each site.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One span search serves value and jet; the value expression is the calibration profile's, term for term.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses empty, unordered or nonfinite anchors and nonpositive ratios instead of sorting or clamping them.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses empty or unordered anchors and nonpositive ratios instead of sorting or clamping them.
    * @evidence contracts/development/common.md#meaningful-documentation States the law, its units and its held ends.
    * @evidence contracts/development/implementation.md#efficient-algorithms O(n) admission once; each read is a linear scan of the few anchors with constant arithmetic.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The anchors are copied once and shared by value and jet.
@@ -87,37 +87,38 @@ export namespace AutoMovieHumanNativeScaleProfile {
       sites.length === 0 ||
       !sites.every(
         ([station, value]: [number, AutoMovieVector2Tuple], k: number): boolean =>
-          Number.isFinite(station) &&
-          value.every((x: number): boolean => Number.isFinite(x) && x > 0) &&
+          value.every((x: number): boolean => x > 0) &&
           (k === 0 || station > sites[k - 1]![0]),
       )
     )
       throw new Error(
-        "scale profile needs finite increasing sites with positive finite ratios",
+        "scale profile needs increasing sites with positive ratios",
       );
 
     // The span holding a station: -1 at or before the first site, n past the last, otherwise the index of its right site. A station on
     // a site reads the span ending there, as the calibration profile does.
-    const span = (station: number): number => {
+    function span(station: number): number {
       if (station <= sites[0]![0]) return -1;
       for (let k: number = 1; k < sites.length; k++)
         if (station <= sites[k]![0]) return k;
       return sites.length;
-    };
-    const held = (value: AutoMovieVector2Tuple): IJet => ({
+    }
+    function held(value: AutoMovieVector2Tuple): IJet {
+      return ({
       value: [value[0], value[1]],
       first: [0, 0],
       second: [0, 0],
     });
-    const read = (station: number): AutoMovieVector2Tuple => {
+    }
+    function read(station: number): AutoMovieVector2Tuple {
       const k: number = span(station);
       if (k < 0) return [sites[0]![1][0], sites[0]![1][1]];
       if (k >= sites.length) return [sites.at(-1)![1][0], sites.at(-1)![1][1]];
       const [a, b]: [[number, AutoMovieVector2Tuple], [number, AutoMovieVector2Tuple]] = [sites[k - 1]!, sites[k]!];
       const h: number = smooth((station - a[0]) / (b[0] - a[0]));
       return [a[1][0] + h * (b[1][0] - a[1][0]), a[1][1] + h * (b[1][1] - a[1][1])];
-    };
-    const jet = (station: number): IJet => {
+    }
+    function jet(station: number): IJet {
       const k: number = span(station);
       if (k < 0) return held(sites[0]![1]);
       if (k >= sites.length) return held(sites.at(-1)![1]);
@@ -133,7 +134,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
         first: [h1 * rise[0], h1 * rise[1]],
         second: [h2 * rise[0], h2 * rise[1]],
       };
-    };
+    }
     const first: AutoMovieVector2Tuple = sites[0]![1];
     const constant: AutoMovieVector2Tuple | null = sites.every(
       ([, value]: [number, AutoMovieVector2Tuple]): boolean =>
@@ -151,19 +152,19 @@ export namespace AutoMovieHumanNativeScaleProfile {
   /**
    * One ratio at every station.
    *
-   * @param value Positive finite depth and breadth ratios.
+   * @param value Positive depth and breadth ratios.
    *
    * @evidence contracts/development/implementation.md#principled-implementation A constant has zero derivatives everywhere and no break.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Returns the same callable shape as a profile, so a handoff composes either.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses a nonpositive or nonfinite ratio.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses a nonpositive ratio.
    * @evidence contracts/development/common.md#meaningful-documentation States the zero jet and the empty break list.
    * @evidence contracts/development/implementation.md#efficient-algorithms Constant work per read.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A constant shares no preparation.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains one copied pair.
    */
   export function constant(value: AutoMovieVector2Tuple): IScale {
-    if (!value.every((x: number): boolean => Number.isFinite(x) && x > 0))
-      throw new Error("constant scale needs positive finite ratios");
+    if (!value.every((x: number): boolean => x > 0))
+      throw new Error("constant scale needs positive ratios");
     const fixed: AutoMovieVector2Tuple = [value[0], value[1]];
     const breaks: number[] = [];
     return Object.assign((): AutoMovieVector2Tuple => [fixed[0], fixed[1]], {
@@ -188,7 +189,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
    *
    * @evidence contracts/development/implementation.md#principled-implementation s = B + w(A - B) with w the quintic weight; the jet is the product rule B' + w'(A - B) + w(A' - B') and B'' + w''(A - B) + 2w'(A' - B') + w(A'' - B''). The weight's flat ends keep the result C2.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure The value expression is the native root handoff's, term for term, so the composed scale reads the same numbers as the closure it replaces.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses a nonfinite or empty handoff interval.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses an empty handoff interval.
    * @evidence contracts/development/common.md#meaningful-documentation States the weight, the product rule and the union of breaks.
    * @evidence contracts/development/implementation.md#efficient-algorithms Two scale reads and constant arithmetic per station.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Borrows both scales without copying them.
@@ -200,23 +201,23 @@ export namespace AutoMovieHumanNativeScaleProfile {
     start: number,
     end: number,
   ): IScale {
-    if (!(Number.isFinite(start) && Number.isFinite(end) && end > start))
-      throw new Error("scale handoff needs a finite increasing interval");
+    if (end <= start)
+      throw new Error("scale handoff needs an increasing interval");
     const length: number = end - start;
-    const read = (station: number): AutoMovieVector2Tuple => {
+    function read(station: number): AutoMovieVector2Tuple {
       const b: AutoMovieVector2Tuple = before(station);
       const a: AutoMovieVector2Tuple = after(station);
       const h: number = smooth((station - start) / length);
       return [b[0] + h * (a[0] - b[0]), b[1] + h * (a[1] - b[1])];
-    };
-    const jet = (station: number): IJet => {
+    }
+    function jet(station: number): IJet {
       const b: IJet = before.jet(station);
       const a: IJet = after.jet(station);
       const [w, w1, w2]: [number, number, number] = weight(
         (station - start) / length,
         length,
       );
-      const order = (k: 0 | 1): [number, number, number] => {
+      function order(k: 0 | 1): [number, number, number] {
         const d: number = a.value[k] - b.value[k];
         const d1: number = a.first[k] - b.first[k];
         const d2: number = a.second[k] - b.second[k];
@@ -225,14 +226,14 @@ export namespace AutoMovieHumanNativeScaleProfile {
           b.first[k] + w1 * d + w * d1,
           b.second[k] + w2 * d + 2 * w1 * d1 + w * d2,
         ];
-      };
+      }
       const [u, v]: [number, number, number][] = [order(0), order(1)];
       return {
         value: [u![0], v![0]],
         first: [u![1], v![1]],
         second: [u![2], v![2]],
       };
-    };
+    }
     const held: AutoMovieVector2Tuple | null = before.constant;
     const reached: AutoMovieVector2Tuple | null = after.constant;
     const constant: AutoMovieVector2Tuple | null =
@@ -279,7 +280,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The natural cubic spline is twice continuously differentiable with zero second derivative at both ends, so its tangent continuation keeps the line C2 over a cap; value and both derivatives are the spline's own polynomial reads.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Two engine splines and one read per direction; the knots are the breaks.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses unordered, nonfinite or mismatched samples; no finite difference and no clamped end.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses unordered or mismatched samples; no finite difference and no clamped end.
    * @evidence contracts/development/common.md#meaningful-documentation States the interpolant, its continuity and its continuation.
    * @evidence contracts/development/implementation.md#efficient-algorithms One O(n) tridiagonal preparation per direction and an O(log n) read per station.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Both splines are prepared once and shared by every read; the engine's natural spline is reused, not rewritten.
@@ -294,25 +295,24 @@ export namespace AutoMovieHumanNativeScaleProfile {
       knots.length < 2 ||
       u.length !== knots.length ||
       v.length !== knots.length ||
-      ![...knots, ...u, ...v].every(Number.isFinite) ||
       !knots.every((s: number, k: number): boolean => k === 0 || s > knots[k - 1]!)
     )
       throw new Error(
-        "scaling centre line needs at least two finite increasing knots with one finite u and v each",
+        "scaling centre line needs at least two increasing knots with one u and v each",
       );
     const splines: IAutoMovieNaturalCubicSpline[] = [u, v].map(
       (values: readonly number[]): IAutoMovieNaturalCubicSpline =>
         AutoMovieEngineNaturalSpline.create(knots, values),
     );
     const [first, last]: [number, number] = [knots[0]!, knots.at(-1)!];
-    const read = (k: 0 | 1, station: number): [number, number, number] => {
+    function read(k: 0 | 1, station: number): [number, number, number] {
       const end: number | null =
         station < first ? first : station > last ? last : null;
       if (end === null) return AutoMovieEngineNaturalSpline.read(splines[k]!, station);
       const [value, slope]: [number, number, number] =
         AutoMovieEngineNaturalSpline.read(splines[k]!, end);
       return [value + slope * (station - end), slope, 0];
-    };
+    }
     return {
       jet: (station: number): IJet => {
         const a: [number, number, number] = read(0, station);

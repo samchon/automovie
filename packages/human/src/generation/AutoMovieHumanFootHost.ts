@@ -53,7 +53,7 @@ export namespace AutoMovieHumanFootHost {
 
     // Each site's box about the axis, its sides in the law's order (up,
     // lateral, down, medial).
-    const sites: { site: string; law: IAutoMovieHumanFootPart.ISiteLaw }[] =
+    const sites: ICreateSite[] =
       kept.map(
         ([site, s]: [string, number]): {
           site: string;
@@ -68,7 +68,7 @@ export namespace AutoMovieHumanFootHost {
               -height,
               -read("medial", s),
             ],
-            fullness: { shoulder: Math.SQRT2 - 1 },
+            fullness: { type: "shoulder", shoulder: Math.SQRT2 - 1 },
             plantarJet: { first: 0, second: 0 },
           },
         }),
@@ -169,17 +169,14 @@ export namespace AutoMovieHumanFootHost {
         ),
         { site: "top pole", station: plan.end * d.length, value: 0 },
       ];
-      const sourceResult = AutoMovieEngineViewOutline.create(
-        { knots },
-        { bottom: 0, top: plan.end * d.length },
-      );
-      const source:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = sourceResult.success
-        ? sourceResult.value
-        : sourceResult;
-      if ("detail" in source)
-        throw new Error(`The foot's ${column} source failed: ${source.detail}`);
+      const sourceResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(
+          { knots },
+          { bottom: 0, top: plan.end * d.length },
+        );
+      if (!sourceResult.success)
+        throw new Error(`The foot's ${column} source failed: ${sourceResult.detail}`);
+      const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
       const from: number = plan.fifth * d.length;
       const to: number = plan.first * d.length;
       const stations: number[] = [
@@ -191,22 +188,22 @@ export namespace AutoMovieHumanFootHost {
       ];
       return Math.max(
         ...stations.map((station: number): number => {
-          const valueResult = AutoMovieEngineViewOutline.value(source, station);
-          const value: number | string = valueResult.success
-            ? valueResult.value
-            : valueResult.reason;
-          if (typeof value === "string")
+          const valueResult = AutoMovieEngineViewOutline.value(
+            source,
+            station,
+          );
+          if (!valueResult.success)
             throw new Error(
-              `The foot's ${column} source support failed: ${value}`,
+              `The foot's ${column} source support failed: ${valueResult.reason}`,
             );
-          return value;
+          return valueResult.value;
         }),
       );
     }
     const lateral: number = supportOf("lateral");
     const medial: number = supportOf("medial");
     const support: number = lateral + medial;
-    if (!(support > 0))
+    if (support <= 0)
       throw new Error(
         "The foot's metatarsal source supports must span positive breadth",
       );
@@ -272,4 +269,6 @@ export namespace AutoMovieHumanFootHost {
         AutoMovieHumanFootPrior.CASCADE_FOOT;
     return { named: kept, end, first, fifth };
   }
+
+  interface ICreateSite { site: string; law: IAutoMovieHumanFootPart.ISiteLaw }
 }

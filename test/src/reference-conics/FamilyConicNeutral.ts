@@ -1,21 +1,21 @@
-import {
-  AutoMovieEngineConstruction,
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineViewJointedCourse,
-} from "@automovie/engine";
+import { AutoMovieEngineLoftChain, AutoMovieEngineViewJointedCourse, AutoMovieEngineConstruction } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
-  AutoMovieHumanF1,
-  AutoMovieHumanF1Placement as P,
   AutoMovieHumanConicPose as Q,
+  AutoMovieHumanF1,
+  AutoMovieHumanF1Bind,
+  AutoMovieHumanF1Placement as P,
   AutoMovieHumanF1Placing as T,
 } from "@automovie/human";
 import type {
+  AutoMovieMatrix3Tuple,
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
+  IAutoMovieConstructionRealization,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicPose,
   IAutoMovieHumanF1,
-  IAutoMovieViewJointedCourse,
+  IAutoMovieHumanF1Placement,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
@@ -36,6 +36,9 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  * `test/.shots/family-conic-neutral/<time>/` and reads only f1's tables, never
  * the reference.
  *
+ * `--shoulder-snapshot=<directory> [--right]` writes the neutral shoulder's
+ * placed sources and declaration for `FamilyConicArchivedAssembly`.
+ *
  * `--realize` then realizes the neutral figure once
  * (`AutoMovieHumanF1.construction` at `AutoMovieHumanF1Placement.NEUTRAL`) into
  * the same directory: `realization.json` (the refusal that stopped the
@@ -50,12 +53,11 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  *
  * `--measure` writes `measures.txt`, the joints' premises read on the lofted
  * walls at both poses, nothing realized: the thumb capsule's seed line against
- * the hand's wall, the axilla cutter's seed line against the arm's and the
- * trunk's walls (the band it is sought on spans between the two and exists only
- * in a realization), the leg's first ring against the trunk's end ring, and the
+ * the hand's wall, the leg's first ring against the trunk's end ring, and the
  * arm's first sections against the armscye's plane. A signed distance is read
  * in the wall's own section: the point's distance from the course less the
- * wall's along the same ray, positive outside.
+ * wall's along the same ray, positive outside. The arm rings also use a control
+ * with only the reference shoulder rotation.
  *
  * The table lists, per family: every run's owning segment with its basis and
  * its segment's length at both poses; per turn its angle, its half, its
@@ -70,8 +72,88 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 namespace FamilyConicNeutral {
   type IFamily = IAutoMovieHumanConicLoft.IFamily;
 
+  /** The identity rotation, for the identity-mounted thumb control. */
+  const IDENTITY: AutoMovieMatrix3Tuple = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ];
+
   /** Write the pre-check. */
   export async function main(): Promise<void> {
+    const thumbBaseControl = process.argv
+      .find((arg) => arg.startsWith("--thumb-base-control="))
+      ?.slice("--thumb-base-control=".length);
+    if (thumbBaseControl !== undefined) {
+      const identity = process.argv.includes("--identity-thumb-base");
+      const bound = process.argv.includes("--bind-thumb-base");
+      if (
+        thumbBaseControl.length === 0 ||
+        (identity && bound) ||
+        process.argv.length !== (identity || bound ? 4 : 3)
+      )
+        throw new Error(
+          "Pass one output directory for the thumb base control.",
+        );
+      const neutral = AutoMovieHumanF1.assemble((name) =>
+        identity && name === "thumb.metacarpal" ? IDENTITY : P.NEUTRAL(name),
+      );
+      await fs.mkdir(thumbBaseControl, { recursive: true });
+      await realize(
+        thumbBaseControl,
+        neutral,
+        identity ? "identity" : bound ? "bind" : "reference",
+        bound ? bind(neutral) : undefined,
+      );
+      return;
+    }
+    // `--pose-control=<directory> [--pose=<joint>,...]`: the whole figure realized with the named joints on their reference rotations
+    // and every other articulated joint at the built neutral, no bind; with no joints named, the reference pose itself.
+    const poseControl = process.argv
+      .find((arg) => arg.startsWith("--pose-control="))
+      ?.slice("--pose-control=".length);
+    if (poseControl !== undefined) {
+      const held: string[] | undefined = process.argv
+        .find((arg) => arg.startsWith("--pose="))
+        ?.slice("--pose=".length)
+        .split(",");
+      const placed = AutoMovieHumanF1.assemble(
+        held === undefined ? undefined : (name) => (held.includes(name) ? undefined : P.NEUTRAL(name)),
+      );
+      await fs.mkdir(poseControl, { recursive: true });
+      await realize(poseControl, placed);
+      return;
+    }
+    const output = process.argv
+      .find((arg) => arg.startsWith("--shoulder-snapshot="))
+      ?.slice("--shoulder-snapshot=".length);
+    if (output !== undefined) {
+      const neutral = AutoMovieHumanF1.assemble(P.NEUTRAL);
+      const side = process.argv.includes("--right") ? -1 : 1;
+      const { root, fills, sources } = AutoMovieHumanF1.constructionFrom(
+        neutral,
+        undefined,
+        side,
+      );
+      const assembled = Object.fromEntries(
+        [
+          AutoMovieHumanF1.sourceScope(neutral, "trunk").family,
+          AutoMovieHumanF1.sourceScope(neutral, "arm").family,
+        ].map((family) => [family.name, family]),
+      );
+      await fs.mkdir(output, { recursive: true });
+      await Promise.all([
+        fs.writeFile(
+          path.join(output, "construction.json"),
+          JSON.stringify({ root, fills, sources: Object.fromEntries(sources) }),
+        ),
+        fs.writeFile(
+          path.join(output, "placement.json"),
+          JSON.stringify({ assembled }),
+        ),
+      ]);
+      return;
+    }
     const root: string = path.resolve(process.cwd(), "..");
     const out: string = path.join(
       root,
@@ -79,12 +161,15 @@ namespace FamilyConicNeutral {
       new Date().toISOString().replaceAll(":", "-"),
     );
     await fs.mkdir(out, { recursive: true });
-    const n = (x: number, digits: number = 2): string => x.toFixed(digits);
-    const degrees = (r: number): string => ((r * 180) / Math.PI).toFixed(1);
+    function n(x: number, digits: number = 2): string {
+      return x.toFixed(digits);
+    }
+    function degrees(r: number): string {
+      return ((r * 180) / Math.PI).toFixed(1);
+    }
     const reference: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
-    const neutral: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble(
-      P.NEUTRAL,
-    );
+    const pose: IAutoMovieHumanF1Placement.IPose = P.NEUTRAL;
+    const neutral: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble(pose);
     const lines: string[] = [
       "f1 neutral pre-check: every joint's rotation the identity; mm and degrees; reference -> neutral",
       "",
@@ -132,26 +217,22 @@ namespace FamilyConicNeutral {
         Q.course(posed.centres, posed.halves),
       ];
       const segments: string[] = P.runs(stored.name);
-      const admittedResult = AutoMovieEngineViewJointedCourse.prepare(
-        posed.centres,
-        posed.halves,
-      );
-      const admitted: IAutoMovieViewJointedCourse.ICourse | string =
-        admittedResult.success ? admittedResult.value : admittedResult.reason;
+      const admitted: ReturnType<typeof AutoMovieEngineViewJointedCourse.prepare> =
+        AutoMovieEngineViewJointedCourse.prepare(posed.centres, posed.halves);
       lines.push(
         stored.name +
           ": engine " +
-          (typeof admitted === "string"
-            ? "REFUSES: " + admitted
+          (!admitted.success
+            ? "REFUSES: " + admitted.reason
             : "admits the neutral course") +
           "; arclength " +
           n(a!.total) +
           " -> " +
           n(b!.total),
       );
-      if (typeof admitted === "string")
+      if (!admitted.success)
         premises.push(
-          stored.name + ": the engine refuses the neutral course: " + admitted,
+          stored.name + ": the engine refuses the neutral course: " + admitted.reason,
         );
       a!.lengths.forEach((length: number, k: number): void => {
         const moved: number = b!.lengths[k]! - length;
@@ -385,7 +466,8 @@ namespace FamilyConicNeutral {
         ["neutral", neutral],
       ] as [string, IAutoMovieHumanF1.IAssembly][]) {
         try {
-          const loop: IAutoMovieConstructionPortLoop = read(placed);
+          const loop: IAutoMovieConstructionPortLoop =
+            read(placed);
           const [s, t, ds, dt]: number[] = [
             loop.centre.station * 1000,
             loop.centre.phase,
@@ -469,8 +551,8 @@ namespace FamilyConicNeutral {
       lines.join("\n") + "\nout " + path.join(out, "precheck.txt") + "\n",
     );
     if (process.argv.includes("--measure"))
-      await measure(out, reference, neutral);
-    if (process.argv.includes("--realize")) await realize(out, neutral);
+      await measure(out, reference, neutral, pose);
+    if (process.argv.includes("--realize")) await realize(out, neutral, undefined, bind(neutral));
   }
 
   /** A lofted wall to read distances against: its course and its chain. */
@@ -510,7 +592,7 @@ namespace FamilyConicNeutral {
     p: readonly number[],
   ): { station: number; distance: number } | null {
     const axis = AutoMovieHumanConicLoft.axis(against.family);
-    const local = (s: number): [number, number, number] => {
+    function local(s: number): [number, number, number] {
       const frame = axis.at(s);
       const d: number[] = [
         p[0]! - frame.origin[0],
@@ -527,7 +609,7 @@ namespace FamilyConicNeutral {
         d[0]! * frame.v[0] + d[1]! * frame.v[1] + d[2]! * frame.v[2],
         d[0]! * t[0]! + d[1]! * t[1]! + d[2]! * t[2]!,
       ];
-    };
+    }
     const [from, to]: number[] = [
       against.family.knots[0]!,
       against.family.knots.at(-1)!,
@@ -570,8 +652,9 @@ namespace FamilyConicNeutral {
         return [Math.atan2(v!, u!), Math.hypot(u!, v!)];
       },
     );
-    const turn = (a: number): number =>
-      a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+    function turn(a: number): number {
+      return a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+    }
     let reach: number = NaN;
     for (let j: number = 0; j < ring.length; ++j) {
       const [a, b]: [number, number][] = [
@@ -591,9 +674,11 @@ namespace FamilyConicNeutral {
     out: string,
     reference: IAutoMovieHumanF1.IAssembly,
     neutral: IAutoMovieHumanF1.IAssembly,
+    pose: IAutoMovieHumanF1Placement.IPose,
   ): Promise<void> {
-    const n = (x: number, digits: number = 1): string =>
-      Number.isFinite(x) ? x.toFixed(digits) : "none";
+    function n(x: number, digits: number = 1): string {
+      return Number.isFinite(x) ? x.toFixed(digits) : "none";
+    }
     const lines: string[] = [
       "f1 joints measured on the lofted walls, reference and neutral; mm; a signed distance is positive outside the wall",
       "",
@@ -603,12 +688,12 @@ namespace FamilyConicNeutral {
       ["neutral", neutral],
     ];
     // A station line's points; a station the chain cannot be read at (a pole, a section the engine refuses) is left out and named.
-    const line = (
+    function line(
       chain: IWall["chain"],
       stations: number[],
       phase: number,
-    ): [number, number[] | string][] =>
-      stations.map((s: number): [number, number[] | string] => {
+    ): [number, number[] | string][] {
+      return stations.map((s: number): [number, number[] | string] => {
         try {
           return [s, AutoMovieEngineLoftChain.point(chain, s, phase)];
         } catch (error) {
@@ -618,11 +703,12 @@ namespace FamilyConicNeutral {
           ];
         }
       });
-    const along = (
+    }
+    function along(
       label: string,
       points: [number, number[] | string][],
       against: IWall,
-    ): void => {
+    ): void {
       const read: string[] = points.map(
         ([s, p]: [number, number[] | string]): string => {
           if (typeof p === "string") return n(s) + ": unread (" + p + ")";
@@ -640,7 +726,7 @@ namespace FamilyConicNeutral {
         },
       );
       lines.push("  " + label + ": " + read.join(", "));
-    };
+    }
 
     // The thumb: its capsule's seed line, phase 0, over the merge's search range (shares 0 to 0.7 of its stations from its root's point,
     // 10 mm behind its first joint, to its tip), against the hand's wall.
@@ -674,31 +760,6 @@ namespace FamilyConicNeutral {
           0,
         ),
         hand,
-      );
-    }
-
-    // The axilla: its cutter's seed line, phase 4.6173, shares 0.613 to 0.669 of its stations and 20 mm either side, against the arm's wall
-    // and the trunk's; the seed is sought on the band between them.
-    lines.push(
-      "",
-      "axilla (`cut.axilla`): the cutter's station line at phase 4.6173, cutter station: signed distance from the arm's wall and from the trunk's (the seed is sought at stations 58.5 to 62.5)",
-    );
-    for (const [pose, placed] of poses) {
-      const cutter: IWall = wall(placed.axilla);
-      const points: [number, number[] | string][] = line(
-        cutter.chain,
-        [40, 50, 58.5, 60.5, 62.5, 70, 77],
-        4.6173,
-      );
-      along(
-        pose + ", arm",
-        points,
-        wall({ ...placed.body.arm, tips: undefined, reliefs: undefined }),
-      );
-      along(
-        pose + ", trunk",
-        points,
-        wall({ ...placed.body.trunk, tips: undefined }),
       );
     }
 
@@ -751,11 +812,7 @@ namespace FamilyConicNeutral {
       const heights: number[] = Array.from(
         { length: 72 },
         (_: unknown, j: number): number =>
-          AutoMovieEngineLoftChain.point(
-            leg.chain,
-            at,
-            (2 * Math.PI * j) / 72,
-          )[1]!,
+          AutoMovieEngineLoftChain.point(leg.chain, at, (2 * Math.PI * j) / 72)[1]!,
       );
       lines.push(
         "  " +
@@ -789,7 +846,15 @@ namespace FamilyConicNeutral {
         n(reference.point("armpit")[2]) +
         " (the armpit's side distance): each ring's side distance, least to most",
     );
-    for (const [pose, placed] of poses) {
+    const shoulderControl: IAutoMovieHumanF1.IAssembly =
+      AutoMovieHumanF1.assemble((name: string) =>
+        name === "humerus" ? undefined : pose(name),
+      );
+    const shoulderPoses: typeof poses = [
+      ...poses,
+      ["neutral with reference shoulder rotation", shoulderControl],
+    ];
+    for (const [pose, placed] of shoulderPoses) {
       const arm: IWall = wall({
         ...placed.body.arm,
         tips: undefined,
@@ -801,24 +866,13 @@ namespace FamilyConicNeutral {
             "arm",
             reference.body.arm.knots[0]! + mm,
           );
-          const sides: number[] = Array.from(
+          const ring: AutoMovieVector3Tuple[] = Array.from(
             { length: 72 },
-            (_: unknown, j: number): number =>
-              AutoMovieEngineLoftChain.point(
-                arm.chain,
-                s,
-                (2 * Math.PI * j) / 72,
-              )[2]!,
+            (_: unknown, j: number): AutoMovieVector3Tuple =>
+              AutoMovieEngineLoftChain.point(arm.chain, s, (2 * Math.PI * j) / 72),
           );
-          const heights: number[] = Array.from(
-            { length: 72 },
-            (_: unknown, j: number): number =>
-              AutoMovieEngineLoftChain.point(
-                arm.chain,
-                s,
-                (2 * Math.PI * j) / 72,
-              )[1]!,
-          );
+          const sides: number[] = ring.map(([, , z]) => z);
+          const heights: number[] = ring.map(([, y]) => y);
           return (
             "+" +
             mm +
@@ -835,7 +889,18 @@ namespace FamilyConicNeutral {
           );
         },
       );
-      lines.push("  " + pose + ": " + read.join("; "));
+      const turn: number = Q.course(
+        placed.body.arm.centres,
+        placed.body.arm.halves,
+      ).angles[0]!;
+      lines.push(
+        "  " +
+          pose +
+          " (proximal turn " +
+          n((turn * 180) / Math.PI) +
+          " deg): " +
+          read.join("; "),
+      );
     }
     await fs.writeFile(path.join(out, "measures.txt"), lines.join("\n") + "\n");
     process.stdout.write(
@@ -849,6 +914,21 @@ namespace FamilyConicNeutral {
    */
   const CELL_MM: number = 30;
 
+  /** The neutral's bound joints turned on the realized skin (`AutoMovieHumanF1Bind`), the assembly built at `P.NEUTRAL`. */
+  function bind(
+    built: IAutoMovieHumanF1.IAssembly,
+    joints: readonly AutoMovieHumanF1Bind.IJoint[] = AutoMovieHumanF1Bind.NEUTRAL,
+  ): (positions: number[], owner: (v: number) => string, mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "coordinates" | "owners">) => void {
+    const target = AutoMovieHumanF1.neutralTarget(built);
+    return (positions: number[], _owner: (v: number) => string, mesh): void => {
+      const bound = AutoMovieHumanF1Bind.apply(built, target, mesh, joints);
+      bound.positions.forEach((x: number, i: number): void => {
+        positions[i] = x;
+      });
+      process.stdout.write(JSON.stringify({ bind: bound.moved }) + "\n");
+    };
+  }
+
   /**
    * `--realize`: the neutral figure realized once, its diagnostics, frames and
    * folds.
@@ -856,14 +936,17 @@ namespace FamilyConicNeutral {
   async function realize(
     out: string,
     neutral: IAutoMovieHumanF1.IAssembly,
+    thumbBase?: "identity" | "reference" | "bind",
+    deform?: (positions: number[], owner: (v: number) => string, mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "coordinates" | "owners">) => void,
   ): Promise<void> {
-    const message = (error: unknown): string =>
-      error instanceof Error ? (error.stack ?? error.message) : String(error);
+    function message(error: unknown): string {
+      return error instanceof Error ? (error.stack ?? error.message) : String(error);
+    }
     const started: number = performance.now();
     let real: ReturnType<typeof AutoMovieEngineConstruction.realize>;
     try {
       const declared: IAutoMovieHumanF1.IConstruction =
-        AutoMovieHumanF1.construction(undefined, P.NEUTRAL);
+        AutoMovieHumanF1.constructionFrom(neutral);
       real = AutoMovieEngineConstruction.realize(
         { name: "f1.neutral", root: declared.root, fills: declared.fills },
         { chord: 0.001, sources: declared.sources },
@@ -895,12 +978,32 @@ namespace FamilyConicNeutral {
       );
       return;
     }
-    const owner = (v: number): string => mesh.owners[mesh.coordinates[v * 3]!]!;
-    const corner = (v: number): N.Point => [
+    function owner(v: number): string {
+      return mesh.owners[mesh.coordinates[v * 3]!]!;
+    }
+    // A bind moves the skin after it is realized: each zone's datum then follows its nearest skin vertex.
+    const unbound: number[] | null = deform === undefined ? null : Array.from(mesh.positions);
+    deform?.(mesh.positions, owner, mesh);
+    function follow(p: number[]): number[] {
+      if (unbound === null) return p;
+      let best: number = 0;
+      let least: number = Infinity;
+      for (let v: number = 0; v < unbound.length / 3; ++v) {
+        const d: number = Math.hypot(unbound[3 * v]! - p[0]!, unbound[3 * v + 1]! - p[1]!, unbound[3 * v + 2]! - p[2]!);
+        if (d < least) {
+          least = d;
+          best = v;
+        }
+      }
+      return [0, 1, 2].map((k: number): number => p[k]! + mesh.positions[3 * best + k]! - unbound[3 * best + k]!);
+    }
+    function corner(v: number): N.Point {
+      return [
       mesh.positions[v * 3]!,
       mesh.positions[v * 3 + 1]!,
       mesh.positions[v * 3 + 2]!,
     ];
+    }
     const count: number = mesh.indices.length / 3;
     const owned: string[] = Array.from(
       { length: count },
@@ -952,14 +1055,15 @@ namespace FamilyConicNeutral {
     const names: string[] = [...groups.keys()].sort(
       (a: string, b: string): number => a.localeCompare(b),
     );
-    const colour = (name: string): [number, number, number] =>
-      name === "trunk"
+    function colour(name: string): [number, number, number] {
+      return name === "trunk"
         ? [0.64, 0.65, 0.67]
         : palette[
             names
               .filter((other: string): boolean => other !== "trunk")
               .indexOf(name) % palette.length
           ]!;
+    }
     const owners: N.Mesh[] = names.map(
       (name: string): N.Mesh => ({
         id: name,
@@ -968,23 +1072,34 @@ namespace FamilyConicNeutral {
       }),
     );
 
+    if (thumbBase !== undefined)
+      await fs.writeFile(
+        path.join(out, "owners.json"),
+        JSON.stringify(
+          owners.map(({ id, colour }) => ({ id, colour })),
+          null,
+          2,
+        ),
+      );
+
     // The frames: the whole figure, then each joint's zone round its neutral datum, metres.
     const bounds: N.Point[] = Array.from(
       { length: mesh.positions.length / 3 },
       (_: unknown, v: number): N.Point => corner(v),
     );
     NodeCanvasRaster.initialize();
-    const frames: { file: string; sha256: string }[] = [];
-    const shoot = async (
+    const frames: { file: string; sha256: string; camera?: N.Camera }[] = [];
+    async function shoot(
       file: string,
       camera: N.Camera,
       shown: N.Mesh[],
       title: string,
-    ): Promise<void> => {
+      curves: readonly N.Curve[] = [],
+    ): Promise<void> {
       const png: Buffer = NodeCanvasRaster.render(
         camera,
         shown,
-        [],
+        curves,
         "depth",
         title,
       ).png;
@@ -992,9 +1107,12 @@ namespace FamilyConicNeutral {
       frames.push({
         file,
         sha256: createHash("sha256").update(png).digest("hex"),
+        camera: thumbBase === undefined ? undefined : camera,
       });
-    };
-    for (const view of ["front", "back", "left", "right", "top"]) {
+    }
+    for (const view of thumbBase === undefined
+      ? ["front", "back", "left", "right", "top"]
+      : []) {
       const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 1500);
       await shoot(
         "figure." + view + ".clay.png",
@@ -1022,16 +1140,36 @@ namespace FamilyConicNeutral {
       ["ankle", "foot", 0.09, 1],
       ["foot", "footBall", 0.13, 1],
     ];
-    for (const [zone, datum, radius, side] of zones) {
-      const at: number[] = neutral
-        .point(datum)
-        .map(
-          (x: number, k: number): number => ((k === 2 ? side : 1) * x) / 1000,
-        );
-      const near: N.Point[] = bounds.filter(
-        (p: N.Point): boolean =>
-          Math.hypot(p[0] - at[0]!, p[1] - at[1]!, p[2] - at[2]!) < radius,
+    const thumbZones: typeof zones = [
+      ["hand", "middle1", 0.12, 1],
+      ["hand.twin", "middle1", 0.12, -1],
+      ["thumb", "thumb2", 0.04, 1],
+      ["thumb.twin", "thumb2", 0.04, -1],
+    ];
+    for (const [zone, datum, radius, side] of thumbBase === undefined
+      ? zones
+      : thumbZones) {
+      const at: number[] = follow(
+        neutral
+          .point(datum)
+          .map(
+            (x: number, k: number): number => ((k === 2 ? side : 1) * x) / 1000,
+          ),
       );
+      const near: N.Point[] =
+        thumbBase !== undefined
+          ? [-radius, radius].flatMap((x) =>
+              [-radius, radius].flatMap((y) =>
+                [-radius, radius].map(
+                  (z): N.Point => [at[0]! + x, at[1]! + y, at[2]! + z],
+                ),
+              ),
+            )
+          : bounds.filter(
+              (p: N.Point): boolean =>
+                Math.hypot(p[0] - at[0]!, p[1] - at[1]!, p[2] - at[2]!) <
+                radius,
+            );
       if (near.length === 0) continue;
       for (const view of [
         "front",
@@ -1047,6 +1185,42 @@ namespace FamilyConicNeutral {
           clay,
           "f1 | neutral | " + zone + " " + view,
         );
+        if (thumbBase !== undefined) {
+          await shoot(
+            zone + "." + view + ".owners.png",
+            camera,
+            owners,
+            "f1 | neutral owners | " + zone + " " + view,
+          );
+          const name: string = "web.finger.thumb" + (side > 0 ? "" : ".mirror");
+          const contact = real.joins.find((entry) => entry.name === name)?.join
+            .curve.points;
+          const curves: N.Curve[] =
+            contact === undefined
+              ? []
+              : [
+                  {
+                    id: name,
+                    points: contact.map(
+                      ({ point }): N.Point => [
+                        point[0] / 1000,
+                        point[1] / 1000,
+                        point[2] / 1000,
+                      ],
+                    ),
+                    closed: true,
+                    colour: "B73724",
+                  },
+                ];
+          await shoot(
+            zone + "." + view + ".curves-over-clay.png",
+            camera,
+            clay,
+            "f1 | neutral | " + zone + " " + view,
+            curves,
+          );
+          continue;
+        }
         await shoot(
           zone + "." + view + ".owners.png",
           camera,
@@ -1057,7 +1231,7 @@ namespace FamilyConicNeutral {
     }
 
     // The folds: every edge two triangles share, by the cell of its middle, with each of the two owners.
-    const normal = (t: number): N.Point => {
+    function normal(t: number): N.Point {
       const [a, b, c]: N.Point[] = [0, 1, 2].map(
         (k: number): N.Point => corner(mesh.indices[t * 3 + k]!),
       );
@@ -1070,15 +1244,15 @@ namespace FamilyConicNeutral {
         u![2] * w![0] - u![0] * w![2],
         u![0] * w![1] - u![1] * w![0],
       ];
-    };
+    }
     const cells: Map<
       string,
       Map<string, { area: number; fold: number }>
     > = new Map();
-    const share = (
+    function share(
       p: N.Point,
       name: string,
-    ): { area: number; fold: number } => {
+    ): { area: number; fold: number } {
       const key: string = p
         .map(
           (x: number): number =>
@@ -1094,7 +1268,7 @@ namespace FamilyConicNeutral {
       };
       cell.set(name, found);
       return found;
-    };
+    }
     const first: Map<number, number> = new Map();
     const vertices: number = mesh.positions.length / 3;
     for (let t: number = 0; t < count; ++t) {
@@ -1184,6 +1358,7 @@ namespace FamilyConicNeutral {
       JSON.stringify(
         {
           realized: true,
+          thumbBase,
           generationMs: Math.round(performance.now() - started),
           vertices,
           triangles: count,

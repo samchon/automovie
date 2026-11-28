@@ -104,12 +104,13 @@ export namespace AutoMovieHumanTrunkCourses {
     // Phase rises with z on the front and falls with it on the back.
     let lo: number = side === "front" ? 0 : L;
     let hi: number = side === "front" ? L : S;
-    const zAt = (t: number): number =>
-      AutoMovieEngineSplineCurve.evaluate(
+    function zAt(t: number): number {
+      return AutoMovieEngineSplineCurve.evaluate(
         controls,
         AutoMovieHumanTrunkQuadrant.ORDER,
         t,
       )[1];
+    }
     for (let k: number = 0; k < 40; k++) {
       const mid: number = (lo + hi) / 2;
       const rising: boolean = side === "front";
@@ -188,7 +189,7 @@ export namespace AutoMovieHumanTrunkCourses {
     const A: number = AutoMovieHumanTrunkQuadrant.phase(
       AutoMovieHumanTrunkGuides.KNOT.anteriorAxillary,
     );
-    const at = (t: number): AutoMovieVector3Tuple => {
+    function at(t: number): AutoMovieVector3Tuple {
       const p: [number, number, number, number] = AutoMovieEngineSplineCurve.evaluate(
         controls,
         AutoMovieHumanTrunkQuadrant.ORDER,
@@ -202,7 +203,7 @@ export namespace AutoMovieHumanTrunkCourses {
         z += d * r.axis[2];
       }
       return [x, s.y, z];
-    };
+    }
     // From the right fold point over the front to the left one; the tape
     // bridges the hollow between the breasts, so the midline is not an end.
     const points: AutoMovieVector3Tuple[] = [];

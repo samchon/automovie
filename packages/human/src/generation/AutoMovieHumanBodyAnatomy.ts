@@ -1,3 +1,4 @@
+import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   AutoMovieHumanSexPair,
   AutoMovieHumanSex as AutoMovieHumanSexType,
@@ -51,20 +52,23 @@ export namespace AutoMovieHumanBodyAnatomy {
     const given: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
     const sex: AutoMovieHumanSexType = sexOf(params);
     const k: 0 | 1 = sex === AutoMovieHumanSex.Female ? 0 : 1;
-    const line = (
+    function line(
       fit: readonly [
         IAutoMovieAffineCoefficients,
         IAutoMovieAffineCoefficients,
       ],
       x: number,
-    ): number => fit[k].a + fit[k].b * x;
+    ): number {
+      return fit[k].a + fit[k].b * x;
+    }
     const stature: number = given.stature ?? STATURE[k];
 
     // A tape or length is the person's, else its survey line on stature; the
     // top hip girth, which no survey takes, lies at ISO 8559-1 5.3.12's level
     // midway between the waist and hip levels and takes the girths' mean.
-    const tape = (name: IAutoMovieHumanBodyAnthropometry.TapeControl): number =>
-      given[TAPE_FIELD[name]] ?? line(TAPE_ON_STATURE[name], stature);
+    function tape(name: IAutoMovieHumanBodyAnthropometry.TapeControl): number {
+      return given[TAPE_FIELD[name]] ?? line(TAPE_ON_STATURE[name], stature);
+    }
 
     // Each trunk level's breadth, depth and girth: the person's, else the
     // girth's line on stature and the breadth's and depth's lines on the
@@ -72,7 +76,7 @@ export namespace AutoMovieHumanBodyAnatomy {
     // then held inside the box range the supplied measures leave
     // (`AutoMovieHumanBodyBox.place`).
     const B: typeof AutoMovieHumanBodyBreadths = AutoMovieHumanBodyBreadths;
-    const box = (
+    function box(
       level: IAutoMovieHumanBodyBox.Level,
       control: IAutoMovieHumanBodyAnthropometry.TapeControl,
       breadth: readonly [
@@ -83,7 +87,7 @@ export namespace AutoMovieHumanBodyAnatomy {
         IAutoMovieAffineCoefficients,
         IAutoMovieAffineCoefficients,
       ],
-    ): { breadth: number; depth: number; girth: number } => {
+    ): IResolveBoxResult {
       const fields: IAutoMovieHumanBodyBox.IFields =
         AutoMovieHumanBodyBox.FIELDS[level];
       return AutoMovieHumanBodyBox.place(
@@ -96,20 +100,20 @@ export namespace AutoMovieHumanBodyAnatomy {
         (g: number): number => line(breadth, g),
         (g: number): number => line(depth, g),
       );
-    };
-    const chest: { breadth: number; depth: number; girth: number } = box(
+    }
+    const chest: IResolveChest = box(
       "chest",
       "chest",
       CHEST_BREADTH_ON_CHEST,
       B.CHEST_DEPTH_ON_CHEST,
     );
-    const natural: { breadth: number; depth: number; girth: number } = box(
+    const natural: IResolveNatural = box(
       "waist",
       "waist",
       B.WAIST_BREADTH_ON_WAIST,
       B.WAIST_DEPTH_ON_WAIST,
     );
-    const pelvis: { breadth: number; depth: number; girth: number } = box(
+    const pelvis: IResolvePelvis = box(
       "hip",
       "hip",
       B.HIP_BREADTH_ON_HIP,
@@ -145,7 +149,7 @@ export namespace AutoMovieHumanBodyAnatomy {
 
     // The natural waist stands at its surveyed share of the span from
     // trochanterion (on stature) to the person's cervicale.
-    const waistHeight = (): number => {
+    function waistHeight(): number {
       const cervicale: number =
         given.cervicaleHeight ?? line(CERVICALE_HEIGHT_ON_STATURE, stature);
       const trochanterion: number = line(
@@ -155,7 +159,7 @@ export namespace AutoMovieHumanBodyAnatomy {
       return (
         trochanterion + WAIST_HEIGHT_SHARE[k] * (cervicale - trochanterion)
       );
-    };
+    }
 
     // The crotch by ISO 8559-1 5.7.6: the inside leg over the outer ankle
     // point, as the leg's construction places it.
@@ -225,11 +229,12 @@ export namespace AutoMovieHumanBodyAnatomy {
       forearmDepth: given.forearmDepth ?? 2 * 0.1365 * t.forearm,
       wristSkinBreadth:
         given.wristSkinBreadth ??
-        (2 * t.wrist) / ellipsePerimeter(1, WRIST_CIRCULARITY),
+        (2 * t.wrist) /
+          AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(1, WRIST_CIRCULARITY),
       wristDepth:
         given.wristDepth ??
         (2 * WRIST_CIRCULARITY * t.wrist) /
-          ellipsePerimeter(1, WRIST_CIRCULARITY),
+          AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(1, WRIST_CIRCULARITY),
       handCircumference: t.handCircumference,
       inseam: t.inseam,
       thighCircumference: t.thigh,
@@ -684,6 +689,14 @@ export namespace AutoMovieHumanBodyAnatomy {
     knee: "kneeCircumference",
     calf: "calfCircumference",
   };
+
+  interface IResolveBoxResult { breadth: number; depth: number; girth: number }
+
+  interface IResolveChest { breadth: number; depth: number; girth: number }
+
+  interface IResolveNatural { breadth: number; depth: number; girth: number }
+
+  interface IResolvePelvis { breadth: number; depth: number; girth: number }
 }
 
 /*
@@ -691,9 +704,3 @@ export namespace AutoMovieHumanBodyAnatomy {
  */
 const WRIST_CIRCULARITY: number = 1.4204 - 3.1362 + 1.8798 + 0.5104;
 
-/*
- * Ramanujan's first approximation of the perimeter of an ellipse of semi-axes `a` and `b`.
- */
-function ellipsePerimeter(a: number, b: number): number {
-  return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
-}

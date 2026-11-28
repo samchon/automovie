@@ -113,7 +113,7 @@ export namespace AutoMovieHumanLegProximal {
     );
     if (
       phase === null ||
-      !Number.isFinite(phase) ||
+      Math.abs(phase) === Infinity ||
       Math.abs(residual(phase)) > 1e-9
     )
       throw new Error(
@@ -135,7 +135,7 @@ export namespace AutoMovieHumanLegProximal {
     const d: AutoMovieVector3Tuple = V.scale(actual.v, outward);
     const radius: number = V.dot(V.sub(contactPoint, actual.origin), d);
     if (
-      !(station > child.stations[0]! && station < thigh && radius > 0) ||
+      station <= child.stations[0]! || station >= thigh || radius <= 0 ||
       Math.hypot(
         ...V.sub(contactPoint, V.add(actual.origin, V.scale(d, radius))),
       ) > 1e-9
@@ -189,16 +189,13 @@ export namespace AutoMovieHumanLegProximal {
       parentFrame,
       childFrame,
     };
-    const originalResult = AutoMovieEngineViewOutline.create(
-      outward === 1 ? child.side.positive : child.side.negative,
-      { bottom: child.stations[0]!, top: child.stations.at(-1)! },
-    );
-    const original:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = originalResult.success
-      ? originalResult.value
-      : originalResult;
-    if ("detail" in original) throw new Error(original.detail);
+    const originalResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(
+        outward === 1 ? child.side.positive : child.side.negative,
+        { bottom: child.stations[0]!, top: child.stations.at(-1)! },
+      );
+    if (!originalResult.success) throw new Error(originalResult.detail);
+    const original: IAutoMovieViewOutline.IOutline = originalResult.value;
     if (
       original.knots.some(
         (knot: IAutoMovieViewPart.IKnot): boolean =>
@@ -237,13 +234,9 @@ export namespace AutoMovieHumanLegProximal {
     for (const knot of original.knots.filter(
       (value: IAutoMovieViewPart.IKnot): boolean => value.station >= thigh,
     )) {
-      const readingResult = AutoMovieEngineViewOutline.at(
-        original,
-        knot.station,
-      );
-      const reading: IAutoMovieViewOutline.IReading | string =
-        readingResult.success ? readingResult.value : readingResult.reason;
-      if (typeof reading === "string") throw new Error(reading);
+      const readingResult = AutoMovieEngineViewOutline.at(original, knot.station);
+      if (!readingResult.success) throw new Error(readingResult.reason);
+      const reading = readingResult.value;
       knots.push({
         ...knot,
         value: reading.value,
@@ -272,11 +265,11 @@ function solve(
   ];
   if (
     determinant === 0 ||
-    !Number.isFinite(determinant) ||
-    !result.every(Number.isFinite)
+    Math.abs(determinant) === Infinity ||
+    !result.every((value: number): boolean => Math.abs(value) !== Infinity)
   )
     throw new Error(
-      "Actual parent lateral contact has no finite implicit physical2",
+      "Actual parent lateral contact has no implicit physical2",
     );
   return result;
 }

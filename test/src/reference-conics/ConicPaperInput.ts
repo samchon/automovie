@@ -113,7 +113,7 @@ export namespace ConicPaperInput {
     const started: number = performance.now();
     const directory: string = path.join(root, ".references/curves/bezier/f1");
     const hashes: Packet["hashes"] = [];
-    const read = async (file: string): Promise<Buffer> => {
+    async function read(file: string): Promise<Buffer> {
       const bytes: Buffer = await fs.readFile(path.join(directory, file));
       hashes.push({
         file,
@@ -121,15 +121,15 @@ export namespace ConicPaperInput {
         sha256: createHash("sha256").update(bytes).digest("hex"),
       });
       return bytes;
-    };
+    }
     const index: Index = JSON.parse(
       (await read("index.json")).toString("utf8"),
     ) as Index;
-    const column = (name: string): number => {
+    function column(name: string): number {
       const value: number = index.loopColumns.indexOf(name);
       if (value < 0) throw new Error("Missing saved index column " + name);
       return value;
-    };
+    }
     const closed: Map<
       number,
       { section: Index["sections"][number]; row: unknown[] }[]

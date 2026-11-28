@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftRelief } from "@automovie/engine";
-import { AutoMovieHumanF1, AutoMovieHumanF1Placement } from "@automovie/human";
+import {
+  AutoMovieHumanF1,
+  AutoMovieHumanF1Placement,
+} from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieLoftRelief,
@@ -177,8 +180,9 @@ namespace FamilyConicCompact {
           (relief.turn === undefined) === (original.turn === undefined) &&
           reliefs.indexOf(original) < reliefs.indexOf(relief)
         ) {
-          const pick = (pattern: RegExp): string | undefined =>
-            head!.match(pattern)?.[0];
+          function pick(pattern: RegExp): string | undefined {
+            return head!.match(pattern)?.[0];
+          }
           const [phases, axis, turn]: (string | undefined)[] = [
             pick(/"phases":\[[^\]]*\]/),
             pick(/"axis":AutoMovieHumanF1Placement\.direction\("[^"]+"\)/),
@@ -194,15 +198,18 @@ namespace FamilyConicCompact {
                 ": its entry's window or directions are not written as expected",
             );
           // Whether its stored directions are the original's reflected, for the record: they stay its own either way.
-          const flip = (v: readonly number[]): number[] => [
+          function flip(v: readonly number[]): number[] {
+            return [
             v[0]!,
             v[1]!,
             -v[2]!,
           ];
-          const off = (a: readonly number[], b: readonly number[]): number =>
-            Math.max(
+          }
+          function off(a: readonly number[], b: readonly number[]): number {
+            return Math.max(
               ...a.map((x: number, k: number): number => Math.abs(x - b[k]!)),
             );
+          }
           const apart: number = Math.max(
             off(
               AutoMovieHumanF1Placement.direction(name + ".axis"),
@@ -382,14 +389,15 @@ namespace FamilyConicCompact {
     after: string,
   ): Promise<void> {
     const gone: string[] = removed();
-    const named = (x: unknown): boolean =>
-      typeof x === "object" &&
+    function named(x: unknown): boolean {
+      return typeof x === "object" &&
       x !== null &&
       typeof (x as { name?: unknown }).name === "string" &&
       gone.includes((x as { name: string }).name.replace(/\.mirror$/, ""));
+    }
     // The snapshot without the removed nets, and the names of what was left out.
     const left: string[] = [];
-    const strip = (x: unknown, at: string): unknown => {
+    function strip(x: unknown, at: string): unknown {
       if (Array.isArray(x))
         return x
           .filter(
@@ -412,12 +420,12 @@ namespace FamilyConicCompact {
           ),
         );
       return x;
-    };
+    }
     const tallies: Map<
       string,
       { numbers: number; differing: number; faults: string[] }
     > = new Map();
-    const walk = (group: string, at: string, a: unknown, b: unknown): void => {
+    function walk(group: string, at: string, a: unknown, b: unknown): void {
       let t = tallies.get(group);
       if (t === undefined)
         tallies.set(group, (t = { numbers: 0, differing: 0, faults: [] }));
@@ -463,18 +471,19 @@ namespace FamilyConicCompact {
             " against " +
             String(JSON.stringify(b)).slice(0, 60),
         );
-    };
+    }
     const directory: string = path.join(
       root,
       "test/.shots/family-conic-rebase",
     );
-    const load = async (
+    async function load(
       name: string,
-    ): Promise<Record<string, Record<string, unknown>>> =>
-      strip(
+    ): Promise<Record<string, Record<string, unknown>>> {
+      return strip(
         JSON.parse(await fs.readFile(path.join(directory, name), "utf8")),
         name,
       ) as Record<string, Record<string, unknown>>;
+    }
     const [a, b]: Record<string, Record<string, unknown>>[] = [
       await load(before + ".json"),
       await load(after + ".json"),

@@ -58,11 +58,5 @@ export namespace IAutoMovieHumanWebChild {
   }
 
   /** A column away from the pinches. */
-  export type Plain = Extract<
-    IAutoMovieHumanWebColumn,
-    {
-      /** Discriminant selecting the plain representation. */
-      kind: "plain";
-    }
-  >;
+  export type Plain = IAutoMovieHumanWebColumn.IPlain;
 }

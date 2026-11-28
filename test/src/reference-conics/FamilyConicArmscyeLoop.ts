@@ -6,10 +6,10 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
+  AutoMovieHumanSegmentFrame as SF,
   AutoMovieHumanF1,
   AutoMovieHumanF1Joints as J,
   AutoMovieHumanF1Placement,
-  AutoMovieHumanSegmentFrame as SF,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -39,18 +39,38 @@ import path from "node:path";
 namespace FamilyConicArmscyeLoop {
   type V = R.V;
 
-  const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const add = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  const scale = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k];
-  const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const norm = (a: V): number => Math.hypot(a[0], a[1], a[2]);
-  const unit = (a: V): V => scale(a, 1 / norm(a));
-  const perpendicular = (a: V, n: V): V => unit(sub(a, scale(n, dot(a, n))));
-  const fixed = (p: readonly number[], digits: number = 1): string => "[" + p.map((x: number): string => x.toFixed(digits)).join(", ") + "]";
+  function sub(a: V, b: V): V {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function add(a: V, b: V): V {
+    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  }
+  function scale(a: V, k: number): V {
+    return [a[0] * k, a[1] * k, a[2] * k];
+  }
+  function dot(a: V, b: V): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a: V, b: V): V {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function norm(a: V): number {
+    return Math.hypot(a[0], a[1], a[2]);
+  }
+  function unit(a: V): V {
+    return scale(a, 1 / norm(a));
+  }
+  function perpendicular(a: V, n: V): V {
+    return unit(sub(a, scale(n, dot(a, n))));
+  }
+  function fixed(p: readonly number[], digits: number = 1): string {
+    return "[" + p.map((x: number): string => x.toFixed(digits)).join(", ") + "]";
+  }
 
   /** A chart point of a frame back in the world. */
-  const world = (frame: IAutoMovieLoftSectionFrame, p: C.P): V => [0, 1, 2].map((i: number): number => frame.origin[i]! + p[0] * frame.u[i]! + p[1] * frame.v[i]!) as V;
+  function world(frame: IAutoMovieLoftSectionFrame, p: C.P): V {
+    return [0, 1, 2].map((i: number): number => frame.origin[i]! + p[0] * frame.u[i]! + p[1] * frame.v[i]!) as V;
+  }
 
   /** Where a closed chart polygon crosses a line: the parameter along `d` from `o` of each crossing. */
   function crossings(loop: readonly C.P[], o: C.P, d: C.P): number[] {
@@ -88,29 +108,35 @@ namespace FamilyConicArmscyeLoop {
   function acromion(mesh: IAutoMovieMillimeterMesh): IReading {
     const gh: V = J.upperarm as V;
     const frame: IAutoMovieLoftSectionFrame = { origin: gh, u: [0, 0, 1], v: [0, 1, 0] };
-    const loop: C.P[] | null = R.cut(mesh, frame).loop;
+    const cut: C.P[] | null = R.cut(mesh, frame).loop;
     const base = { id: "acromion", definition: "on the skin's frontal section through GH (x = " + gh[0].toFixed(1) + "), the profile point farthest outside the chord from the top's skin 30 mm medial of GH to the arm's lateral skin 60 mm below GH", source: "ISO 8559-1:2017 3.1.1 shoulder point; ISO 7250-1 acromion" };
-    if (loop === null) return { ...base, point: null, check: "REFUSED: no frontal section round GH", sanity: "", trace: [] };
+    if (cut === null) return { ...base, point: null, check: "REFUSED: no frontal section round GH", sanity: "", trace: [] };
+    // The hoisted readers below see the section the refusal established.
+    const loop: C.P[] = cut;
     const top: number = Math.max(...crossings(loop, [-30, 0], [0, 1]));
     const lateral: number = Math.max(...crossings(loop, [0, -60], [1, 0]));
     const a: C.P = [-30, top];
     const b: C.P = [lateral, -60];
-    const nearest = (p: C.P): number => loop.reduce((best: number, q: C.P, i: number): number => (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(loop[best]![0] - p[0], loop[best]![1] - p[1]) ? i : best), 0);
+    function nearest(p: C.P): number {
+      return loop.reduce((best: number, q: C.P, i: number): number => (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(loop[best]![0] - p[0], loop[best]![1] - p[1]) ? i : best), 0);
+    }
     const [ia, ib]: number[] = [nearest(a), nearest(b)];
     // The arc between them over the shoulder: the one whose points stand above the chord's lower end.
-    const arc = (from: number, to: number): number[] => {
+    function arc(from: number, to: number): number[] {
       const out: number[] = [];
       for (let i: number = from; ; i = (i + 1) % loop.length) {
         out.push(i);
         if (i === to) break;
       }
       return out;
-    };
+    }
     const arcs: number[][] = [arc(ia!, ib!), arc(ib!, ia!)];
     const over: number[] = arcs.reduce((x: number[], y: number[]): number[] => (x.length <= y.length ? x : y));
     const d: C.P = [b[0] - a[0], b[1] - a[1]];
     const l: number = Math.hypot(d[0], d[1]);
-    const outside = (p: C.P): number => (d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0])) / l;
+    function outside(p: C.P): number {
+      return (d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0])) / l;
+    }
     let best: number = over[0]!;
     for (const i of over) if (outside(loop[i]!) > outside(loop[best]!)) best = i;
     const position: number = over.indexOf(best);
@@ -178,11 +204,13 @@ namespace FamilyConicArmscyeLoop {
     const gh: V = J.upperarm as V;
     const frame: IAutoMovieLoftSectionFrame = { origin: [0, y, 60], u: [1, 0, 0], v: [0, 0, 1] };
     const loop: C.P[] | null = R.cut(mesh, frame).loop;
-    const read = (id: string, sense: 1 | -1, source: string, definition: string): IReading => {
+    function read(id: string, sense: 1 | -1, source: string, definition: string): IReading {
       const base = { id, source, definition };
       if (loop === null) return { ...base, point: null, check: "REFUSED: no level section round the chest at " + y.toFixed(1), sanity: "", trace: [] };
       const hull: C.P[] = R.hull(loop);
-      const window = (p: C.P): boolean => p[1] >= gh[2] - 70 && p[1] <= gh[2] + 30 && sense * (p[0] - gh[0]) > -20;
+      function window(p: C.P): boolean {
+        return p[1] >= gh[2] - 70 && p[1] <= gh[2] + 30 && sense * (p[0] - gh[0]) > -20;
+      }
       let best: { p: C.P; depth: number } | null = null;
       for (const p of loop) {
         if (!window(p)) continue;
@@ -200,7 +228,7 @@ namespace FamilyConicArmscyeLoop {
       if (best === null) return { ...base, point: null, check: "REFUSED: no skin in the window", sanity: "", trace: [] };
       const atEnd: boolean = Math.abs(best.p[1] - (gh[2] - 70)) < 2 || Math.abs(best.p[1] - (gh[2] + 30)) < 2;
       return { ...base, point: world(frame, best.p), check: (best.depth >= 2 && !atEnd ? "interior" : "REFUSED, AT THE WINDOW'S END OR SHALLOW") + ": " + best.depth.toFixed(1) + " mm inside the tape's bridge", sanity: "", trace: [] };
-    };
+    }
     const front: IReading = read("fold-anterior", 1, "ISO 8559-1:2017 3.1.13 armpit front fold point", "on the level section 3 mm above the axilla (the rule's edge, A-pose), the skin point deepest inside the tape's bridge from the chest to the arm in front, from 70 mm medial to 30 mm lateral of GH");
     const back: IReading = read("fold-posterior", -1, "ISO 8559-1 armscye line; ANSUR II Interscye I's posterior axillary fold landmark", "the same level section's deepest point inside the tape's bridge from the back to the arm behind");
     const level: V[] = loop === null ? [] : loop.map((p: C.P): V => world(frame, p));
@@ -227,26 +255,34 @@ namespace FamilyConicArmscyeLoop {
     const u: V = unit(sub(p, gh));
     const v: V = perpendicular(sub(q, gh), u);
     const frame: IAutoMovieLoftSectionFrame = { origin: gh, u, v };
-    const loop: C.P[] | null = R.cut(mesh, frame).loop;
-    if (loop === null) return [p, q];
-    const chart = (x: V): C.P => [dot(sub(x, gh), u), dot(sub(x, gh), v)];
+    const cut: C.P[] | null = R.cut(mesh, frame).loop;
+    if (cut === null) return [p, q];
+    // The hoisted readers below see the section the refusal established.
+    const loop: C.P[] = cut;
+    function chart(x: V): C.P {
+      return [dot(sub(x, gh), u), dot(sub(x, gh), v)];
+    }
     const [cp, cq]: C.P[] = [chart(p), chart(q)];
-    const angle = (c: C.P): number => Math.atan2(c[1], c[0]);
+    function angle(c: C.P): number {
+      return Math.atan2(c[1], c[0]);
+    }
     const theta: number = angle(cq!);
-    const nearest = (c: C.P): number => loop.reduce((best: number, x: C.P, i: number): number => (Math.hypot(x[0] - c[0], x[1] - c[1]) < Math.hypot(loop[best]![0] - c[0], loop[best]![1] - c[1]) ? i : best), 0);
+    function nearest(c: C.P): number {
+      return loop.reduce((best: number, x: C.P, i: number): number => (Math.hypot(x[0] - c[0], x[1] - c[1]) < Math.hypot(loop[best]![0] - c[0], loop[best]![1] - c[1]) ? i : best), 0);
+    }
     const [ip, iq]: number[] = [nearest(cp!), nearest(cq!)];
-    const walk = (from: number, to: number, step: 1 | -1): number[] => {
+    function walk(from: number, to: number, step: 1 | -1): number[] {
       const out: number[] = [];
       for (let i: number = from; ; i = (i + step + loop.length) % loop.length) {
         out.push(i);
         if (i === to) break;
       }
       return out;
-    };
-    const inside = (i: number): boolean => {
+    }
+    function inside(i: number): boolean {
       const a: number = angle(loop[i]!);
       return theta >= 0 ? a >= -0.05 && a <= theta + 0.05 : a <= 0.05 && a >= theta - 0.05;
-    };
+    }
     const arcs: number[][] = [walk(ip!, iq!, 1), walk(ip!, iq!, -1)];
     const chosen: number[] = arcs.reduce((x: number[], y: number[]): number[] => (x.filter(inside).length / x.length >= y.filter(inside).length / y.length ? x : y));
     return chosen.map((i: number): V => world(frame, loop[i]!));
@@ -355,7 +391,9 @@ namespace FamilyConicArmscyeLoop {
       n = unit(n);
       const e1: V = perpendicular(sub(ac.point!, centre), n);
       const e2: V = cross(n, e1);
-      const clockOf = (p: V): number => (Math.atan2(dot(sub(p, centre), e2), dot(sub(p, centre), e1)) * 180) / Math.PI;
+      function clockOf(p: V): number {
+        return (Math.atan2(dot(sub(p, centre), e2), dot(sub(p, centre), e1)) * 180) / Math.PI;
+      }
       lines.push("TODAY'S PORT AGAINST THE LANDMARK LOOP: clocks about the landmark loop's centroid " + fixed(centre) + " in its plane (normal " + fixed(n, 3) + "), 0 at the acromion; landmarks at " + readings.map((r: IReading): string => r.id + " " + clockOf(r.point!).toFixed(0) + " deg").join(", "));
       lines.push("  distance: the straight distance between the two loops' points at the same clock, a lower bound of the distance along the skin; today's point's z against the trunk's clip at |v| = 151 mm; its height against the axilla's");
       for (let k: number = 0; k < 24; ++k) {
@@ -388,7 +426,9 @@ namespace FamilyConicArmscyeLoop {
           continue;
         }
         // The landmark loop's crossings of this plane, in the plane's chart.
-        const side = (p: V): number => dot(sub(p, origin), humerus);
+        function side(p: V): number {
+          return dot(sub(p, origin), humerus);
+        }
         const hits: C.P[] = [];
         for (let i: number = 0; i < landmark.length; ++i) {
           const [a, b]: V[] = [landmark[i]!, landmark[(i + 1) % landmark.length]!];
@@ -431,11 +471,13 @@ namespace FamilyConicArmscyeLoop {
     const out: string = path.join(root, "test/.shots/family-conic-armscye-loop", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     NodeCanvasRaster.initialize();
-    const crop = (m: IAutoMovieMillimeterMesh, centre: V, radius: number, unitScale: number): N.Mesh => {
+    function crop(m: IAutoMovieMillimeterMesh, centre: V, radius: number, unitScale: number): N.Mesh {
       const positions: number[] = [];
       const indices: number[] = [];
       const remap: Map<number, number> = new Map();
-      const near = (i: number): boolean => norm(sub([m.positions[3 * i]! * unitScale, m.positions[3 * i + 1]! * unitScale, m.positions[3 * i + 2]! * unitScale], centre)) <= radius;
+      function near(i: number): boolean {
+        return norm(sub([m.positions[3 * i]! * unitScale, m.positions[3 * i + 1]! * unitScale, m.positions[3 * i + 2]! * unitScale], centre)) <= radius;
+      }
       for (let t: number = 0; t + 2 < m.indices.length; t += 3) {
         const tri: number[] = [m.indices[t]!, m.indices[t + 1]!, m.indices[t + 2]!];
         if (!tri.every(near)) continue;
@@ -450,7 +492,7 @@ namespace FamilyConicArmscyeLoop {
         }
       }
       return { id: "skin", positions, indices, colour: [0.64, 0.65, 0.67] };
-    };
+    }
     const generatedPieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.create();
     const generatedIndices: number[] = [];
     let offset: number = 0;
@@ -459,13 +501,15 @@ namespace FamilyConicArmscyeLoop {
       offset += p.positions.length / 3;
     }
     const generated: IAutoMovieMillimeterMesh = { positions: generatedPieces.flatMap((p: IAutoMovieHumanF1.IPiece): number[] => p.positions), indices: generatedIndices };
-    const cross8 = (p: V, colour: string): N.Curve[] => [0, 1, 2].map((c: number): N.Curve => {
+    function cross8(p: V, colour: string): N.Curve[] {
+      return [0, 1, 2].map((c: number): N.Curve => {
       const a: V = [...p];
       const b: V = [...p];
       a[c] -= 8;
       b[c] += 8;
       return { id: "mark" + c, points: [a, b], closed: false, xray: true, colour };
     });
+    }
     const curves: N.Curve[] = [
       ...readings.filter((r: IReading): boolean => r.point !== null).flatMap((r: IReading): N.Curve[] => cross8(r.point!, "e0201c")),
       ...cross8(gh, "202020"),

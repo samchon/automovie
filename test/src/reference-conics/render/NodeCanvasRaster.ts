@@ -342,8 +342,9 @@ export namespace NodeCanvasRaster {
               0,
               (facing * NodeCanvasCamera.dot(normal, light)) / length,
             );
-        const channel: (value: number) => number = (value: number): number =>
-          Math.round(255 * Math.pow(value * intensity, 1 / 2.2));
+        function channel(value: number): number {
+          return Math.round(255 * Math.pow(value * intensity, 1 / 2.2));
+        }
         const colour: NodeCanvasTypes.Point = [
           channel(mesh.colour[0]),
           channel(mesh.colour[1]),

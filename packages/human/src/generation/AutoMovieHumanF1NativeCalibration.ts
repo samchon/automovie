@@ -107,26 +107,25 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * Endpoint-flat quintic blend on normalized position, held at zero/one
    * outside its interval.
    */
-  export const smooth: (t: number) => number = (t: number): number =>
-    t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (10 + t * (-15 + 6 * t));
+  export function smooth(t: number): number {
+    return t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (10 + t * (-15 + 6 * t));
+  }
 
   /**
    * Independent dimensionless depth/breadth ratios; the caller owns positive
    * input admission.
    */
-  export const ratio: (a: ISize, b: ISize) => AutoMovieVector2Tuple = (
-    a: ISize,
-    b: ISize,
-  ): AutoMovieVector2Tuple => [a.depth / b.depth, a.breadth / b.breadth];
+  export function ratio(a: ISize, b: ISize): AutoMovieVector2Tuple {
+    return [a.depth / b.depth, a.breadth / b.breadth];
+  }
 
   /**
    * Exact zero-edit identity, preserving the native law's unchanged-control
    * branch.
    */
-  export const same: (a: ISize, b: ISize) => boolean = (
-    a: ISize,
-    b: ISize,
-  ): boolean => a.depth === b.depth && a.breadth === b.breadth;
+  export function same(a: ISize, b: ISize): boolean {
+    return a.depth === b.depth && a.breadth === b.breadth;
+  }
 
   /**
    * Endpoint-flat directional interpolation between sites, held beyond the
@@ -241,10 +240,10 @@ export namespace AutoMovieHumanF1NativeCalibration {
 
     // A digit's caliper stands at its site by definition (the site owner's `digits`), on the digit the site was read on. A first knot
     // is where a digit's fitted skin begins, which is no joint and moves with every refit of its root.
-    const digitSite = (
+    function digitSite(
       kind: "finger" | "toe",
       family: IAutoMovieHumanF1.IDigit["family"],
-    ): number => {
+    ): number {
       const site: import("./AutoMovieHumanF1NativeSites").AutoMovieHumanF1NativeSites.IDigitSite = AutoMovieHumanF1NativeCalibrationData.SITES.digits[kind];
       if (site.family !== family.name)
         throw new Error(
@@ -256,10 +255,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
             family.name,
         );
       if (
-        !(
-          site.station >= family.knots[0]! &&
-          site.station <= family.knots.at(-1)!
-        )
+        site.station < family.knots[0]! || site.station > family.knots.at(-1)!
       )
         throw new Error(
           "the " +
@@ -271,7 +267,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
             "'s fitted stations",
         );
       return site.station;
-    };
+    }
 
     // One immutable-original world metric is shared with every generated projection candidate.
     const breastRail: number = figure.body.breast.knots[0]! + RAIL.breast;

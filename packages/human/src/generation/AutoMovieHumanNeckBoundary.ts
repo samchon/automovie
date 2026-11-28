@@ -13,10 +13,7 @@ import type {
 
 import { AutoMovieHumanTrunkNeckSeat } from "./AutoMovieHumanTrunkNeckSeat";
 
-/**
- * Original regular neck boundary from shared scalar/section/frame laws, before
- * either part or any raw chain.
- */
+/** Original regular neck boundary from shared scalar/section/frame laws, before either part or any raw chain. */
 export namespace AutoMovieHumanNeckBoundary {
   /**
    * @evidence contracts/common.md#principled-implementation Reads the declared radius/centre laws at the original cut and constructs all four native support two-jets and the original fixed-axis frame2 directly. Native admission still evaluates that actual complete section.
@@ -103,9 +100,9 @@ export namespace AutoMovieHumanNeckBoundary {
 function prepare(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieViewOutline.IOutline {
-  const result: ReturnType<typeof AutoMovieEngineViewOutline.create> =
+  const result: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(outline);
-  if ("detail" in result) throw new Error(result.detail);
+  if (!result.success) throw new Error(result.detail);
   return result.value;
 }
 
@@ -116,10 +113,10 @@ function read(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const result: ReturnType<typeof AutoMovieEngineViewOutline.at> =
-    AutoMovieEngineViewOutline.at(outline, station);
-  if (!result.success) throw new Error(result.reason);
-  if (result.value.stationJet === null)
+  const outcome = AutoMovieEngineViewOutline.at(outline, station);
+  if (!outcome.success) throw new Error(outcome.reason);
+  const result = outcome.value;
+  if (result.stationJet === null)
     throw new Error("Original neck boundary has no qualified physical2");
-  return result.value;
+  return result;
 }

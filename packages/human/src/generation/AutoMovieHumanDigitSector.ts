@@ -37,7 +37,7 @@ export namespace AutoMovieHumanDigitSector {
     span: number,
     start: number,
   ): IAutoMovieHumanDigitSector.OfResult {
-    const jetOf = (g: IAutoMovieHumanDigitSector.IGuide): number[][] => {
+    function jetOf(g: IAutoMovieHumanDigitSector.IGuide): number[][] {
       const [p, d1, d2] = AutoMovieHumanSeam.adopt(
         { point: g.point, tangent: g.tangent, curvature: g.curvature },
         g.speed,
@@ -47,11 +47,12 @@ export namespace AutoMovieHumanDigitSector {
         d1.map((v: number): number => v * span),
         d2.map((v: number): number => v * span * span),
       ];
-    };
+    }
     const lo: number[][] = jetOf(from);
     const hi: number[][] = jetOf(to);
-    const at = (u: number): number[] =>
-      AutoMovieHumanSeam.quintic(lo, hi, 1, u);
+    function at(u: number): number[] {
+      return AutoMovieHumanSeam.quintic(lo, hi, 1, u);
+    }
 
     return (t: number): IAutoMovieHumanSeamKnot.Jet => {
       // Derivatives of the degree-five polynomial by central differences in

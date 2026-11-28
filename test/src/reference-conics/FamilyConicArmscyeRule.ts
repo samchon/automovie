@@ -1,3 +1,4 @@
+import { FamilyConicAxillaSlit } from "./FamilyConicAxillaSlit";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
@@ -8,10 +9,10 @@ import {
   AutoMovieHumanBendArc,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicPose,
+  AutoMovieHumanSegmentFrame as SF,
   AutoMovieHumanF1,
   AutoMovieHumanF1Placement as P,
   AutoMovieHumanF1Placing,
-  AutoMovieHumanSegmentFrame as SF,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -26,6 +27,14 @@ import type {
 } from "@automovie/interface";
 import fs from "node:fs/promises";
 import path from "node:path";
+
+
+/**
+ * The hanging pose this study reads: every articulated joint at the identity, the shoulder too. `AutoMovieHumanF1Placement.NEUTRAL`
+ * builds the shoulder on its reference mount and binds it down; this rule study measures the rebuilt hanging arm.
+ */
+const HANGING: IAutoMovieHumanF1Placement.IPose = (name: string) =>
+  P.ARTICULATED.includes(name) ? SF.IDENTITY : undefined;
 
 /**
  * The armscye's loop by a rule from the skeleton (issue #3151, R1). The armscye is the trunk's opening bounded by the clavicle and the
@@ -54,16 +63,36 @@ import path from "node:path";
 namespace FamilyConicArmscyeRule {
   type V = R.V;
 
-  const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const add = (a: V, b: V): V => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  const scale = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k];
-  const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const norm = (a: V): number => Math.hypot(a[0], a[1], a[2]);
-  const unit = (a: V): V => scale(a, 1 / norm(a));
-  const perpendicular = (a: V, n: V): V => unit(sub(a, scale(n, dot(a, n))));
-  const fixed = (p: readonly number[], digits: number = 1): string => "[" + p.map((x: number): string => x.toFixed(digits)).join(", ") + "]";
-  const degrees = (rad: number): number => (rad * 180) / Math.PI;
+  function sub(a: V, b: V): V {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function add(a: V, b: V): V {
+    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  }
+  function scale(a: V, k: number): V {
+    return [a[0] * k, a[1] * k, a[2] * k];
+  }
+  function dot(a: V, b: V): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a: V, b: V): V {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function norm(a: V): number {
+    return Math.hypot(a[0], a[1], a[2]);
+  }
+  function unit(a: V): V {
+    return scale(a, 1 / norm(a));
+  }
+  function perpendicular(a: V, n: V): V {
+    return unit(sub(a, scale(n, dot(a, n))));
+  }
+  function fixed(p: readonly number[], digits: number = 1): string {
+    return "[" + p.map((x: number): string => x.toFixed(digits)).join(", ") + "]";
+  }
+  function degrees(rad: number): number {
+    return (rad * 180) / Math.PI;
+  }
 
   /** f1's relaxed mid upper arm girth, mm: ISO 8559-1, read on the stored wall by `FamilyConicLimbLaw` (run 2026-11-14T17-26-42). */
   const UPPER_ARM_GIRTH_MM: number = 266.374;
@@ -191,7 +220,7 @@ namespace FamilyConicArmscyeRule {
 
   /** The arm's own ring at its rail at a pose, as world points, with its centre and the arm's course direction there. */
   function armRing(frames: IAutoMovieHumanF1Placement.IFrames): { centre: V; along: V; points: V[] } {
-    const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.assemble(frames === P.frames() ? undefined : P.NEUTRAL).body.arm;
+    const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.assemble(frames === P.frames() ? undefined : HANGING).body.arm;
     const s0: number = arm.knots[0]!;
     const loft: IAutoMovieViewLoft.IResult = H.create({ ...arm, tips: undefined, reliefs: undefined }, [s0, s0 + ARM_RAIL_MM, s0 + 2 * ARM_RAIL_MM]);
     if (loft.chain === null) throw new Error("the arm's first stations do not loft");
@@ -202,7 +231,9 @@ namespace FamilyConicArmscyeRule {
     return { centre: scale(points.reduce((s: V, p: V): V => add(s, p), [0, 0, 0]), 1 / points.length), along: unit(sub(b, a)), points };
   }
 
-  const distanceTo = (p: V, loop: readonly V[]): number => Math.min(...loop.map((q: V): number => norm(sub(p, q))));
+  function distanceTo(p: V, loop: readonly V[]): number {
+    return Math.min(...loop.map((q: V): number => norm(sub(p, q))));
+  }
 
   /** Spacing of the cap's sections along the course from GH, mm (the supervisor's brief for R2). */
   const CAP_STEP_MM: number = 2;
@@ -220,9 +251,13 @@ namespace FamilyConicArmscyeRule {
     const frame: IAutoMovieLoftSectionFrame = { origin, u: fore, v: cross(distal, fore) };
     const cut: C.P[] | null = R.cut(mesh, frame).loop;
     if (cut === null) return null;
-    const world = (p: C.P): V => add(origin, add(scale(fore, p[0]), scale(frame.v as V, p[1])));
+    function world(p: C.P): V {
+      return add(origin, add(scale(fore, p[0]), scale(frame.v as V, p[1])));
+    }
     // Lateral of the girdle's plane: the plane through GH with the thorax's lateral axis as its normal.
-    const side = (p: C.P): number => dot(sub(world(p), gh), girdle);
+    function side(p: C.P): number {
+      return dot(sub(world(p), gh), girdle);
+    }
     const kept: C.P[] = [];
     for (let i: number = 0; i < cut.length; ++i) {
       const [a, b]: C.P[] = [cut[i]!, cut[(i + 1) % cut.length]!];
@@ -233,7 +268,7 @@ namespace FamilyConicArmscyeRule {
       }
     }
     if (kept.length < 3) return null;
-    const crossings = (d: C.P): number[] => {
+    function crossings(d: C.P): number[] {
       const out: number[] = [];
       for (let i: number = 0; i < kept.length; ++i) {
         const a: C.P = kept[i]!;
@@ -245,7 +280,7 @@ namespace FamilyConicArmscyeRule {
         if (w >= 0 && w < 1 && t > 0) out.push(t);
       }
       return out.sort((x: number, y: number): number => x - y);
-    };
+    }
     let folds: number = 0;
     let deepest: number = 0;
     let range: [number, number] | null = null;
@@ -324,7 +359,9 @@ namespace FamilyConicArmscyeRule {
     // 2. Today's arm course against the GH course.
     const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.arm;
     const armAxis = H.axis(arm);
-    const lineDistance = (p: V): number => norm(sub(sub(p, gh), scale(distal, dot(sub(p, gh), distal))));
+    function lineDistance(p: V): number {
+      return norm(sub(sub(p, gh), scale(distal, dot(sub(p, gh), distal))));
+    }
     let agree: number | null = null;
     const rows: string[] = [];
     for (let s: number = 0; s <= arm.knots[arm.knots.length - 1]!; s += 5) {
@@ -340,10 +377,12 @@ namespace FamilyConicArmscyeRule {
     lines.push(`TODAY'S ARM: course armRoot -> armTurn -> elbow; its first knot (${arm.knots[0]}) at GH-course station ${armRoot.toFixed(1)}; GH ${lineDistance(armAxis.at(0).origin as V).toFixed(1)} mm from its start; it agrees with the GH course within ${AGREE_MM} mm from GH-course station ${agree === null ? "nowhere" : agree.toFixed(1)}; the girdle's ring reaches ${ringEnd.toFixed(1)}, so the cap from the ring to that agreement is ${agree === null ? "-" : (agree - ringEnd).toFixed(1)} mm long`, ...rows, "");
 
     // 3. Bands: the gap and the turn from the ring to the arm's ring on the GH course at the ring's end plus the arm's rail.
-    const capRing = (s: number): V[] => capSection(source.all, gh, distal, girdle.normal, s)?.loop ?? [];
+    function capRing(s: number): V[] {
+      return capSection(source.all, gh, distal, girdle.normal, s)?.loop ?? [];
+    }
     const armAt: number = ringEnd + ARM_RAIL_MM;
     const target: V[] = capRing(armAt);
-    const clocks = (loop: V[], centre: V, axis: V, k: number): V | null => {
+    function clocks(loop: V[], centre: V, axis: V, k: number): V | null {
       const e1: V = perpendicular([0, 1, 0], axis);
       const e2: V = cross(axis, e1);
       const want: number = (2 * Math.PI * k) / 24;
@@ -356,9 +395,9 @@ namespace FamilyConicArmscyeRule {
         if (d < gap) [gap, best] = [d, p];
       }
       return best;
-    };
+    }
     const ringCentre: V = scale(rings["reference"]!.reduce((s: V, p: V): V => add(s, p), [0, 0, 0]), 1 / rings["reference"]!.length);
-    const band = (label: string, armLoop: V[], axis: V): string => {
+    function band(label: string, armLoop: V[], axis: V): string {
       if (armLoop.length === 0) return `  ${label}: no arm ring`;
       const centre: V = scale(armLoop.reduce((s: V, p: V): V => add(s, p), [0, 0, 0]), 1 / armLoop.length);
       const gaps: number[] = Array.from({ length: 24 }, (_: unknown, k: number): number => {
@@ -366,19 +405,21 @@ namespace FamilyConicArmscyeRule {
         return a === null || b === null ? NaN : norm(sub(a, b));
       });
       return `  ${label}: gap ${Math.min(...gaps).toFixed(1)} .. ${Math.max(...gaps).toFixed(1)} mm round 24 clocks; turn ${degrees(Math.acos(Math.min(1, Math.abs(dot(axis, girdle.normal))))).toFixed(1)} deg between the ring's plane and the arm's ring`;
-    };
+    }
     // The neutral pose turns the humerus about GH: the reference arm ring carried rigidly by that rotation.
-    const neutral: IAutoMovieHumanSegmentFrame = P.frames(P.NEUTRAL).get("humerus")!;
+    const neutral: IAutoMovieHumanSegmentFrame = P.frames(HANGING).get("humerus")!;
     const reference: IAutoMovieHumanSegmentFrame = P.frame("humerus");
-    const carry = (p: V): V => SF.toWorld(neutral, SF.toLocal(reference, p)) as V;
-    const scaled = (loop: V[], k: number): V[] => {
+    function carry(p: V): V {
+      return SF.toWorld(neutral, SF.toLocal(reference, p)) as V;
+    }
+    function scaled(loop: V[], k: number): V[] {
       const centre: V = add(gh, scale(distal, armAt));
       return loop.map((p: V): V => {
         const q: V = sub(p, centre);
         const along: number = dot(q, distal);
         return add(centre, add(scale(distal, along), scale(sub(q, scale(distal, along)), k)));
       });
-    };
+    }
     lines.push(`BANDS from the girdle's ring to the arm's ring on the GH course ${armAt.toFixed(1)} mm from GH (the ring's far end plus the arm's rail, ${ARM_RAIL_MM} mm):`);
     lines.push(band("reference", target, distal));
     lines.push(band("neutral (the humerus turned to the identity, the arm ring carried with it)", target.map(carry), unit(sub(carry(add(gh, distal)), gh))));
@@ -425,7 +466,9 @@ namespace FamilyConicArmscyeRule {
     const positions: number[] = [];
     const indices: number[] = [];
     const remap: Map<number, number> = new Map();
-    const near = (i: number): boolean => norm(sub([source.all.positions[3 * i]!, source.all.positions[3 * i + 1]!, source.all.positions[3 * i + 2]!], add(gh, scale(distal, 120)))) <= 230;
+    function near(i: number): boolean {
+      return norm(sub([source.all.positions[3 * i]!, source.all.positions[3 * i + 1]!, source.all.positions[3 * i + 2]!], add(gh, scale(distal, 120)))) <= 230;
+    }
     for (let t: number = 0; t + 2 < source.all.indices.length; t += 3) {
       const tri: number[] = [source.all.indices[t]!, source.all.indices[t + 1]!, source.all.indices[t + 2]!];
       if (!tri.every(near)) continue;
@@ -466,8 +509,12 @@ namespace FamilyConicArmscyeRule {
     const origin: V = frame.origin as V;
     const cut: C.P[] | null = R.cut(mesh, frame).loop;
     if (cut === null) return null;
-    const world = (p: C.P): V => add(origin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
-    const side = (p: C.P): number => dot(sub(world(p), gh), girdle);
+    function world(p: C.P): V {
+      return add(origin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
+    }
+    function side(p: C.P): number {
+      return dot(sub(world(p), gh), girdle);
+    }
     const kept: C.P[] = [];
     for (let i: number = 0; i < cut.length; ++i) {
       const [a, b]: C.P[] = [cut[i]!, cut[(i + 1) % cut.length]!];
@@ -478,7 +525,7 @@ namespace FamilyConicArmscyeRule {
       }
     }
     if (kept.length < 3) return null;
-    const crossings = (d: C.P): number[] => {
+    function crossings(d: C.P): number[] {
       const out: number[] = [];
       for (let i: number = 0; i < kept.length; ++i) {
         const a: C.P = kept[i]!;
@@ -490,7 +537,7 @@ namespace FamilyConicArmscyeRule {
         if (w >= 0 && w < 1 && t > 0) out.push(t);
       }
       return out.sort((x: number, y: number): number => x - y);
-    };
+    }
     let folds: number = 0;
     let deepest: number = 0;
     let range: [number, number] | null = null;
@@ -542,7 +589,7 @@ namespace FamilyConicArmscyeRule {
     const drawn: { k: number; curves: N.Curve[] }[] = [];
     const stored: Map<number, { s: number; centres: V[] }> = new Map();
     for (const pose of ["reference", "neutral"] as const) {
-      const frames: IAutoMovieHumanF1Placement.IFrames = pose === "reference" ? P.frames() : P.frames(P.NEUTRAL);
+      const frames: IAutoMovieHumanF1Placement.IFrames = pose === "reference" ? P.frames() : P.frames(HANGING);
       const gh: V = frames.get("humerus")!.origin as V;
       const elbow: V = frames.get("forearm")!.origin as V;
       lines.push(`${pose.toUpperCase()}:`);
@@ -626,7 +673,9 @@ namespace FamilyConicArmscyeRule {
     const indices: number[] = [];
     const remap: Map<number, number> = new Map();
     const focus: V = add(gh0, scale(unit(sub(P.frame("forearm").origin as V, gh0)), 120));
-    const near = (i: number): boolean => norm(sub([source.all.positions[3 * i]!, source.all.positions[3 * i + 1]!, source.all.positions[3 * i + 2]!], focus)) <= 230;
+    function near(i: number): boolean {
+      return norm(sub([source.all.positions[3 * i]!, source.all.positions[3 * i + 1]!, source.all.positions[3 * i + 2]!], focus)) <= 230;
+    }
     for (let t: number = 0; t + 2 < source.all.indices.length; t += 3) {
       const tri: number[] = [source.all.indices[t]!, source.all.indices[t + 1]!, source.all.indices[t + 2]!];
       if (!tri.every(near)) continue;
@@ -712,8 +761,12 @@ namespace FamilyConicArmscyeRule {
         const frame: IAutoMovieLoftSectionFrame = axis.at(station);
         const cut: C.P[] | null = R.cut(mesh, frame).loop;
         if (cut === null) return Array.from({ length: RAYS }, (): null => null);
-        const world = (p: C.P): V => add(frame.origin as V, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
-        const side = (p: C.P): number => dot(sub(world(p), gh), n);
+        function world(p: C.P): V {
+          return add(frame.origin as V, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
+        }
+        function side(p: C.P): number {
+          return dot(sub(world(p), gh), n);
+        }
         const kept: C.P[] = [];
         for (let i: number = 0; i < cut.length; ++i) {
           const [a, b]: C.P[] = [cut[i]!, cut[(i + 1) % cut.length]!];
@@ -902,11 +955,13 @@ namespace FamilyConicArmscyeRule {
       progress(`read the realized ${pose} skin from ${cache}`);
       return { positions: Array.from(positions), indices: Array.from(indices), owners: Array.from(owners, (o: number): string => header.owners[o]!) };
     }
-    const declared = AutoMovieHumanF1.construction(undefined, pose === "reference" ? undefined : P.NEUTRAL);
+    const declared = AutoMovieHumanF1.construction(undefined, pose === "reference" ? undefined : HANGING);
     const real = AutoMovieEngineConstruction.realize({ name: "f1.body", root: declared.root, fills: declared.fills }, { chord: 0.001, sources: declared.sources });
     const mesh = real.mesh;
     progress(`realized the ${pose} figure`);
-    const vertexOwner = (v: number): string => mesh.owners[mesh.coordinates[v * 3]!]!;
+    function vertexOwner(v: number): string {
+      return mesh.owners[mesh.coordinates[v * 3]!]!;
+    }
     const positions: number[] = Array.from(mesh.positions, (x: number): number => Math.fround(1000 * x));
     const indices: number[] = Array.from(mesh.indices);
     const owners: string[] = Array.from({ length: indices.length / 3 }, (_: unknown, t: number): string => {
@@ -960,11 +1015,13 @@ namespace FamilyConicArmscyeRule {
   /** The skins at a pose from its realized figure and, at the reference pose, the reference's stored skin. */
   function skinsOf(realized: IRealized, reference: IAutoMovieMillimeterMesh | null, pose: "reference" | "neutral"): ISkins {
     const armName: string = AutoMovieHumanF1.BODY.arm.name;
-    const centroid = (t: number): V => {
+    function centroid(t: number): V {
       const [i, j, k]: number[] = [realized.indices[3 * t]!, realized.indices[3 * t + 1]!, realized.indices[3 * t + 2]!];
       return [0, 1, 2].map((c: number): number => (realized.positions[3 * i! + c]! + realized.positions[3 * j! + c]! + realized.positions[3 * k! + c]!) / 3) as V;
-    };
-    const cell = (p: V): string => p.map((x: number): number => Math.floor(x / 10)).join(",");
+    }
+    function cell(p: V): string {
+      return p.map((x: number): number => Math.floor(x / 10)).join(",");
+    }
     const grid: Map<string, number[]> = new Map();
     for (let t: number = 0; t < realized.owners.length; ++t) {
       const key: string = cell(centroid(t));
@@ -972,7 +1029,7 @@ namespace FamilyConicArmscyeRule {
       if (list === undefined) grid.set(key, [t]);
       else list.push(t);
     }
-    const ownerOf = (p: V): string => {
+    function ownerOf(p: V): string {
       let best: { d: number; owner: string } = { d: Infinity, owner: "?" };
       const [x, y, z]: number[] = p.map((u: number): number => Math.floor(u / 10));
       for (let i: number = -1; i <= 1; ++i)
@@ -983,9 +1040,9 @@ namespace FamilyConicArmscyeRule {
               if (d < best.d) best = { d, owner: realized.owners[index]! };
             }
       return best.owner;
-    };
-    const fold: V[] = (pose === "reference" ? AutoMovieHumanF1.CUTTERS[0]!.family : AutoMovieHumanF1.assemble(P.NEUTRAL).axilla).centres.map((c): V => [c[0], c[1], c[2]]);
-    const foldAt = (p: V): { z: number; distance: number } => {
+    }
+    const fold: V[] = (pose === "reference" ? FamilyConicAxillaSlit : P.place(FamilyConicAxillaSlit, P.frames(HANGING))).centres.map((c): V => [c[0], c[1], c[2]]);
+    function foldAt(p: V): { z: number; distance: number } {
       let best: { z: number; distance: number } = { z: NaN, distance: Infinity };
       for (let i: number = 0; i + 1 < fold.length; ++i) {
         const [a, b]: V[] = [fold[i]!, fold[i + 1]!];
@@ -996,7 +1053,7 @@ namespace FamilyConicArmscyeRule {
         if (d < best.distance) best = { z: q[2], distance: d };
       }
       return best;
-    };
+    }
     return {
       pose,
       reference,
@@ -1007,7 +1064,7 @@ namespace FamilyConicArmscyeRule {
       fold,
       foldAt,
       girdle: { point: P.frame("humerus").origin as V, normal: plane(0, 0).normal },
-      gh: (pose === "reference" ? P.frames() : P.frames(P.NEUTRAL)).get("humerus")!.origin as V,
+      gh: (pose === "reference" ? P.frames() : P.frames(HANGING)).get("humerus")!.origin as V,
     };
   }
 
@@ -1042,23 +1099,37 @@ namespace FamilyConicArmscyeRule {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const normal: V = cross(frame.v as V, frame.u as V);
     const origin: V = [...frame.origin] as V;
-    const world = (p: C.P): V => add(origin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
-    const chartOf = (p: V): C.P => [dot(sub(p, origin), frame.u as V), dot(sub(p, origin), frame.v as V)];
-    const keep = (p: C.P): boolean => dot(sub(world(p), skins.girdle.point), skins.girdle.normal) > 0.5;
-    const cut = (surface: IAutoMovieMillimeterMesh): IPiece[] => M.outline(surface, { origin, axes: [normal, [...frame.u] as V, [...frame.v] as V] }, [0], 0, 0.5, 0)[0]!.loops.map((loop: IAutoMovieMeshSectionChain): IPiece => ({ points: [...loop.points], closed: loop.closed }));
-    const extents = (pieces: readonly IPiece[]): { course: number; shoulder: number } => ({
+    function world(p: C.P): V {
+      return add(origin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
+    }
+    function chartOf(p: V): C.P {
+      return [dot(sub(p, origin), frame.u as V), dot(sub(p, origin), frame.v as V)];
+    }
+    function keep(p: C.P): boolean {
+      return dot(sub(world(p), skins.girdle.point), skins.girdle.normal) > 0.5;
+    }
+    function cut(surface: IAutoMovieMillimeterMesh): IPiece[] {
+      return M.outline(surface, { origin, axes: [normal, [...frame.u] as V, [...frame.v] as V] }, [0], 0, 0.5, 0)[0]!.loops.map((loop: IAutoMovieMeshSectionChain): IPiece => ({ points: [...loop.points], closed: loop.closed }));
+    }
+    function extents(pieces: readonly IPiece[]): { course: number; shoulder: number } {
+      return ({
       course: Math.max(0, ...pieces.flatMap((piece: IPiece): number[] => piece.points.map((p: C.P): number => Math.hypot(p[0], p[1])))),
       shoulder: Math.max(0, ...pieces.flatMap((piece: IPiece): number[] => piece.points.map((p: C.P): number => norm(sub(world(p), skins.gh))))),
     });
-    const rays = (hits: { t: number; segment: number }[]): (V | null)[] => hits.map((h, j: number): V | null => (Number.isFinite(h.t) ? world([h.t * Math.cos((2 * Math.PI * j) / RAYS), h.t * Math.sin((2 * Math.PI * j) / RAYS)]) : null));
-    const enclosing = (pieces: readonly IPiece[]): IPiece | null => pieces.filter((piece: IPiece): boolean => piece.closed && Math.abs(winding(piece.points)) >= 0.5).sort((a: IPiece, b: IPiece): number => area(a.points) - area(b.points))[0] ?? null;
+    }
+    function rays(hits: { t: number; segment: number }[]): (V | null)[] {
+      return hits.map((h, j: number): V | null => (Number.isFinite(h.t) ? world([h.t * Math.cos((2 * Math.PI * j) / RAYS), h.t * Math.sin((2 * Math.PI * j) / RAYS)]) : null));
+    }
+    function enclosing(pieces: readonly IPiece[]): IPiece | null {
+      return pieces.filter((piece: IPiece): boolean => piece.closed && Math.abs(winding(piece.points)) >= 0.5).sort((a: IPiece, b: IPiece): number => area(a.points) - area(b.points))[0] ?? null;
+    }
     // Where the loop opened: the open pieces' ends, the one nearest the fold, by its distance from the fold, from the girdle plane and from GH.
-    const opened = (pieces: readonly IPiece[]): string => {
+    function opened(pieces: readonly IPiece[]): string {
       const ends: V[] = pieces.filter((piece: IPiece): boolean => !piece.closed).flatMap((piece: IPiece): V[] => [world(piece.points[0]!), world(piece.points.at(-1)!)]);
       if (ends.length === 0) return `open: no closed loop round the course point and no open piece (${pieces.length} closed loops elsewhere)`;
       const nearest: V = ends.reduce((a: V, b: V): V => (skins.foldAt(b).distance < skins.foldAt(a).distance ? b : a));
       return `open: ${ends.length / 2} open pieces; the end nearest the fold ${skins.foldAt(nearest).distance.toFixed(1)} mm from it, ${dot(sub(nearest, skins.girdle.point), skins.girdle.normal).toFixed(1)} mm lateral of the girdle plane, ${norm(sub(nearest, skins.gh)).toFixed(1)} mm from GH`;
-    };
+    }
     // The fold's crossings of the station's plane.
     const crossings: V[] = [];
     for (let i: number = 0; i + 1 < skins.fold.length; ++i) {
@@ -1073,15 +1144,22 @@ namespace FamilyConicArmscyeRule {
     else if (loop === null) out.push(unread(opened(stored)), unread(opened(stored)));
     else {
       const length: number = loop.points.length;
-      const span = (from: number, to: number): number => (((to - from) % length) + length) % length;
+      const points: IPiece["points"] = loop.points;
+      function span(from: number, to: number): number {
+        return (((to - from) % length) + length) % length;
+      }
       const arc = ((): { from: number; count: number; gap: number } | null => {
         if (crossings.length === 0) return { from: 0, count: length, gap: 0 };
         if (crossings.length !== 2) return null;
-        const nearest = (x: C.P): { i: number; d: number } => loop.points.reduce((best: { i: number; d: number }, p: C.P, i: number): { i: number; d: number } => (Math.hypot(p[0] - x[0], p[1] - x[1]) < best.d ? { i, d: Math.hypot(p[0] - x[0], p[1] - x[1]) } : best), { i: -1, d: Infinity });
+        function nearest(x: C.P): { i: number; d: number } {
+          return points.reduce((best: { i: number; d: number }, p: C.P, i: number): { i: number; d: number } => (Math.hypot(p[0] - x[0], p[1] - x[1]) < best.d ? { i, d: Math.hypot(p[0] - x[0], p[1] - x[1]) } : best), { i: -1, d: Infinity });
+        }
         const [c1, c2] = crossings.map((x: V): { i: number; d: number } => nearest(chartOf(x)));
         if (c1!.i === c2!.i) return null;
         const [p1, p2]: C.P[] = [loop.points[c1!.i]!, loop.points[c2!.i]!];
-        const side = (p: C.P): number => Math.sign((p2![0] - p1![0]) * (p[1] - p1![1]) - (p2![1] - p1![1]) * (p[0] - p1![0]));
+        function side(p: C.P): number {
+          return Math.sign((p2![0] - p1![0]) * (p[1] - p1![1]) - (p2![1] - p1![1]) * (p[0] - p1![0]));
+        }
         const middle: C.P = loop.points[(c1!.i + Math.floor(span(c1!.i, c2!.i) / 2)) % length]!;
         const [from, to]: number[] = side(middle) === side([0, 0]) ? [c1!.i, c2!.i] : [c2!.i, c1!.i];
         return { from: from!, count: span(from!, to!), gap: Math.max(c1!.d, c2!.d) };
@@ -1142,7 +1220,9 @@ namespace FamilyConicArmscyeRule {
     const notes: { s: number; note: string }[][] = labels.map((): { s: number; note: string }[] => []);
     const reach: { course: number; shoulder: number }[] = labels.map((): { course: number; shoulder: number } => ({ course: 0, shoulder: 0 }));
     const least: { value: number; at: string }[] = labels.map((): { value: number; at: string } => ({ value: Infinity, at: "-" }));
-    const lateral = (p: V): boolean => p[2] > skins.foldAt(p).z;
+    function lateral(p: V): boolean {
+      return p[2] > skins.foldAt(p).z;
+    }
     let previous: IRead[] = readStation(axis, 0, skins, true);
     for (let station: number = ADVANCE_STEP_MM; station <= turnEnd; station += ADVANCE_STEP_MM) {
       const current: IRead[] = readStation(axis, station, skins, true);
@@ -1168,16 +1248,18 @@ namespace FamilyConicArmscyeRule {
     const lines: string[] = [];
     labels.forEach((label: string, k: number): void => {
       const list: IStep[] = failing[k]!;
-      const tally = (key: (f: IStep) => string): string => {
+      function tally(key: (f: IStep) => string): string {
         const counts: Map<string, number> = new Map();
         for (const f of list) counts.set(key(f), (counts.get(key(f)) ?? 0) + 1);
         return [...counts.entries()].map(([name, c]): string => `${name} ${c}`).join(", ");
-      };
+      }
       progress(`${label}: ${list.length} ray steps go back`);
       lines.push(`${label}: uncropped (the whole figure cut), so no section can touch a crop; the read loop reaches ${reach[k]!.course.toFixed(1)} mm from the course point and ${reach[k]!.shoulder.toFixed(1)} mm from GH`);
       lines.push(`${label}: least advance ${least[k]!.value.toFixed(3)} mm per mm at ${least[k]!.at}`);
       lines.push(`${label}: ${list.length} ray steps go back${list.length === 0 ? "" : `; on the arm's own skin ${list.filter((f: IStep): boolean => f.arm).length}; by ${k >= 2 ? `owner: ${tally((f: IStep): string => f.owner)}` : `side of the slit by z: ${tally((f: IStep): string => f.side)}`}`}`);
-      const general = (note: string): string => note.replace(/[\d.]+ mm/g, "# mm").replace(/\d+ of \d+/g, "# of #");
+      function general(note: string): string {
+        return note.replace(/[\d.]+ mm/g, "# mm").replace(/\d+ of \d+/g, "# of #");
+      }
       const byNote: Map<string, number[]> = new Map();
       for (const { s: at, note } of notes[k]!) byNote.set(general(note), [...(byNote.get(general(note)) ?? []), at]);
       for (const [note, at] of byNote) lines.push(`  ${at.length} stations (${Math.min(...at)}..${Math.max(...at)} mm): ${note}`);
@@ -1201,9 +1283,9 @@ namespace FamilyConicArmscyeRule {
    */
   async function cause(): Promise<void> {
     const started: number = Date.now();
-    const progress = (what: string): void => {
+    function progress(what: string): void {
       process.stdout.write(`${((Date.now() - started) / 1000).toFixed(0)} s: ${what}\n`);
-    };
+    }
     const root: string = path.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const skins: ISkins = skinsOf(await realizedSkin(root, "reference", progress), source.all, "reference");
@@ -1260,7 +1342,7 @@ namespace FamilyConicArmscyeRule {
 
   /** The axilla's slit as its cutter's skin at the reference pose: the cutter lofted at 21 stations, 36 phases each. */
   function slitSkin(): V[] {
-    const cutter: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.CUTTERS[0]!.family;
+    const cutter: IAutoMovieHumanConicLoft.IFamily = FamilyConicAxillaSlit;
     const at = (i: number): number => cutter.knots[0]! + ((cutter.knots[cutter.knots.length - 1]! - cutter.knots[0]!) * i) / 20;
     const cutterLoft = H.create({ ...cutter, tips: undefined, reliefs: undefined }, cutter.knots.length >= 2 ? Array.from({ length: 21 }, (_: unknown, i: number): number => at(i)) : cutter.knots);
     const slit: V[] = [];
@@ -1340,13 +1422,17 @@ namespace FamilyConicArmscyeRule {
     const frame: IAutoMovieLoftSectionFrame = girdle.frame;
     const origin: V = [...frame.origin] as V;
     const normal: V = cross(frame.v as V, frame.u as V);
-    const world = (p: C.P): V => add(origin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
-    const chartOf = (p: V): C.P => [dot(sub(p, origin), frame.u as V), dot(sub(p, origin), frame.v as V)];
+    function world(p: C.P): V {
+      return add(origin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
+    }
+    function chartOf(p: V): C.P {
+      return [dot(sub(p, origin), frame.u as V), dot(sub(p, origin), frame.v as V)];
+    }
     const pieces: IPiece[] = M.outline(trunk, { origin, axes: [normal, [...frame.u] as V, [...frame.v] as V] }, [0], 0, 0.5, 0)[0]!.loops.map((loop: IAutoMovieMeshSectionChain): IPiece => ({ points: [...loop.points], closed: loop.closed }));
     const rays: (V | null)[] = ring(trunk, frame);
     const rayRing: V[] = rays.filter((h: V | null): h is V => h !== null);
     const flat: C.P[] = rayRing.map(chartOf);
-    const toRing = (p: C.P): number => {
+    function toRing(p: C.P): number {
       let best: number = Infinity;
       for (let i: number = 0; i < flat.length; ++i) {
         const [a, b]: C.P[] = [flat[i]!, flat[(i + 1) % flat.length]!];
@@ -1355,13 +1441,13 @@ namespace FamilyConicArmscyeRule {
         best = Math.min(best, Math.hypot(p[0] - a![0] - t * e[0], p[1] - a![1] - t * e[1]));
       }
       return best;
-    };
+    }
     const chart = trunkChart();
     const armpit = chart(P.point("armpit") as V);
-    const where = (p: V): string => {
+    function where(p: V): string {
       const c = chart(p);
       return `trunk station ${c.station.toFixed(1)}, phase ${degrees(Math.atan2(c.v, c.u)).toFixed(1)} deg, ${foldAt(p).distance.toFixed(1)} mm from the fold's line`;
-    };
+    }
     const lines: string[] = [`  the real cut: ${pieces.length} pieces, ${pieces.filter((p: IPiece): boolean => p.closed).length} closed and ${pieces.filter((p: IPiece): boolean => !p.closed).length} open (${pieces.map((p: IPiece): number => p.points.length).join(", ")} points); the ray ring: ${rayRing.length} of ${RAYS} rays meet the wall`];
     pieces.forEach((piece: IPiece, i: number): void => {
       const off: number[] = piece.points.map(toRing);
@@ -1390,22 +1476,22 @@ namespace FamilyConicArmscyeRule {
     const chord: number = Math.hypot(b![0] - a![0], b![1] - a![1]);
     // The real cut between the chord's two ends: each end's piece and point (the cut's nearest vertex), and, where both lie on one piece,
     // the shorter way along it between them.
-    const onCut = (x: C.P): { piece: number; i: number; d: number } => {
+    function onCut(x: C.P): { piece: number; i: number; d: number } {
       let best: { piece: number; i: number; d: number } = { piece: -1, i: -1, d: Infinity };
       pieces.forEach((piece: IPiece, k: number): void => piece.points.forEach((p: C.P, i: number): void => {
         if (Math.hypot(p[0] - x[0], p[1] - x[1]) < best.d) best = { piece: k, i, d: Math.hypot(p[0] - x[0], p[1] - x[1]) };
       }));
       return best;
-    };
+    }
     const [ea, eb] = [onCut(a!), onCut(b!)];
     const between = ((): string => {
       if (ea.piece !== eb.piece) return `its two ends lie on different pieces of the real cut (piece ${ea.piece}, ${ea.d.toFixed(2)} mm from its nearest vertex, and piece ${eb.piece}, ${eb.d.toFixed(2)} mm), so the ray ring jumps from one loop of the cut to the other there`;
       const piece: IPiece = pieces[ea.piece]!;
-      const run = (from: number, to: number): number => {
+      function run(from: number, to: number): number {
         let total: number = 0;
         for (let k: number = from; k !== to; k = (k + 1) % piece.points.length) total += Math.hypot(piece.points[(k + 1) % piece.points.length]![0] - piece.points[k]![0], piece.points[(k + 1) % piece.points.length]![1] - piece.points[k]![1]);
         return total;
-      };
+      }
       const forward: number = run(Math.min(ea.i, eb.i), Math.max(ea.i, eb.i));
       return `both ends lie on piece ${ea.piece} (${Math.max(ea.d, eb.d).toFixed(2)} mm from its vertices at most), which runs ${(piece.closed ? Math.min(forward, run(Math.max(ea.i, eb.i), Math.min(ea.i, eb.i))) : forward).toFixed(1)} mm between them`;
     })();
@@ -1418,7 +1504,9 @@ namespace FamilyConicArmscyeRule {
     const positions: number[] = [];
     const indices: number[] = [];
     const remap: Map<number, number> = new Map();
-    const near = (i: number): boolean => norm(sub([mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!], focus)) <= radius;
+    function near(i: number): boolean {
+      return norm(sub([mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!], focus)) <= radius;
+    }
     for (let t: number = 0; t + 2 < mesh.indices.length; t += 3) {
       const tri: number[] = [mesh.indices[t]!, mesh.indices[t + 1]!, mesh.indices[t + 2]!];
       if (!tri.every(near)) continue;
@@ -1474,9 +1562,9 @@ namespace FamilyConicArmscyeRule {
    */
   async function bend(): Promise<void> {
     const started: number = Date.now();
-    const progress = (what: string): void => {
+    function progress(what: string): void {
       process.stdout.write(`${((Date.now() - started) / 1000).toFixed(0)} s: ${what}\n`);
-    };
+    }
     const root: string = path.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
@@ -1504,7 +1592,7 @@ namespace FamilyConicArmscyeRule {
       axis: IAxis | null;
       refusal: string;
     }
-    const courseFor = (radius: number): ICourse => {
+    function courseFor(radius: number): ICourse {
       let s: number = radius;
       const trace: string[] = [];
       for (let i: number = 0; i < 200; ++i) {
@@ -1530,10 +1618,10 @@ namespace FamilyConicArmscyeRule {
       } catch (error: unknown) {
         return { R: radius, s, h, angle, centres, halves, axis: null, refusal: (error as Error).message.slice(0, 300) };
       }
-    };
+    }
     // The farthest read point of the arm's own skin from the course point over the turn, stations 0 to 2h `ADVANCE_STEP_MM` apart: on the
     // generated arm's face (the rule's R) and on the reference's arm arc (the check).
-    const farthest = (axis: IAxis, h: number): { face: number; faceAt: string; arc: number; arcAt: string } => {
+    function farthest(axis: IAxis, h: number): { face: number; faceAt: string; arc: number; arcAt: string } {
       const most = { face: 0, faceAt: "-", arc: 0, arcAt: "-" };
       for (let station: number = 0; station <= 2 * h; station += ADVANCE_STEP_MM) {
         const reads: IRead[] = readStation(axis, station, reference, false);
@@ -1546,7 +1634,7 @@ namespace FamilyConicArmscyeRule {
         });
       }
       return most;
-    };
+    }
 
     lines.push("THE FIXED POINT of R, the farthest read point of the arm's own skin from its course point over the turn:");
     let bendRadius: number = r;
@@ -1607,7 +1695,7 @@ namespace FamilyConicArmscyeRule {
     lines.push("2. THE COURSE AT THE REFERENCE POSE:", ...factsReference.lines, "");
 
     // 1 and 2 at neutral: the corner stays (fixed in the thorax), the turns keep their set-backs.
-    const neutralFrames: IAutoMovieHumanF1Placement.IFrames = P.frames(P.NEUTRAL);
+    const neutralFrames: IAutoMovieHumanF1Placement.IFrames = P.frames(HANGING);
     const neutralCentres: V[] = [centre, converged.centres[1]!, ...T_COURSE_AFTER.map((name: string): V => SF.toWorld(neutralFrames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
     const neutralHalves: number[] = AutoMovieHumanConicPose.halves(converged.centres, converged.halves, neutralCentres);
     let neutralAxis: IAxis | null = null;
@@ -1627,7 +1715,9 @@ namespace FamilyConicArmscyeRule {
     // 4. Frames.
     const gh: V = P.frame("humerus").origin as V;
     const shoulder: N.Mesh = cropMesh("reference", source.all, add(gh, scale(unit(sub(elbow, gh)), 120)), 230);
-    const points = (mesh: N.Mesh): V[] => Array.from({ length: mesh.positions.length / 3 }, (_: unknown, i: number): V => [mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!]);
+    function points(mesh: N.Mesh): V[] {
+      return Array.from({ length: mesh.positions.length / 3 }, (_: unknown, i: number): V => [mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!]);
+    }
     const failingPoints: V[] = [...checkReference.failing[0]!, ...checkReference.failing[1]!].map((f: IStep): V => f.p);
     const curves: N.Curve[] = [
       ...factsReference.sections,
@@ -1668,7 +1758,9 @@ namespace FamilyConicArmscyeRule {
   function castSection(axis: IAxis, station: number, mesh: IAutoMovieMillimeterMesh, keep: (p: V) => boolean): (V | null)[] {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const origin: V = [...frame.origin] as V;
-    const world = (p: C.P): V => add(origin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
+    function world(p: C.P): V {
+      return add(origin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
+    }
     const pieces: IPiece[] = M.outline(mesh, { origin, axes: [cross(frame.v as V, frame.u as V), [...frame.u] as V, [...frame.v] as V] }, [0], 0, 0.5, 0)[0]!.loops.map((loop: IAutoMovieMeshSectionChain): IPiece => ({ points: [...loop.points], closed: loop.closed }));
     return cast(pieces, (p: C.P): boolean => keep(world(p))).map((h, j: number): V | null => (Number.isFinite(h.t) ? world([h.t * Math.cos((2 * Math.PI * j) / RAYS), h.t * Math.sin((2 * Math.PI * j) / RAYS)]) : null));
   }
@@ -1712,7 +1804,7 @@ namespace FamilyConicArmscyeRule {
    * volume is its tube between its first and last knots.
    */
   function cutterVolume(): (p: V) => boolean {
-    const cutter: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.CUTTERS[0]!.family;
+    const cutter: IAutoMovieHumanConicLoft.IFamily = FamilyConicAxillaSlit;
     const axis: IAxis = H.axis(cutter);
     const stations: number[] = [];
     for (let s: number = cutter.knots[0]!; s <= cutter.knots.at(-1)!; s += 0.5) stations.push(s);
@@ -1728,14 +1820,14 @@ namespace FamilyConicArmscyeRule {
         return [dot(sub(p, origin), frame.u as V), dot(sub(p, origin), frame.v as V)];
       }) };
     });
-    const within = (q: C.P, loop: readonly C.P[]): boolean => {
+    function within(q: C.P, loop: readonly C.P[]): boolean {
       let inside: boolean = false;
       for (let i: number = 0, k: number = loop.length - 1; i < loop.length; k = i++) {
         const [a, b]: C.P[] = [loop[i]!, loop[k]!];
         if ((a![1] > q[1]) !== (b![1] > q[1]) && q[0] < ((b![0] - a![0]) * (q[1] - a![1])) / (b![1] - a![1]) + a![0]) inside = !inside;
       }
       return inside;
-    };
+    }
     return (p: V): boolean => {
       for (let k: number = 0; k + 1 < rings.length; ++k) {
         const [a, b] = [rings[k]!, rings[k + 1]!];
@@ -1768,9 +1860,9 @@ namespace FamilyConicArmscyeRule {
    */
   async function rails(): Promise<void> {
     const started: number = Date.now();
-    const progress = (what: string): void => {
+    function progress(what: string): void {
       process.stdout.write(`${((Date.now() - started) / 1000).toFixed(0)} s: ${what}\n`);
-    };
+    }
     const root: string = path.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
@@ -1835,11 +1927,11 @@ namespace FamilyConicArmscyeRule {
     const turnEnd: number = 2 * TURN_K * r + 20;
     const rule = folds(axis15, 0, turnEnd, (station: number): (V | null)[] => readStation(axis15, station, reference, false)[1]!.rays);
     progress(`the k ${TURN_K} course on the reference's arm arc: ${rule.back.length} steps go back`);
-    const boundaryLines = (label: string, boundary: readonly number[], start: number): string[] => {
+    function boundaryLines(label: string, boundary: readonly number[], start: number): string[] {
       const past: number[] = boundary.map((s: number): number => s - start);
       const needs: number[] = past.map((s: number, j: number): number => (s > 0 ? (360 * j) / RAYS : NaN)).filter((x: number): boolean => Number.isFinite(x));
       return [`  ${label}: the boundary's greatest ${Math.max(...past).toFixed(0)} mm; ${needs.length} of ${RAYS} phases need a rail past the start${needs.length === 0 ? "" : `, phases ${Math.min(...needs).toFixed(1)} .. ${Math.max(...needs).toFixed(1)} deg`}; per 10 deg (mm past the start):`, ...everyTen(past, 0).map((x: string): string => `    ${x}`)];
-    };
+    }
     lines.push("2. THE NO-FOLD BOUNDARY PER PHASE (the last station a step of that phase goes back at; the start where none):", ...boundaryLines(`(a) the current arm on its own course (past its first knot ${from.toFixed(1)} mm)`, own.boundary, from), ...boundaryLines(`(b) the k ${TURN_K} course on the reference's arm arc (past the ring's centre)`, rule.boundary, 0), "");
 
     // 3. The girdle ring on the trunk family's own wall, realized alone (the port cuts the host's face, not the cutter's result), and on its
@@ -1887,10 +1979,10 @@ namespace FamilyConicArmscyeRule {
     // 5. Frames.
     NodeCanvasRaster.initialize();
     const files: string[] = [];
-    const render = async (file: string, camera: N.Camera, meshes: N.Mesh[], curves: N.Curve[], title: string): Promise<void> => {
+    async function render(file: string, camera: N.Camera, meshes: N.Mesh[], curves: N.Curve[], title: string): Promise<void> {
       await fs.writeFile(path.join(out, file), NodeCanvasRaster.render(camera, meshes, curves, "depth", title).png);
       files.push(path.join(out, file));
-    };
+    }
     const cutterRings: N.Curve[] = Array.from({ length: slit.length / 36 }, (_: unknown, i: number): N.Curve => ({ id: "cutter" + i, points: slit.slice(36 * i, 36 * i + 36), closed: true, xray: true, colour: "d08a1f" }));
     const figure: N.Mesh = cropMesh("generated", reference.generated, gh, 200);
     const foldMarks: N.Curve[] = marks(own.back.map((b): V => b.p), "e01b1b", "fold");
@@ -1932,12 +2024,16 @@ namespace FamilyConicArmscyeRule {
 
   /** A mesh's surface normal at a point: the nearest triangle's (by centroid, through a grid of 10 mm cells), by the triangle's winding. */
   function normalsOf(mesh: IAutoMovieMillimeterMesh): (p: V) => V {
-    const corner = (t: number, c: number): V => {
+    function corner(t: number, c: number): V {
       const v: number = mesh.indices[3 * t + c]!;
       return [mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!];
-    };
-    const centroid = (t: number): V => scale(add(add(corner(t, 0), corner(t, 1)), corner(t, 2)), 1 / 3);
-    const cell = (p: V): string => p.map((x: number): number => Math.floor(x / 10)).join(",");
+    }
+    function centroid(t: number): V {
+      return scale(add(add(corner(t, 0), corner(t, 1)), corner(t, 2)), 1 / 3);
+    }
+    function cell(p: V): string {
+      return p.map((x: number): number => Math.floor(x / 10)).join(",");
+    }
     const grid: Map<string, number[]> = new Map();
     for (let t: number = 0; t < mesh.indices.length / 3; ++t) {
       const key: string = cell(centroid(t));
@@ -1971,7 +2067,9 @@ namespace FamilyConicArmscyeRule {
     const u: V = perpendicular(SF.toLocalDirection(pelvis, trunk.up) as V, t);
     const v: V = cross(u, t);
     const [tw, uw, vw]: V[] = [t, u, v].map((d: V): V => SF.toWorldDirection(pelvis, d) as V);
-    const axis = (station: number): V => SF.toWorld(pelvis, add(floor, scale(t, station))) as V;
+    function axis(station: number): V {
+      return SF.toWorld(pelvis, add(floor, scale(t, station))) as V;
+    }
     return {
       axis,
       lift: (station: number, phase: number): V | null => {
@@ -2023,9 +2121,9 @@ namespace FamilyConicArmscyeRule {
    */
   async function port(): Promise<void> {
     const started: number = Date.now();
-    const progress = (what: string): void => {
+    function progress(what: string): void {
       process.stdout.write(`${((Date.now() - started) / 1000).toFixed(0)} s: ${what}\n`);
-    };
+    }
     const root: string = path.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
@@ -2053,16 +2151,16 @@ namespace FamilyConicArmscyeRule {
     const axis15: IAxis = H.axis({ centres: centres15, halves: halves15, up: P.direction("arm.up", frames) as V });
     const armAxis: IAxis = H.axis(arm);
     const s0: number = arm.knots[0]!;
-    const nearestTo = (axis: IAxis, from: number, p: V): number => {
+    function nearestTo(axis: IAxis, from: number, p: V): number {
       let best: number = from;
       for (let s: number = from; s < from + 800; s += 0.5) if (norm(sub(axis.at(s).origin as V, p)) < norm(sub(axis.at(best).origin as V, p))) best = s;
       return best;
-    };
+    }
     const ruleElbow: number = nearestTo(axis15, 0, elbow);
     const todayElbow: number = nearestTo(armAxis, s0, elbow);
     const todayPath: V[] = [];
     for (let s: number = s0; s <= todayElbow + 20; s += 0.5) todayPath.push(armAxis.at(s).origin as V);
-    const toToday = (p: V): number => {
+    function toToday(p: V): number {
       let best: number = Infinity;
       for (let i: number = 0; i + 1 < todayPath.length; ++i) {
         const [a, b]: V[] = [todayPath[i]!, todayPath[i + 1]!];
@@ -2071,7 +2169,7 @@ namespace FamilyConicArmscyeRule {
         best = Math.min(best, norm(sub(p, add(a!, scale(e, w)))));
       }
       return best;
-    };
+    }
     let agree: number = 0;
     for (let s: number = ruleElbow; s >= 0; s -= 1)
       if (toToday(axis15.at(s).origin as V) >= 1) {
@@ -2097,14 +2195,16 @@ namespace FamilyConicArmscyeRule {
     progress("realized the trunk's and the arm's own walls");
     const chart = trunkChart();
     const armpitV: number = chart(P.point("armpit") as V).v;
-    const toQ = (p: V): C.P => {
+    function toQ(p: V): C.P {
       const c = chart(p);
       return [c.station, armpitV * Math.atan2(c.v, c.u)];
-    };
+    }
     const { lift, axis: trunkAxis } = lifter(trunkWall);
     const frame: IAutoMovieLoftSectionFrame = girdle.frame;
     const planeOrigin: V = [...frame.origin] as V;
-    const planeWorld = (p: C.P): V => add(planeOrigin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
+    function planeWorld(p: C.P): V {
+      return add(planeOrigin, add(scale(frame.u as V, p[0]), scale(frame.v as V, p[1])));
+    }
     const cutPieces: { world: V[]; closed: boolean }[] = M.outline(trunkWall, { origin: planeOrigin, axes: [cross(frame.v as V, frame.u as V), [...frame.u] as V, [...frame.v] as V] }, [0], 0, 0.5, 0)[0]!
       .loops.map((loop: IAutoMovieMeshSectionChain): { world: V[]; closed: boolean } => ({ world: loop.points.map(planeWorld), closed: loop.closed }))
       .filter((piece: { world: V[]; closed: boolean }): boolean => piece.world.some((p: V): boolean => norm(sub(p, centre)) < SHOULDER_PIECES_MM));
@@ -2114,7 +2214,7 @@ namespace FamilyConicArmscyeRule {
     const shifted: IPiece[] = charted.map((piece: IPiece): IPiece => ({ points: piece.points.map((q: C.P): C.P => [q[0] - qc[0], q[1] - qc[1]]), closed: piece.closed }));
     const owners: { piece: number; i: number }[] = shifted.flatMap((piece: IPiece, k: number): { piece: number; i: number }[] => Array.from({ length: piece.closed ? piece.points.length : piece.points.length - 1 }, (_: unknown, i: number): { piece: number; i: number } => ({ piece: k, i })));
     // A ray's hit on chart pieces read back to the world along the hit segment's own world points.
-    const onSegment = (pieces: readonly IPiece[], worlds: readonly (readonly (V | null)[])[], hit: { t: number; segment: number }, j: number, table: readonly { piece: number; i: number }[]): { q: C.P; p: V | null } => {
+    function onSegment(pieces: readonly IPiece[], worlds: readonly (readonly (V | null)[])[], hit: { t: number; segment: number }, j: number, table: readonly { piece: number; i: number }[]): { q: C.P; p: V | null } {
       const h: C.P = [hit.t * Math.cos((2 * Math.PI * j) / RAYS), hit.t * Math.sin((2 * Math.PI * j) / RAYS)];
       const { piece, i } = table[hit.segment]!;
       const points: C.P[] = pieces[piece]!.points;
@@ -2122,7 +2222,7 @@ namespace FamilyConicArmscyeRule {
       const w: number = ((h[0] - a![0]) * (b![0] - a![0]) + (h[1] - a![1]) * (b![1] - a![1])) / Math.max(1e-12, (b![0] - a![0]) ** 2 + (b![1] - a![1]) ** 2);
       const [pa, pb] = [worlds[piece]![i]!, worlds[piece]![(i + 1) % points.length]!];
       return { q: [h[0] + qc[0], h[1] + qc[1]], p: pa === null || pb === null ? null : add(pa, scale(sub(pb, pa), w)) };
-    };
+    }
     const envelope: { q: C.P; p: V | null }[] = cast(shifted, (): boolean => true).map((hit, j: number): { q: C.P; p: V | null } => (Number.isFinite(hit.t) ? onSegment(shifted, cutPieces.map((piece): V[] => piece.world), hit, j, owners) : { q: [NaN, NaN], p: null }));
     // The bridges: neighbouring rays whose points jump across the pocket, each read back onto the skin along the chart's straight line.
     const bridges: { from: number; gap: number; chord: number; skin: number; sag: number; points: V[] }[] = [];
@@ -2145,14 +2245,14 @@ namespace FamilyConicArmscyeRule {
     });
     const envelopeChart: C.P[] = envelope.filter((x): boolean => Number.isFinite(x.q[0])).map((x): C.P => x.q);
     // The other closed pieces (the island) and how many of their points the envelope encloses, by the crossing count in the chart.
-    const enclosed = (q: C.P): boolean => {
+    function enclosed(q: C.P): boolean {
       let inside: boolean = false;
       for (let i: number = 0, k: number = envelopeChart.length - 1; i < envelopeChart.length; k = i++) {
         const [a, b]: C.P[] = [envelopeChart[i]!, envelopeChart[k]!];
         if ((a![1] > q[1]) !== (b![1] > q[1]) && q[0] < ((b![0] - a![0]) * (q[1] - a![1])) / (b![1] - a![1]) + a![0]) inside = !inside;
       }
       return inside;
-    };
+    }
     const islands: string = charted
       .map((piece: IPiece, k: number): string => (piece.closed && k !== main ? `piece ${k}, ${area(piece.points).toFixed(0)} sq mm, ${piece.points.filter(enclosed).length} of its ${piece.points.length} points inside the envelope` : ""))
       .filter((x: string): boolean => x !== "")
@@ -2197,7 +2297,7 @@ namespace FamilyConicArmscyeRule {
     const armNormal = normalsOf(armWall);
     const railCentre: V = armAxis.at(s0 + ARM_RAIL_MM).origin as V;
     const outwardArm: number = rail.filter((p: V): boolean => dot(armNormal(p), sub(p, railCentre)) > 0).length;
-    const band = (loop: V[]): { span: number[]; angle: number[]; outward: number; at: V[] } => {
+    function band(loop: V[]): { span: number[]; angle: number[]; outward: number; at: V[] } {
       const at: V[] = resample(loop, RAYS, n);
       return {
         at,
@@ -2208,16 +2308,20 @@ namespace FamilyConicArmscyeRule {
           return dot(trunkNormal(p), sub(p, trunkAxis(station))) > 0;
         }).length,
       };
-    };
+    }
     const todayBand = band(todayP.filter((p: V | null): p is V => p !== null));
     const ruleBand = band(ruleLoop);
-    const bin = (values: number[], b: number): number[] => values.slice((b * RAYS) / 36, ((b + 1) * RAYS) / 36);
+    function bin(values: number[], b: number): number[] {
+      return values.slice((b * RAYS) / 36, ((b + 1) * RAYS) / 36);
+    }
     const worse: string[] = [];
     lines.push(
       `3. THE BANDS to today's arm ring at the ordinary margin (${ARM_RAIL_MM} mm past the arm's first knot), each loop and the ring paired by the share of their lengths from their highest points, both turning the same way about the girdle's normal; normals by each wall's winding (outward: the ring's ${outwardArm} of ${RAYS} from the arm's course, today's loop's ${todayBand.outward} and the rule's ${ruleBand.outward} of ${RAYS} from the trunk chart's course):`,
       "  per 10 deg of the share from the top: band length today | rule (mm); surface angle today | rule (deg)",
       ...Array.from({ length: 36 }, (_: unknown, b: number): string => {
-        const range = (values: number[]): string => `${Math.min(...values).toFixed(1)}..${Math.max(...values).toFixed(1)}`;
+        function range(values: number[]): string {
+          return `${Math.min(...values).toFixed(1)}..${Math.max(...values).toFixed(1)}`;
+        }
         const more: number = Math.max(...bin(ruleBand.angle, b)) - Math.max(...bin(todayBand.angle, b));
         if (more > 0) worse.push(`${b * 10}..${b * 10 + 10} deg by ${more.toFixed(1)} deg`);
         return `    ${b * 10}..${b * 10 + 10} deg: ${range(bin(todayBand.span, b))} | ${range(bin(ruleBand.span, b))} mm; ${range(bin(todayBand.angle, b))} | ${range(bin(ruleBand.angle, b))} deg${more > 0 ? `; the rule's greatest angle ${more.toFixed(1)} deg more` : ""}`;
@@ -2241,7 +2345,9 @@ namespace FamilyConicArmscyeRule {
       await fs.writeFile(file, NodeCanvasRaster.render(camera, [figure], loops, "depth", `f1 as generated | red: the rule's port loop (the chart envelope of the girdle plane's cut); blue: today's armscye loop | ${view}`).png);
       files.push(file);
     }
-    const strokes = (at: V[], colour: string, id: string): N.Curve[] => Array.from({ length: 36 }, (_: unknown, b: number): N.Curve => ({ id: id + b, points: [at[(b * RAYS) / 36]!, rail[(b * RAYS) / 36]!], closed: false, xray: true, colour }));
+    function strokes(at: V[], colour: string, id: string): N.Curve[] {
+      return Array.from({ length: 36 }, (_: unknown, b: number): N.Curve => ({ id: id + b, points: [at[(b * RAYS) / 36]!, rail[(b * RAYS) / 36]!], closed: false, xray: true, colour }));
+    }
     const bandFile: string = path.join(out, "port.bands.armpit.png");
     await fs.writeFile(bandFile, NodeCanvasRaster.render(armpitView, [figure], [...loops, { id: "rail", points: rail, closed: true, xray: true, colour: "202020" }, ...strokes(todayBand.at, "2f6fd0", "today"), ...strokes(ruleBand.at, "e01b1b", "rule")], "depth", `f1 as generated | the bands every 10 deg to today's arm ring at ${ARM_RAIL_MM} mm (black): blue today's, red the rule's | armpit`).png);
     files.push(bandFile);
@@ -2253,7 +2359,7 @@ namespace FamilyConicArmscyeRule {
   /** Where a point stands in the trunk's chart and against the axillary fold's line, for a report. */
   function where3(p: V): string {
     const c = trunkChart()(p);
-    const fold: V[] = AutoMovieHumanF1.CUTTERS[0]!.family.centres.map((q): V => [q[0], q[1], q[2]]);
+    const fold: V[] = FamilyConicAxillaSlit.centres.map((q): V => [q[0], q[1], q[2]]);
     let distance: number = Infinity;
     for (let i: number = 0; i + 1 < fold.length; ++i) {
       const e: V = sub(fold[i + 1]!, fold[i]!);
@@ -2296,7 +2402,7 @@ namespace FamilyConicArmscyeRule {
     const byRule: V = add(origin, add(scale(frame.u as V, c[0]), scale(frame.v as V, c[1])));
     const rays: V[] = ring(source.all, frame).filter((h: V | null): h is V => h !== null);
     const byRays: V = scale(rays.reduce((t: V, p: V): V => add(t, p), [0, 0, 0]), 1 / rays.length);
-    const corner = (centre: V): { s: number; corner: V; turn: number } => {
+    function corner(centre: V): { s: number; corner: V; turn: number } {
       let s: number = TURN_K * r;
       for (let i: number = 0; i < 100; ++i) {
         const next: number = TURN_K * r * AutoMovieHumanConicPose.share(AutoMovieHumanConicPose.angles([centre, add(centre, scale(n, s)), elbow])[0]!);
@@ -2304,7 +2410,7 @@ namespace FamilyConicArmscyeRule {
         s = next;
       }
       return { s, corner: add(centre, scale(n, s)), turn: degrees(AutoMovieHumanConicPose.angles([centre, add(centre, scale(n, s)), elbow])[0]!) };
-    };
+    }
     const [a, b] = [corner(byRays), corner(byRule)];
     const lines: string[] = [
       `the ring's centre by rule (the area centroid of the trunk wall's girdle cut, ${pieces.length} pieces, the largest closed loop ${area(loop.points).toFixed(0)} sq mm): ${fixed(byRule, 2)}`,
@@ -2332,7 +2438,7 @@ namespace FamilyConicArmscyeRule {
     const chart = trunkChart();
     const arms: { pose: string; ring: ReturnType<typeof armRing> }[] = [
       { pose: "reference", ring: armRing(P.frames()) },
-      { pose: "neutral", ring: armRing(P.frames(P.NEUTRAL)) },
+      { pose: "neutral", ring: armRing(P.frames(HANGING)) },
     ];
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
     const lines: string[] = [`f1 armscye ring by a thorax-fixed plane; r = upper arm girth ${UPPER_ARM_GIRTH_MM} / 2 pi = ${r.toFixed(2)} mm; GH ${fixed(P.frame("humerus").origin)}`, "the ring is fixed in the thorax: it does not move with the arm's pose, the arm's depth (the limb law holds the shoulder) or its segment lengths (GH stays)", ""];
@@ -2354,7 +2460,9 @@ namespace FamilyConicArmscyeRule {
           const past: number = Math.max(0, ...points.map((q: V): number => Math.abs(chart(q).v) - CLIP_MM));
           const clear: number = Math.min(...points.map((q: V): number => distanceTo(q, breast)));
           const centre: V = scale(points.reduce((s: V, q: V): V => add(s, q), [0, 0, 0]), 1 / points.length);
-          const turn = (arm: ReturnType<typeof armRing>): string => `${norm(sub(arm.centre, centre)).toFixed(1)} mm, ${degrees(Math.acos(Math.min(1, Math.abs(dot(arm.along, p.normal))))).toFixed(1)} deg`;
+          function turn(arm: ReturnType<typeof armRing>): string {
+            return `${norm(sub(arm.centre, centre)).toFixed(1)} mm, ${degrees(Math.acos(Math.min(1, Math.abs(dot(arm.along, p.normal))))).toFixed(1)} deg`;
+          }
           lines.push(`| ${beta} (${basis}) | ${k} (${(k * r).toFixed(1)}) | ${skin} | ${RAYS - points.length} | ${big.length} (${Math.max(0, ...jumps).toFixed(1)}) | ${Object.values(LANDMARKS).map((q: V): string => distanceTo(q, points).toFixed(1)).join(" / ")} | ${past.toFixed(1)} | ${clear.toFixed(1)}${clear < CLEAR_MM ? " TOO NEAR" : ""} | ${turn(arms[0]!.ring)} | ${turn(arms[1]!.ring)} |`);
           // A ray that met no skin is drawn at the next ray's hit, so the drawn ring stays closed.
           const first: V = points[0]!;
@@ -2368,11 +2476,13 @@ namespace FamilyConicArmscyeRule {
     await fs.mkdir(out, { recursive: true });
     NodeCanvasRaster.initialize();
     const gh: V = P.frame("humerus").origin as V;
-    const crop = (m: IAutoMovieMillimeterMesh, radius: number, k: number): N.Mesh => {
+    function crop(m: IAutoMovieMillimeterMesh, radius: number, k: number): N.Mesh {
       const positions: number[] = [];
       const indices: number[] = [];
       const remap: Map<number, number> = new Map();
-      const near = (i: number): boolean => norm(sub([m.positions[3 * i]! * k, m.positions[3 * i + 1]! * k, m.positions[3 * i + 2]! * k], gh)) <= radius;
+      function near(i: number): boolean {
+        return norm(sub([m.positions[3 * i]! * k, m.positions[3 * i + 1]! * k, m.positions[3 * i + 2]! * k], gh)) <= radius;
+      }
       for (let t: number = 0; t + 2 < m.indices.length; t += 3) {
         const tri: number[] = [m.indices[t]!, m.indices[t + 1]!, m.indices[t + 2]!];
         if (!tri.every(near)) continue;
@@ -2387,7 +2497,7 @@ namespace FamilyConicArmscyeRule {
         }
       }
       return { id: "skin", positions, indices, colour: [0.64, 0.65, 0.67] };
-    };
+    }
     const pieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.create();
     const generatedIndices: number[] = [];
     let offset: number = 0;

@@ -44,14 +44,7 @@ export namespace IAutoMovieHumanSegmentFrame {
    * named tree. The outer array is borrowed readonly; frame objects remain
    * mutable.
    */
-  export type ChainSegments = readonly {
-    /** Segment identity used to resolve its parent and pose. */
-    name: string;
-    /** Parent segment identity; null marks the root. */
-    parent: string | null;
-    /** Segment frame in the common reference coordinates, millimetres. */
-    frame: IAutoMovieHumanSegmentFrame;
-  }[];
+  export type ChainSegments = readonly IChainSegmentsItem[];
 
   /**
    * The rotation lookup supplied to AutoMovieHumanSegmentFrame.world. A
@@ -91,4 +84,14 @@ export namespace IAutoMovieHumanSegmentFrame {
    * atan2(-R[0][1], -R[2][1])`, `c = atan2(-R[1][0], R[1][2])`.
    */
   export type EulerYXYResult = [number, number, number];
+
+  /** One element of `ChainSegments`. */
+  export interface IChainSegmentsItem {
+    /** Segment identity used to resolve its parent and pose. */
+    name: string;
+    /** Parent segment identity; null marks the root. */
+    parent: string | null;
+    /** Segment frame in the common reference coordinates, millimetres. */
+    frame: IAutoMovieHumanSegmentFrame;
+  }
 }

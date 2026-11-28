@@ -24,62 +24,24 @@ export interface IAutoMovieHumanSectionSource {
    * parameter owns endpoint regularity; a closing point alone does not certify
    * a final G2 surface. Absent, both ends are open sections.
    */
-  pole?:
-    | {
-        /**
-         * Discriminant selecting the lower end, upper end, or both ends of the
-         * source axis.
-         */
-        end: "bottom" | "top";
-        /** Physical station along this part's declared source axis, millimetres. */
-        station: number;
-      }
-    | {
-        /**
-         * Discriminant selecting the lower end, upper end, or both ends of the
-         * source axis.
-         */
-        end: "both";
-        /** Lower pole station along the physical source axis, millimetres. */
-        bottom: number;
-        /** Upper pole station along the physical source axis, millimetres. */
-        top: number;
-      };
+  pole?: IAutoMovieHumanSectionSource.IPole;
 
   /**
    * Optional closing-knot jets, in the whole source's normalized root/angle
    * parameter and edge-value units. A physical station derivative at a pole
    * remains singular.
    */
-  poleJets?: {
-    /**
-     * Optional jets at the lower pole, in the whole source's normalized
-     * parameter and the parent scalar's units.
-     */
-    bottom?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IKnot["jet"]>;
-    /**
-     * Optional jets at the upper pole, in the whole source's normalized
-     * parameter and the parent scalar's units.
-     */
-    top?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IKnot["jet"]>;
-  };
+  poleJets?: IAutoMovieHumanSectionSource.IPoleJets<
+    IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IKnot["jet"]>
+  >;
 
   /**
    * Optional direct-fullness jets at the same physical end knots; normalization
    * uses the fullness outline's whole station span.
    */
-  fullnessPoleJets?: {
-    /**
-     * Optional jets at the lower pole, in the whole source's normalized
-     * parameter and the parent scalar's units.
-     */
-    bottom?: IAutoMovieViewPart.IKnot["jet"];
-    /**
-     * Optional jets at the upper pole, in the whole source's normalized
-     * parameter and the parent scalar's units.
-     */
-    top?: IAutoMovieViewPart.IKnot["jet"];
-  };
+  fullnessPoleJets?: IAutoMovieHumanSectionSource.IPoleJets<
+    IAutoMovieViewPart.IKnot["jet"]
+  >;
 
   /**
    * Sourced departures of each quarter's shoulder, knots by station; absent
@@ -114,4 +76,43 @@ export interface IAutoMovieHumanSectionSource {
 
   /** Widest spacing between layers, mm. */
   gap: number;
+}
+
+export namespace IAutoMovieHumanSectionSource {
+  export type IPole = ISinglePole | IDoublePole;
+
+  export type ISinglePole = {
+    /**
+     * Discriminant selecting the lower end, upper end, or both ends of the
+     * source axis.
+     */
+    end: "bottom" | "top";
+    /** Physical station along this part's declared source axis, millimetres. */
+    station: number;
+  };
+
+  export interface IDoublePole {
+    /**
+     * Discriminant selecting the lower end, upper end, or both ends of the
+     * source axis.
+     */
+    end: "both";
+    /** Lower pole station along the physical source axis, millimetres. */
+    bottom: number;
+    /** Upper pole station along the physical source axis, millimetres. */
+    top: number;
+  }
+
+  export type IPoleJets<T> = {
+    /**
+     * Optional jets at the lower pole, in the whole source's normalized
+     * parameter and the parent scalar's units.
+     */
+    bottom?: T;
+    /**
+     * Optional jets at the upper pole, in the whole source's normalized
+     * parameter and the parent scalar's units.
+     */
+    top?: T;
+  };
 }

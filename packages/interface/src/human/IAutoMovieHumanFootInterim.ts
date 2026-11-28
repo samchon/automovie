@@ -28,6 +28,8 @@ export namespace IAutoMovieHumanFootInterim {
     source: IAutoMovieHumanFootSource.ISource;
   }
 
+  export type IAnkleInput = IAutoMovieHumanLegWalk.IDefinition | IAnkleSource;
+
   /**
    * The foot input and all five toe sources sharing its actual floor frame and
    * metatarsal support origin, before loft or skin construction.
@@ -68,8 +70,7 @@ export namespace IAutoMovieHumanFootInterim {
     controls: IAutoMovieHumanSiteControls.IOutput;
 
     /**
-     * Publish the actual foot only on explicit original/assembly demand,
-     * retaining one identical result.
+     * Publish the same prepared controls on explicit original or assembly demand.
      */
     definition(): IAutoMovieHumanSourceDefinition;
   }
@@ -83,7 +84,7 @@ export namespace IAutoMovieHumanFootInterim {
     name: "left" | "right",
     d: IAutoMovieHumanFootFrame.IDimensions,
     ankle: AutoMovieVector3Tuple,
-    leg: IAutoMovieHumanLegWalk.IDefinition | IAnkleSource,
+    leg: IAnkleInput,
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ];

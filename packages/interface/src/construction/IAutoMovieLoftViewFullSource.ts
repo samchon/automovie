@@ -31,6 +31,13 @@ export namespace IAutoMovieLoftViewFullSource {
      */
     readonly domain: readonly [number, number];
     /**
+     * Prepare physical station s in millimetres once and return a reader of
+     * fresh world points in millimetres by polar phase t in radians. It reads
+     * the same values as {@link point}.
+     */
+    pointAt(s: number): (t: number) => AutoMovieVector3Tuple;
+
+    /**
      * Read a fresh world point in millimetres at physical station s in
      * millimetres and polar phase t in radians. This value-only operation reads
      * the axis value and applies admitted relief. A valid collapsed pole

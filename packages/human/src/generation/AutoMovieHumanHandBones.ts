@@ -62,13 +62,7 @@ export namespace AutoMovieHumanHandBones {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieHumanHandBones.IOutput {
     if (
-      !(
-        scale > 0 &&
-        given.length > given.palm &&
-        given.palm > AutoMovieHumanHandJoints.STYLION * scale &&
-        given.breadth > 0 &&
-        given.thumb > 0
-      )
+      scale <= 0 || given.length <= given.palm || given.palm <= AutoMovieHumanHandJoints.STYLION * scale || given.breadth <= 0 || given.thumb <= 0
     )
       throw new Error(
         "A hand needs positive dimensions with hand length beyond its palm",
@@ -123,18 +117,19 @@ export namespace AutoMovieHumanHandBones {
       centres.push(edge - (packing * width) / 2);
       edge -= packing * width + gap;
     }
-    const point: (a: number, b: number, c?: number) => AutoMovieVector3Tuple = (
+    function point(
       a: number,
       b: number,
       c: number = 0,
-    ): AutoMovieVector3Tuple =>
-      V.plus(
+    ): AutoMovieVector3Tuple {
+      return V.plus(
         wrist,
         V.plus(
           V.scale(along, a),
           V.plus(V.scale(across, b), V.scale(frame.palmar, c)),
         ),
       );
+    }
     const mcps: AutoMovieVector3Tuple[] = centres.map(
       (b: number, index: number): AutoMovieVector3Tuple =>
         point(reach - third + METACARPALS[index + 1]! * third, b - centres[1]!),
@@ -208,7 +203,7 @@ export namespace AutoMovieHumanHandBones {
       cmc,
       V.scale(metacarpal, METACARPALS[0]! * third),
     );
-    const rest: { mcp: number; ip: number } =
+    const rest: IOfRest =
       AutoMovieHumanHandPosture.thumbRest();
     const proximal: AutoMovieVector3Tuple = bend(
       metacarpal,
@@ -317,6 +312,8 @@ export namespace AutoMovieHumanHandBones {
       V.norm(V.sub(mcp, wrist));
     return V.plus(mcp, V.scale(V.unit(V.sub(pip, mcp)), after));
   }
+
+  interface IOfRest { mcp: number; ip: number }
 }
 
 /*

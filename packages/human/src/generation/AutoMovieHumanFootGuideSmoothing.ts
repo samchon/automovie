@@ -55,20 +55,20 @@ export namespace AutoMovieHumanFootGuideSmoothing {
     spread.sort((p: number, q: number): number => p - q);
     const median: number = spread[Math.floor(spread.length / 2)]!;
     const sigma: number = MAD * median;
-    if (!(sigma > 0)) return out;
+    if (sigma <= 0) return out;
     const target: number = (n - 2) * dims * sigma * sigma;
 
     // The weight that meets the discrepancy, by bisection of its logarithm:
     // the residual grows with the weight.
     const h: number[] = Array.from({ length: n - 1 }, (_: unknown, i: number): number => t[i + 1]! - t[i]!);
-    const residual = (alpha: number): number => {
+    function residual(alpha: number): number {
       const g: number[][] = solve(h, y, alpha);
       let sum: number = 0;
       g.forEach((p: number[], i: number): void => {
         for (let c: number = 0; c < dims; c++) sum += (y[i]![c]! - p[c]!) ** 2;
       });
       return sum;
-    };
+    }
     const span: number = t[n - 1]! - t[0]!;
     let lo: number = Math.log(WEIGHT_LEAST * span ** 3);
     let hi: number = Math.log(WEIGHT_MOST * span ** 3);
@@ -94,15 +94,17 @@ export namespace AutoMovieHumanFootGuideSmoothing {
     const dims: number = y[0]!.length;
 
     // Q (n by m): column j holds the second difference about knot j + 1.
-    const q = (i: number, j: number): number => {
+    function q(i: number, j: number): number {
       if (i === j) return 1 / h[j]!;
       if (i === j + 1) return -1 / h[j]! - 1 / h[j + 1]!;
       if (i === j + 2) return 1 / h[j + 1]!;
       return 0;
-    };
+    }
 
     // The inverse weights: the end knots are pinned.
-    const free = (i: number): number => (i === 0 || i === n - 1 ? 0 : 1);
+    function free(i: number): number {
+      return (i === 0 || i === n - 1 ? 0 : 1);
+    }
 
     // A = R + alpha Q^T P Q, banded of half width 2, written dense (m is a few dozen).
     const A: number[][] = Array.from({ length: m }, (): number[] => new Array<number>(m).fill(0));

@@ -121,13 +121,16 @@ export namespace AutoMovieHumanLimbFrame {
     const a: ReturnType<typeof controls> = controls(before, order);
     const b: ReturnType<typeof controls> = controls(after, order);
     const span: number = after.station - before.station;
-    const slope = (lo: readonly number[], hi: readonly number[]): number[] =>
-      lo.map((v: number, i: number): number => (hi[i]! - v) / span);
-    const flat = (f: IAutoMovieLoftSectionFrame): number[] => [
+    function slope(lo: readonly number[], hi: readonly number[]): number[] {
+      return lo.map((v: number, i: number): number => (hi[i]! - v) / span);
+    }
+    function flat(f: IAutoMovieLoftSectionFrame): number[] {
+      return [
       ...f.origin,
       ...f.u,
       ...f.v,
     ];
+    }
     const d: number[] = slope(flat(before.frame), flat(after.frame));
     return {
       y: here.station,

@@ -1,7 +1,5 @@
-import {
-  AutoMovieEngineLoftFrame,
-  AutoMovieEngineViewOutline,
-} from "@automovie/engine";
+import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
+import { AutoMovieEngineLoftFrame, AutoMovieEngineViewOutline } from "@automovie/engine";
 import { AutoMovieHumanConicSection as Section } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -10,16 +8,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-
-/**
- * Observe original definitions independently of section/mesh admission; no
- * curve is recovered from a skin.
- */
+/** Observe original definitions independently of section/mesh admission; no curve is recovered from a skin. */
 export namespace FamilyConicOriginalCatalog {
   /**
-   * Actual source owner, optionally paired with the invocation's fixed
-   * authored-F1 counterpart.
+   * Actual source owner, optionally paired with the invocation's fixed authored-F1 counterpart.
    *
    * @evidence contracts/development/design.md#principled-representation Actual source identity and existing family factories identify before-cutter definitions; fixed authored counterparts remain distinct from private-reference surfaces.
    * @evidence contracts/development/design.md#minimal-and-owned-surface SourceCapture supplies the production family reader and declared role; optional raw family controls are borrowed from Human.
@@ -30,28 +22,16 @@ export namespace FamilyConicOriginalCatalog {
     /** Logical source identity, including its actual reflected name. */
     id: string;
 
-    /**
-     * Before-cutter family scope is distinct from a construction's applied
-     * cutter.
-     */
+    /** Before-cutter family scope is distinct from a construction's applied cutter. */
     role: "family-original" | "cutter-family-original";
 
-    /**
-     * Actual existing family factory; one failure does not hide other
-     * originals.
-     */
+    /** Actual existing family factory; one failure does not hide other originals. */
     read: () => IAutoMovieViewPart;
 
-    /**
-     * Existing fixed F1 source factory for matched chart framing; absence stays
-     * unavailable.
-     */
+    /** Existing fixed F1 source factory for matched chart framing; absence stays unavailable. */
     reference?: () => IAutoMovieViewPart;
 
-    /**
-     * Borrowed original control declaration, not a reverse fit to sampled
-     * geometry.
-     */
+    /** Borrowed original control declaration, not a reverse fit to sampled geometry. */
     family?: IAutoMovieHumanConicLoft.IFamily;
   }
 
@@ -64,37 +44,22 @@ export namespace FamilyConicOriginalCatalog {
    * @evidence contracts/development/common.md#meaningful-documentation Members document units, normalized jets, original knots and failure cause.
    */
   export interface IScalar {
-    /**
-     * Source path, such as family/front.positive or
-     * family/fullness.pieces[0][0].angle.
-     */
+    /** Source path, such as family/front.positive or family/fullness.pieces[0][0].angle. */
     id: string;
 
     /** Owning actual source name. */
     owner: string;
 
-    /**
-     * Scalar units; radians and shares are never interpreted as physical
-     * millimetres.
-     */
+    /** Scalar units; radians and shares are never interpreted as physical millimetres. */
     unit: "mm" | "rad" | "share";
 
-    /**
-     * Exact interpolation knots/normalized jets/range/parameter, borrowed
-     * unchanged.
-     */
+    /** Exact interpolation knots/normalized jets/range/parameter, borrowed unchanged. */
     definition: IAutoMovieViewPart.IOutline;
 
-    /**
-     * Existing Outline.at observations, with parameter/station derivative
-     * qualifications intact.
-     */
+    /** Existing Outline.at observations, with parameter/station derivative qualifications intact. */
     readings: IAutoMovieViewOutline.IReading[];
 
-    /**
-     * First failing premise, or null when these scalar observations were
-     * available.
-     */
+    /** First failing premise, or null when these scalar observations were available. */
     cause: string | null;
   }
 
@@ -116,16 +81,12 @@ export namespace FamilyConicOriginalCatalog {
     /** Actual scalar definitions and runtime-only axis reader. */
     definition: IAutoMovieViewPart;
 
-    /**
-     * Fixed authored counterpart, never a private-reference mesh or a
-     * generated-case fit.
-     */
+    /** Fixed authored counterpart, never a private-reference mesh or a generated-case fit. */
     reference: IAutoMovieViewPart | null;
   }
 
   /**
-   * Original height and station-shift controls in their station-mm/phase-radian
-   * material chart.
+   * Original height and station-shift controls in their station-mm/phase-radian material chart.
    *
    * @evidence contracts/development/design.md#principled-representation The existing loft relief type preserves height and station-shift controls in station-mm/phase-radian material coordinates.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Metadata consumes the borrowed engine definition under the exact source/feature owner.
@@ -144,8 +105,7 @@ export namespace FamilyConicOriginalCatalog {
   }
 
   /**
-   * Bounded source evidence; a missing definition remains named and
-   * unavailable.
+   * Bounded source evidence; a missing definition remains named and unavailable.
    *
    * @evidence contracts/development/design.md#principled-representation Borrowed original parts/scalars/nets/family data, world-metre guide samples and named unavailable rows represent one observation lifetime.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Source, raw and realized consumers share this original catalog while the engine and Human own all geometric types.
@@ -153,16 +113,10 @@ export namespace FamilyConicOriginalCatalog {
    * @evidence contracts/development/common.md#meaningful-documentation Members distinguish original definitions, sampling units, guide points and explicit failures.
    */
   export interface IResult {
-    /**
-     * Actual source declarations, independent of successful loft/mesh
-     * admission.
-     */
+    /** Actual source declarations, independent of successful loft/mesh admission. */
     parts: IPart[];
 
-    /**
-     * Fixed authored definitions survive an unavailable actual factory
-     * independently.
-     */
+    /** Fixed authored definitions survive an unavailable actual factory independently. */
     counterparts: {
       id: string;
       role: IEntry["role"];
@@ -172,16 +126,10 @@ export namespace FamilyConicOriginalCatalog {
     /** Every named scalar, including a failed original with its raw controls. */
     scalars: IScalar[];
 
-    /**
-     * Original feature control declarations, without fabricated control-site
-     * geometry.
-     */
+    /** Original feature control declarations, without fabricated control-site geometry. */
     nets: INet[];
 
-    /**
-     * Existing family controls; native axis handles are not inferred from
-     * these.
-     */
+    /** Existing family controls; native axis handles are not inferred from these. */
     families: {
       id: string;
       definition: Pick<
@@ -203,23 +151,14 @@ export namespace FamilyConicOriginalCatalog {
       samplingUnits: { pitch: "mm"; phase: "rad"; turn: "rad" };
     }[];
 
-    /**
-     * Actual axis/extreme-guide value lines in world metres, distinct from raw
-     * loft rings.
-     */
+    /** Actual axis/extreme-guide value lines in world metres, distinct from raw loft rings. */
     curves: N.Curve[];
 
-    /**
-     * Missing factories/readings/metadata are not replaced by rings, zeros or
-     * another case.
-     */
+    /** Missing factories/readings/metadata are not replaced by rings, zeros or another case. */
     unavailable: { id: string; cause: string }[];
   }
 
-  /**
-   * Reuse the scalar owner's named knots and analytic extrema plus bounded
-   * display samples.
-   */
+  /** Reuse the scalar owner's named knots and analytic extrema plus bounded display samples. */
   function stations(outline: IAutoMovieViewOutline.IOutline): number[] {
     const [a, b]: readonly [number, number] = outline.domain;
     return [
@@ -238,10 +177,7 @@ export namespace FamilyConicOriginalCatalog {
       .sort((a: number, b: number): number => a - b);
   }
 
-  /**
-   * Keep unavailable readers named; a missing point never joins two surviving
-   * fragments.
-   */
+  /** Keep unavailable readers named; a missing point never joins two surviving fragments. */
   function line(
     result: IResult,
     id: string,
@@ -252,7 +188,7 @@ export namespace FamilyConicOriginalCatalog {
   ): void {
     let points: N.Point[] = [];
     let fragment: number = 0;
-    const flush: () => void = (): void => {
+    function flush(): void {
       if (points.length >= 2)
         result.curves.push({
           id: fragment === 0 ? id : id + "/fragment/" + fragment,
@@ -263,7 +199,7 @@ export namespace FamilyConicOriginalCatalog {
         });
       points = [];
       fragment++;
-    };
+    }
     for (const s of at) {
       try {
         const value: readonly number[] = read(s);
@@ -282,8 +218,7 @@ export namespace FamilyConicOriginalCatalog {
   }
 
   /**
-   * Observe each original scalar and its own axis before any loft/mesh
-   * admission.
+   * Observe each original scalar and its own axis before any loft/mesh admission.
    *
    * @evidence contracts/development/implementation.md#principled-implementation Existing Outline.create/at/criticalStations preserve original scalar parameters and qualified jets; axis.at and Frame.place supply actual world guides including transverse touch. Original controls remain borrowed rather than inferred from a ring.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Actual factories precede exhaustive scalar/control enumeration, then value-only axis/guides; failures remain at their own source path.
@@ -389,17 +324,12 @@ export namespace FamilyConicOriginalCatalog {
         ...(part.pole === "top" || part.pole === "both" ? { top: last } : {}),
       };
       const prepared: Map<string, IAutoMovieViewOutline.IOutline> = new Map();
-      const scalar: (
+      function scalar(
         path: string,
         unit: IScalar["unit"],
         definition: IAutoMovieViewPart.IOutline,
         radial: boolean,
-      ) => void = (
-        path: string,
-        unit: IScalar["unit"],
-        definition: IAutoMovieViewPart.IOutline,
-        radial: boolean,
-      ): void => {
+      ): void {
         const row: IScalar = {
           id: entry.id + "/" + path,
           owner: entry.id,
@@ -410,31 +340,27 @@ export namespace FamilyConicOriginalCatalog {
         };
         result.scalars.push(row);
         try {
-          const sourceResult = AutoMovieEngineViewOutline.create(
-            definition,
-            radial ? ends : {},
-          );
-          const source:
-            | IAutoMovieViewOutline.IOutline
-            | IAutoMovieViewOutline.IFailure = sourceResult.success
-            ? sourceResult.value
-            : sourceResult;
-          if ("contract" in source) throw new Error(source.detail);
+          const created: IAutoMovieViewOutline.IResult =
+            AutoMovieEngineViewOutline.create(definition, radial ? ends : {});
+          if (!created.success) throw new Error(created.detail);
+          const source: IAutoMovieViewOutline.IOutline = created.value;
           prepared.set(path, source);
           for (const s of stations(source)) {
-            const valueResult = AutoMovieEngineViewOutline.at(source, s);
-            const value: IAutoMovieViewOutline.IReading | string =
-              valueResult.success ? valueResult.value : valueResult.reason;
-            if (typeof value === "string") {
-              row.cause ??= value;
-              result.unavailable.push({ id: row.id + "@" + s, cause: value });
-            } else row.readings.push(value);
+            const value: ReturnType<typeof AutoMovieEngineViewOutline.at> =
+              AutoMovieEngineViewOutline.at(source, s);
+            if (!value.success) {
+              row.cause ??= value.reason;
+              result.unavailable.push({
+                id: row.id + "@" + s,
+                cause: value.reason,
+              });
+            } else row.readings.push(value.value);
           }
         } catch (error: unknown) {
           row.cause = error instanceof Error ? error.message : String(error);
           result.unavailable.push({ id: row.id, cause: row.cause });
         }
-      };
+      }
       scalar("front.positive", "mm", part.front.positive, true);
       scalar("front.negative", "mm", part.front.negative, true);
       scalar("side.positive", "mm", part.side.positive, true);
@@ -449,15 +375,12 @@ export namespace FamilyConicOriginalCatalog {
           (value: IAutoMovieViewPart.IOutline, q: number): void =>
             scalar("fullness.touch[" + q + "]", "mm", value, true),
         );
-        const split: (
-          path: string,
-          value: IAutoMovieViewPart.ISplit,
-        ) => void = (path: string, value: IAutoMovieViewPart.ISplit): void => {
+        function split(path: string, value: IAutoMovieViewPart.ISplit): void {
           scalar(path + ".u", "mm", value.u, true);
           scalar(path + ".v", "mm", value.v, true);
           scalar(path + ".angle", "rad", value.angle, false);
           scalar(path + ".shoulder", "share", value.shoulder, false);
-        };
+        }
         top.splits?.forEach(
           (value: IAutoMovieViewPart.ISplit, q: number): void =>
             split("fullness.splits[" + q + "]", value),
@@ -504,21 +427,19 @@ export namespace FamilyConicOriginalCatalog {
         "d08000",
         true,
       );
-      const value: (path: string, s: number) => number = (
+      function value(
         path: string,
         s: number,
-      ): number => {
+      ): number {
         const source: IAutoMovieViewOutline.IOutline | undefined =
           prepared.get(path);
         if (source === undefined)
           throw new Error("Original scalar unavailable: " + path);
-        const valueResult = AutoMovieEngineViewOutline.value(source, s);
-        const result: number | string = valueResult.success
-          ? valueResult.value
-          : valueResult.reason;
-        if (typeof result === "string") throw new Error(result);
-        return result;
-      };
+        const result: ReturnType<typeof AutoMovieEngineViewOutline.value> =
+          AutoMovieEngineViewOutline.value(source, s);
+        if (!result.success) throw new Error(result.reason);
+        return result.value;
+      }
       const paths: readonly string[] = [
         "front.positive",
         "side.positive",
@@ -547,8 +468,8 @@ export namespace FamilyConicOriginalCatalog {
         );
       }
       if (part.fullness.kind === "top") {
-        const point: (path: string) => void = (path: string): void =>
-          line(
+        function point(path: string): void {
+          return line(
             result,
             entry.id + "/guide/" + path,
             at,
@@ -560,6 +481,7 @@ export namespace FamilyConicOriginalCatalog {
               ),
             "6d3c9e",
           );
+        }
         part.fullness.splits?.forEach(
           (_: IAutoMovieViewPart.ISplit, q: number): void =>
             point("fullness.splits[" + q + "]"),

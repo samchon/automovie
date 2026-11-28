@@ -88,14 +88,16 @@ export namespace AutoMovieHumanLoftAperture {
     margin: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanLoftApertureConstruction.IOutline {
     const f: AutoMovieVector3Tuple = aperture.forward;
-    const cross = (
+    function cross(
       a: Readonly<AutoMovieVector3Tuple>,
       b: Readonly<AutoMovieVector3Tuple>,
-    ): AutoMovieVector3Tuple => [
+    ): AutoMovieVector3Tuple {
+      return [
       a[1] * b[2] - a[2] * b[1],
       a[2] * b[0] - a[0] * b[2],
       a[0] * b[1] - a[1] * b[0],
     ];
+    }
     let lateral: AutoMovieVector3Tuple = cross(f, [0, 1, 0]);
     if (Math.hypot(...lateral) < 0.42) lateral = cross(f, [1, 0, 0]);
     const length: number = Math.hypot(...lateral);
@@ -309,10 +311,12 @@ export namespace AutoMovieHumanLoftAperture {
       (): number[] => [],
     );
     const bands: number[][] = Array.from({ length: rows }, (): number[] => []);
-    const column = (u: number): number =>
-      Math.min(columns - 1, Math.max(0, Math.floor((u - box[0]) / size)));
-    const rowOf = (v: number): number =>
-      Math.min(rows - 1, Math.max(0, Math.floor((v - box[1]) / size)));
+    function column(u: number): number {
+      return Math.min(columns - 1, Math.max(0, Math.floor((u - box[0]) / size)));
+    }
+    function rowOf(v: number): number {
+      return Math.min(rows - 1, Math.max(0, Math.floor((v - box[1]) / size)));
+    }
     for (let i: number = 0; i < n; i++) {
       const a: [number, number] = points[(i + n - 1) % n]!;
       const c: [number, number] = points[i]!;

@@ -31,10 +31,7 @@ export namespace AutoMovieHumanHandParentRead {
     const roots: number[] = [];
     function residual(station: number): number {
       const frame: Frame = parent.part.axis.at(station);
-      return V.dot(
-        V.sub(point, frame.origin),
-        AutoMovieEngineViewAxis.normal(frame),
-      );
+      return V.dot(V.sub(point, frame.origin), AutoMovieEngineViewAxis.normal(frame));
     }
     for (let index: number = 1; index < parent.stations.length; index++) {
       const before: IAutoMovieHumanHandParent.IOutput["stations"][number] =
@@ -67,13 +64,9 @@ export namespace AutoMovieHumanHandParentRead {
       const delta: AutoMovieVector3Tuple = V.sub(point, frame.origin);
       const squared: number = V.dot(delta, delta);
       if (squared >= distance) continue;
-      const valuesResult = AutoMovieEngineLoftViewRead.values(
-        parent.source,
-        station,
-      );
-      const values: IAutoMovieLoftViewRead.IValues | string =
-        valuesResult.success ? valuesResult.value : valuesResult.reason;
-      if (typeof values === "string") throw new Error(values);
+      const valuesResult = AutoMovieEngineLoftViewRead.values(parent.source, station);
+      if (!valuesResult.success) throw new Error(valuesResult.reason);
+      const values = valuesResult.value;
       let zero: boolean = false;
       if (!values.extents.every((extent: number): boolean => extent > 0)) {
         const pole: boolean =
@@ -97,22 +90,17 @@ export namespace AutoMovieHumanHandParentRead {
       ];
       const angle: number = Math.atan2(local[1], local[0]);
       const phase: number = angle < 0 ? angle + 2 * Math.PI : angle;
-      const jetsResult = AutoMovieEngineLoftViewRead.jets(
-        parent.source,
-        station,
-      );
+      const jets = AutoMovieEngineLoftViewRead.jets(parent.source, station);
       best = {
         kind: zero ? "pole" : "regular",
         station,
         frame,
         local,
         values,
-        jets: jetsResult.success ? jetsResult.value : jetsResult.reason,
+        jets,
         axisJet: parent.part.axis.jet?.(station) ?? null,
         margin:
-          (zero
-            ? 0
-            : AutoMovieEngineViewSection.radius(section(values), phase)[0]) -
+          (zero ? 0 : AutoMovieEngineViewSection.radius(section(values), phase)[0]) -
           Math.hypot(...local),
       };
       distance = squared;
@@ -124,12 +112,11 @@ export namespace AutoMovieHumanHandParentRead {
   export function section(
     values: IAutoMovieLoftViewRead.IValues,
   ): IAutoMovieViewSection.ISection {
-    const section: IAutoMovieViewSection.ISection =
-      AutoMovieEngineViewSection.bare(
-        { extents: values.extents as Quarters },
-        values.shoulders as Quarters,
-      );
-    const fault: string | null = AutoMovieEngineViewSection.fault(section);
+    const section: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
+      { extents: values.extents as Quarters },
+      values.shoulders as Quarters,
+    );
+    const fault: string | null = AutoMovieEngineViewSection.geometryFault(section);
     if (fault !== null) throw new Error(fault);
     return section;
   }

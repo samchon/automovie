@@ -149,7 +149,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     const n: number = chain.closed
       ? chain.points.length / 3
       : (chain.points.length - 1) / 3;
-    if (!(Number.isInteger(n) && n >= 1))
+    if (!Number.isInteger(n) || n < 1)
       throw new Error(
         "A Bézier chain needs 3n + 1 points (open) or 3n (closed)",
       );
@@ -168,7 +168,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     b: IAutoMovieHumanArmCurveSpec.IHermiteKnot,
   ): AutoMovieVector3Tuple[] {
     const h: number = b.q - a.q;
-    if (!(h > 0)) throw new Error("A quintic Hermite span needs increasing q");
+    if (h <= 0) throw new Error("A quintic Hermite span needs increasing q");
     function c(f: (k: number) => number): AutoMovieVector3Tuple {
       return [f(0), f(1), f(2)];
     }
@@ -226,7 +226,7 @@ export namespace AutoMovieHumanArmCurveSpec {
   /** Unit vector; throws on a zero vector instead of substituting one. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     const n: number = Math.hypot(a[0], a[1], a[2]);
-    if (!(n > 0)) throw new Error("Zero direction in an arm frame");
+    if (n <= 0) throw new Error("Zero direction in an arm frame");
     return [a[0] / n, a[1] / n, a[2] / n];
   }
 

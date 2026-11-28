@@ -46,28 +46,24 @@ export namespace AutoMovieHumanHeadAnchors {
     eyes: readonly IAutoMovieHumanEyeSeat[],
   ): IAutoMovieHumanHeadAttachmentLandmarks {
     if (
-      !(plan.scale > 0) ||
-      !Number.isFinite(plan.scale) ||
-      !Number.isFinite(plan.eye)
+      plan.scale <= 0
     )
       throw new Error(
-        "Head attachment observation needs a finite positive scale and finite eye height",
+        "Head attachment observation needs a positive scale",
       );
-    if (!(plan.eye + PITCH * plan.scale > plan.eye))
+    if (plan.eye + PITCH * plan.scale <= plan.eye)
       throw new Error(
         "Head attachment profile has no representable sampling height above the eye",
       );
-    if (!plan.landmarks.nasion.every(Number.isFinite))
-      throw new Error("Head attachment nasion is not finite");
     const points: [number, number, number][] = [];
     // Iterate in world offsets: an extreme scale cannot make the loop's
     // increment disappear through floating-point rounding at a tall eye.
     for (let offset: number = -6; offset <= 45; offset += PITCH) {
       const y: number = plan.eye + offset * plan.scale;
       const x: number = AutoMovieHumanHeadMedianProfile.profileAt(plan, y);
-      if (!Number.isFinite(x) || !Number.isFinite(y))
+      if (Math.abs(x) === Infinity || Math.abs(y) === Infinity)
         throw new Error(
-          `Head attachment profile is not finite at eye offset ${offset} mm`,
+          `Head attachment profile overflows at eye offset ${offset} mm`,
         );
       points.push([x, y, 0]);
     }

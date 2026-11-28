@@ -43,7 +43,7 @@ export namespace AutoMovieHumanArmShoulder {
     const hi: number = upper.layers[upper.layers.length - 1]!.y;
     const radius: number = rootRadius(upper, calibration, side);
     const below: number = AutoMovieHumanArmBones.ACROMION * acromionRadiale;
-    const deltoid = (y: number): AutoMovieVector3Tuple => {
+    function deltoid(y: number): AutoMovieVector3Tuple {
       const cap: AutoMovieVector3Tuple[] = AutoMovieEngineLoftChain.ring(
         upper,
         Math.min(hi, Math.max(lo, y)),
@@ -62,11 +62,11 @@ export namespace AutoMovieHumanArmShoulder {
         y,
         s * (lateral - radius),
       ];
-    };
+    }
 
     // The point the vertical through the centre leaves the shoulders' skin:
     // the highest section holding it.
-    const top = (x: number, z: number, from: number): number => {
+    function top(x: number, z: number, from: number): number {
       let a: number = Math.max(lo, from);
       let b: number = hi;
       if (!inside(AutoMovieEngineLoftChain.ring(upper, a, PHASES), x, z)) return a;
@@ -76,7 +76,7 @@ export namespace AutoMovieHumanArmShoulder {
         else b = m;
       }
       return (a + b) / 2;
-    };
+    }
 
     // The centre's height and its place across the body settle in turns:
     // each moves the other by a share of its own change.

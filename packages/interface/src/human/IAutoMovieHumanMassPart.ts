@@ -77,18 +77,7 @@ export namespace IAutoMovieHumanMassPart {
      * the share of every footprint edge (up, lateral, down, medial) left there
      * in `(0, 1]`.
      */
-    profile: {
-      /**
-       * Fraction of the mass's apex amplitude reached by this profile row, in
-       * (0, 1).
-       */
-      at: number;
-      /**
-       * Remaining fractions of the up, lateral, down and medial footprint edges
-       * at this height, each in (0, 1].
-       */
-      shares: [number, number, number, number];
-    }[];
+    profile: IInputProfileItem[];
 
     /**
      * The sourced conic shoulder of the sections, or the ellipse's
@@ -143,5 +132,19 @@ export namespace IAutoMovieHumanMassPart {
      * callers.
      */
     massConnection?: IAutoMovieHumanMassSource.IConnection;
+  }
+
+  /** One element of `profile` of `IInput`. */
+  export interface IInputProfileItem {
+    /**
+     * Fraction of the mass's apex amplitude reached by this profile row, in
+     * (0, 1).
+     */
+    at: number;
+    /**
+     * Remaining fractions of the up, lateral, down and medial footprint edges
+     * at this height, each in (0, 1].
+     */
+    shares: [number, number, number, number];
   }
 }

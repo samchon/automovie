@@ -27,7 +27,19 @@ export interface IAutoMovieHumanHeadInputs {
    * Resolved base tape and named-point heights, world mm; these are not a
    * horizontal section or a ring's mean height.
    */
-  neckBase: {
+  neckBase: IAutoMovieHumanHeadInputs.INeckBase;
+
+  /** Masculine-feminine coordinate, -1 to 1. */
+  sex: number;
+
+  /** Adiposity coordinate, -1 to 1. */
+  fat: number;
+}
+
+/** Named shapes of `IAutoMovieHumanHeadInputs`. */
+export namespace IAutoMovieHumanHeadInputs {
+  /** The `neckBase` of `IAutoMovieHumanHeadInputs`. */
+  export interface INeckBase {
     /** Tape through the back, side and front neck points, mm. */
     girth: number;
 
@@ -45,11 +57,5 @@ export interface IAutoMovieHumanHeadInputs {
      * prior is registered to this generating datum.
      */
     cervicaleOrigin: number;
-  };
-
-  /** Masculine-feminine coordinate, -1 to 1. */
-  sex: number;
-
-  /** Adiposity coordinate, -1 to 1. */
-  fat: number;
+  }
 }

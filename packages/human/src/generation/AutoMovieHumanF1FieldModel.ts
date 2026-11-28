@@ -174,7 +174,7 @@ export namespace AutoMovieHumanF1FieldModel {
       layer: "rest",
       members: [],
       unit: "rotation matrix, dimensionless",
-      definition: "the reference rotations A_parent^T A_child of the chain; the anatomical neutral is the identity at every articulated joint",
+      definition: "the reference rotations A_parent^T A_child of the chain; the anatomical neutral is the identity at every articulated joint except the thumb's carpometacarpal, and the shoulder's, built on their reference mounts and turned to neutral by the skin's bind (AutoMovieHumanF1Placement.BOUND, AutoMovieHumanF1.neutralTarget, AutoMovieHumanF1Bind)",
       frame: "parent segment",
       posture: "the reference pose f1 was traced in",
       source: "f1's chain",
@@ -271,7 +271,7 @@ export namespace AutoMovieHumanF1FieldModel {
    * premises or from an anatomical order that holds for every person; population ranges are left to the cross-person campaign.
    */
   export const CONSTRAINTS: readonly string[] = [
-    "Every segment length and every caliper is finite and positive (AutoMovieHumanSegmentScaling and the native builder refuse others).",
+    "Every segment length and every caliper is positive (AutoMovieHumanSegmentScaling and the native builder refuse others).",
     "Along each course the sites keep their anatomical order: hip, omphalion, under bust, bust, neck, head; mid upper arm, elbow, forearm, wrist, metacarpals; thigh, knee, calf, ankle, ball of foot. The scale profile refuses anchors that do not increase.",
     "Every site stays inside its run (tau in [0, 1]), so a length change never carries a site across a joint.",
     "Course run ends increase strictly (AutoMovieHumanCourseRuns.map), which bounds how short a segment may be against its neighbours' turns.",

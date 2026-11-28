@@ -59,7 +59,7 @@ Where the set's own light should bounce, as in an interior lit by practical lamp
 
 ## Renderer
 
-Prepare the light above and the camera response below with the supported renderer settings. Inspect them with the README's capture command before assembly renders the final picture. Report missing required effects during delivery review.
+Prepare the light above and the camera response below with the supported renderer settings. Inspect them with the README's capture command before assembly renders the final picture. Before that render, review the whole film at reduced resolution and samples as contact sheets of at least one frame per second, so a defect costs a preview instead of a full render. Report missing required effects during delivery review.
 
 Use an external renderer only through a documented scene export. Report unsupported exports. Use the generated-film route for neural generation.
 

@@ -44,7 +44,9 @@ export namespace AutoMovieHumanBodyFat {
     waist: number,
     hip: number,
   ): number {
-    const cm = (mm: number): number => mm / 10;
+    function cm(mm: number): number {
+      return mm / 10;
+    }
     const neck: number = cm(neckGirth);
     const percent: number =
       sex === AutoMovieHumanSex.Female

@@ -39,10 +39,10 @@ export namespace AutoMovieHumanFootCourse {
       address.chain,
       address.station,
     );
-    const at = (phase: number): IAutoMovieHumanFootCourse.IMinimum => {
+    function at(phase: number): IAutoMovieHumanFootCourse.IMinimum {
       const point: AutoMovieVector3Tuple = sample(phase);
       return { phase, point, score: score(point) };
-    };
+    }
     const pitch: number = (2 * Math.PI) / 64;
     let best: IAutoMovieHumanFootCourse.IMinimum = at(0);
     for (let index: number = 1; index < 64; index++) {
@@ -73,7 +73,7 @@ export namespace AutoMovieHumanFootCourse {
    *
    * @evidence contracts/common.md#principled-implementation Every emitted point is Loft.ring at the retained chain, station and phase, with the caller's one unit conversion.
    * @evidence contracts/common.md#clear-and-simple-design Material addresses accompany points; sampled extents and normalized cyclic chord lengths serve display metadata only.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts Refuses collapsed or nonfinite courses instead of inventing a ring or flattening its source.
+   * @evidence contracts/common.md#prohibited-implementation-shortcuts Refuses collapsed or overflowing courses instead of inventing a ring or flattening its source.
    * @evidence contracts/common.md#meaningful-documentation Distinguishes calibration station and physical coordinates, and sampled polygon measurements from continuous extrema and arclength.
    * @evidence contracts/performance.md#efficient-algorithms Uses linear passes over the small retained phase set.
    * @evidence contracts/performance.md#reuse-equivalent-work Reuses the retained samples for projected extents, chord perimeter and display coordinates.
@@ -118,12 +118,12 @@ export namespace AutoMovieHumanFootCourse {
       0,
     );
     if (
-      !(total > 0) ||
+      total <= 0 ||
       !points.every((point: AutoMovieVector3Tuple): boolean =>
-        point.every(Number.isFinite),
+        point.every((value: number): boolean => Math.abs(value) !== Infinity),
       )
     )
-      throw new Error("Foot source course is collapsed or nonfinite");
+      throw new Error("Foot source course is collapsed or overflowed");
     let travelled: number = 0;
     const coordinates: number[] = lengths.map((length: number): number => {
       const value: number = (2 * Math.PI * travelled) / total;

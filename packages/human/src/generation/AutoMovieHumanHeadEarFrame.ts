@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineViewCurves,
-  AutoMovieEngineViewOutline,
-} from "@automovie/engine";
+import { AutoMovieEngineViewCurves, AutoMovieEngineViewOutline } from "@automovie/engine";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadEarFrame,
@@ -12,12 +9,12 @@ import type {
 } from "@automovie/interface";
 
 /**
- * The auricle's own measurement chord and fixed orientation site. The retained
- * 17.5-degree sagittal lean is projected into the side-outline tangent plane at
- * the selected tragion height. That height is fixed before placing the
- * endpoints; changing the ear's centre cannot change this normal. The plate
- * uses horizontal section planes, independently of this tilted sa-sba chord, so
- * its highest/lowest points can own the global Y extrema.
+ * The auricle's own measurement chord and fixed orientation site.
+ * The retained 17.5-degree sagittal lean is projected into the side-outline
+ * tangent plane at the selected tragion height. That height is fixed before
+ * placing the endpoints; changing the ear's centre cannot change this normal.
+ * The plate uses horizontal section planes, independently of this tilted
+ * sa-sba chord, so its highest/lowest points can own the global Y extrema.
  *
  * @evidence contracts/common.md#principled-implementation Reads the identical head source's original side derivative at a named orientation site and keeps the tilted measurement chord distinct from the section normal.
  * @evidence contracts/common.md#clear-and-simple-design Returns one frame and the independent ear dimensions; the plate owns actual attachment points.
@@ -34,9 +31,9 @@ export namespace AutoMovieHumanHeadEarFrame {
   export const PRIOR_BREADTH: number = 31;
 
   /**
-   * Orient once at tragion and place the chosen highest/lowest endpoints. The
-   * derivative belongs to the original side guide, not a finished scalp normal
-   * or a published individual auricular orientation.
+   * Orient once at tragion and place the chosen highest/lowest endpoints.
+   * The derivative belongs to the original side guide, not a finished scalp
+   * normal or a published individual auricular orientation.
    *
    * @evidence contracts/common.md#principled-implementation Uses the actual source station derivative and closes endpoint height span from the public tilted chord length.
    * @evidence contracts/common.md#clear-and-simple-design Orientation and endpoint placement are explicit separate operations.
@@ -64,17 +61,13 @@ export namespace AutoMovieHumanHeadEarFrame {
       throw new Error(
         `Ear orientation needs the actual original head side guide: ${source.diagnostics.map((d: { detail: string }): string => d.detail).join("; ")}`,
       );
-    const readingResult = AutoMovieEngineViewOutline.at(
-      outline,
-      plan.landmarks.tragion[1],
-    );
-    const reading: IAutoMovieViewOutline.IReading | string =
-      readingResult.success ? readingResult.value : readingResult.reason;
-    if (typeof reading === "string" || reading.stationJet === null)
+    const reading =
+      AutoMovieEngineViewOutline.at(outline, plan.landmarks.tragion[1]);
+    if (!reading.success || reading.value.stationJet === null)
       throw new Error(
-        "Ear orientation needs a finite side-guide derivative at tragion",
+        "Ear orientation needs a side-guide derivative at tragion",
       );
-    const n: [number, number, number] = unit([0, -reading.stationJet[0], sign]);
+    const n: [number, number, number] = unit([0, -reading.value.stationJet[0], sign]);
     const a: [number, number, number] = unit(
       reject([-Math.sin(LEAN), Math.cos(LEAN), 0], n),
     );
@@ -102,7 +95,7 @@ export namespace AutoMovieHumanHeadEarFrame {
    */
   function unit(v: [number, number, number]): [number, number, number] {
     const length: number = Math.hypot(...v);
-    if (!(length > 0 && Number.isFinite(length)))
+    if (length <= 0 || Math.abs(length) === Infinity)
       throw new Error("Ear frame has a degenerate orientation");
     return [v[0] / length, v[1] / length, v[2] / length];
   }

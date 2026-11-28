@@ -65,13 +65,14 @@ export namespace AutoMovieHumanForearmBelly {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    const near: { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] } =
+    const near: IPieceNear =
       AutoMovieHumanElbowSpan.end(inputs);
-    const far: { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] } =
+    const far: IPieceFar =
       end(inputs);
     const { forearm, wrist } = inputs.tapes;
-    const at = (share: number): number =>
-      inputs.axis.fore(share * inputs.stylion);
+    function at(share: number): number {
+      return inputs.axis.fore(share * inputs.stylion);
+    }
 
     return {
       name: "forearm-belly",
@@ -92,4 +93,8 @@ export namespace AutoMovieHumanForearmBelly {
       ],
     };
   }
+
+  interface IPieceNear { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
+
+  interface IPieceFar { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
 }

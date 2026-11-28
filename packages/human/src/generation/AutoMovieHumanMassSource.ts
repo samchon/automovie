@@ -14,8 +14,9 @@ import type {
   IAutoMovieHumanGlutealParent,
   IAutoMovieHumanMassSource,
   IAutoMovieHumanSourceDefinition,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieRootSearch,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -41,57 +42,42 @@ export namespace AutoMovieHumanMassSource {
   export function seed(
     part: IAutoMovieViewPart,
     connection: IAutoMovieHumanMassSource.IConnection,
-  ): IAutoMovieHumanMassSource.ISeed | string {
+  ): IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> {
     const first: number = part.stations[0]!;
     const last: number = part.stations.at(-1)!;
-    const outlineResult = AutoMovieEngineViewOutline.create(
-      part.front.negative,
-      { top: last },
-    );
-    const outline:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = outlineResult.success
-      ? outlineResult.value
-      : outlineResult;
-    if ("detail" in outline) return outline.detail;
-    const at: (station: number) =>
-      | {
-          residual: number;
-          point: AutoMovieVector3Tuple;
-          boundary: IAutoMovieHumanGlutealParent.IBoundary;
-        }
-      | string = (
-      station: number,
-    ):
-      | {
-          residual: number;
-          point: AutoMovieVector3Tuple;
-          boundary: IAutoMovieHumanGlutealParent.IBoundary;
-        }
-      | string => {
-      const edgeResult = AutoMovieEngineViewOutline.value(outline, station);
-      const edge: number | string = edgeResult.success
-        ? edgeResult.value
-        : edgeResult.reason;
-      if (typeof edge === "string") return edge;
+    const outlineResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(
+        part.front.negative,
+        { top: last },
+      );
+    if (!outlineResult.success) return fail(outlineResult.detail);
+    const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
+    function at(station: number): IAutoMovieResult<IGuideReading> {
+      const edgeResult: ReturnType<typeof AutoMovieEngineViewOutline.value> =
+        AutoMovieEngineViewOutline.value(outline, station);
+      if (!edgeResult.success) return edgeResult;
+      const edge: number = edgeResult.value;
       const frame: ReturnType<typeof part.axis.at> = part.axis.at(station);
       const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
         frame.origin,
         AutoMovieEngineSolidVector.scale(frame.u, edge),
       );
-      const chords: IAutoMovieHumanGlutealParent.IChord[] | string =
+      const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[]> =
         connection.parent.chord(point[1], point[2]);
-      if (typeof chords === "string") return chords;
-      if (chords.length !== 1)
-        return "The lower source guide has no unique admitted parent chord";
+      if (!chords.success) return chords;
+      if (chords.value.length !== 1)
+        return fail("The lower source guide has no unique admitted parent chord");
       const boundary: IAutoMovieHumanGlutealParent.IBoundary =
-        connection.normal[0] > 0 ? chords[0]!.front : chords[0]!.back;
+        connection.normal[0] > 0 ? chords.value[0]!.front : chords.value[0]!.back;
       return {
-        residual: connection.normal[0] * (point[0] - boundary.x),
-        point,
-        boundary,
+        success: true,
+        value: {
+          residual: connection.normal[0] * (point[0] - boundary.x),
+          point,
+          boundary,
+        },
       };
-    };
+    }
     const anchors: number[] = [
       ...new Set([
         first,
@@ -112,35 +98,37 @@ export namespace AutoMovieHumanMassSource {
                 station + ((anchors[index + 1]! - station) * k) / 8,
             ),
     );
-    let prior: { station: number; value: number } | undefined;
+    let prior: ISeedPrior | undefined;
     let bracket: [number, number] | undefined;
     for (const station of stations) {
-      const value: ReturnType<typeof at> = at(station);
-      if (typeof value === "string") return value;
-      if (!Number.isFinite(value.residual))
-        return "The lower source guide has a non-finite parent residual";
-      if (prior === undefined && !(value.residual < 0))
-        return "The lower source guide does not start inside its actual parent";
+      const reading: IAutoMovieResult<IGuideReading> = at(station);
+      if (!reading.success) return reading;
+      const value: IGuideReading = reading.value;
+      if (Math.abs(value.residual) === Infinity)
+        return fail("The lower source guide has an overflowed parent residual");
+      if (prior === undefined && value.residual >= 0)
+        return fail("The lower source guide does not start inside its actual parent");
       if (prior !== undefined && prior.value <= 0 && value.residual > 0) {
         if (bracket !== undefined)
-          return "The lower source guide has multiple sampled exits from its parent";
+          return fail("The lower source guide has multiple sampled exits from its parent");
         bracket = [prior.station, station];
       }
       if (prior !== undefined && prior.value > 0 && value.residual < 0)
-        return "The lower source guide re-enters its parent";
+        return fail("The lower source guide re-enters its parent");
       prior = { station, value: value.residual };
     }
     if (bracket === undefined)
-      return "The lower source guide has no sampled parent exit bracket";
-    let failure: string | undefined;
-    const station: number | null = AutoMovieEngineIllinois.root(
-      (station: number): number => {
-        const value: ReturnType<typeof at> = at(station);
-        if (typeof value === "string") {
+      return fail("The lower source guide has no sampled parent exit bracket");
+    // A refused reading has no residual: it stops the search and is returned.
+    let failure: IAutoMovieResult.IFailure | undefined;
+    const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
+      (station: number): number | null => {
+        const value: IAutoMovieResult<IGuideReading> = at(station);
+        if (!value.success) {
           failure = value;
-          return NaN;
+          return null;
         }
-        return value.residual;
+        return value.value.residual;
       },
       bracket[0],
       bracket[1],
@@ -148,14 +136,17 @@ export namespace AutoMovieHumanMassSource {
       100,
     );
     if (failure !== undefined) return failure;
-    if (station === null)
-      return "The lower source parent exit did not converge";
-    const value: ReturnType<typeof at> = at(station);
-    return typeof value === "string"
-      ? value
-      : Math.abs(value.residual) > 1e-9
-        ? "The lower source parent exit has an unsupported residual"
-        : {
+    if (!found.success)
+      return fail("The lower source parent exit did not converge");
+    const station: number = found.value;
+    const exit: IAutoMovieResult<IGuideReading> = at(station);
+    if (!exit.success) return exit;
+    const value: IGuideReading = exit.value;
+    return Math.abs(value.residual) > 1e-9
+      ? fail("The lower source parent exit has an unsupported residual")
+      : {
+          success: true,
+          value: {
             owner: value.boundary.owner,
             point: value.point,
             part: { station, phase: Math.PI },
@@ -163,7 +154,8 @@ export namespace AutoMovieHumanMassSource {
               station: value.boundary.station,
               phase: value.boundary.phase,
             },
-          };
+          },
+        };
   }
 
   /**
@@ -189,29 +181,20 @@ export namespace AutoMovieHumanMassSource {
     )?.station;
     if (
       wall === undefined ||
-      !(wall > 0) ||
-      !(connection.embed > 0) ||
+      wall <= 0 ||
+      connection.embed <= 0 ||
       original.stations[0] !== 0
     )
       throw new Error(
         "A mass connection requires a positive source-owned embedding from station zero",
       );
-    if (
-      ![
-        ...connection.wall,
-        ...connection.root,
-        ...connection.normal,
-        connection.embed,
-        connection.amplitude,
-      ].every(Number.isFinite)
-    )
-      throw new Error("A mass connection needs finite source placement");
     const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
       [record.axis.v.x, record.axis.v.y, record.axis.v.z],
       [record.axis.u.x, record.axis.u.y, record.axis.u.z],
     );
-    const oldOrigin: AutoMovieVector3Tuple =
-      AutoMovieEngineConstructionViews.point(record.axis.origin);
+    const oldOrigin: AutoMovieVector3Tuple = AutoMovieEngineConstructionViews.point(
+      record.axis.origin,
+    );
     const scale: number = Math.max(
       1,
       ...connection.wall.map(Math.abs),
@@ -240,17 +223,14 @@ export namespace AutoMovieHumanMassSource {
     if (prepared === null || prepared.source === null)
       throw new Error("The original mass root field is unavailable");
     const valuesResult = AutoMovieEngineLoftViewRead.values(prepared.source, 0);
-    const values: IAutoMovieLoftViewRead.IValues | string = valuesResult.success
-      ? valuesResult.value
-      : valuesResult.reason;
-    if (typeof values === "string") throw new Error(values);
+    if (!valuesResult.success) throw new Error(valuesResult.reason);
+    const values = valuesResult.value;
     const rootShape: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
       AutoMovieEngineLoftSectionNative.point(values);
     const rootFrame: ReturnType<typeof original.axis.at> = original.axis.at(0);
     function originalContact(
       phi: number,
-    ): IAutoMovieHumanMassSource.IContact | string {
-      if (!Number.isFinite(phi)) return "Mass contact needs a finite phase";
+    ): IAutoMovieResult<IAutoMovieHumanMassSource.IContact> {
       const local: [number, number] = rootShape(phi);
       const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
         rootFrame.origin,
@@ -259,25 +239,24 @@ export namespace AutoMovieHumanMassSource {
           AutoMovieEngineSolidVector.scale(rootFrame.v, local[1]),
         ),
       );
-      const chords: IAutoMovieHumanGlutealParent.IChord[] | string =
+      const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[]> =
         connection.parent.chord(point[1], point[2]);
-      if (typeof chords === "string") return chords;
+      if (!chords.success) return chords;
       const chord: IAutoMovieHumanGlutealParent.IChord | undefined =
-        chords.find(
+        chords.value.find(
           (candidate: IAutoMovieHumanGlutealParent.IChord): boolean =>
             point[0] > candidate.back.x && point[0] < candidate.front.x,
         );
       return chord === undefined
-        ? "Original mass root leaves the actual parent"
-        : { point, chord };
+        ? fail("Original mass root leaves the actual parent")
+        : { success: true, value: { point, chord } };
     }
     if (
       connection.rootInterval !== undefined &&
-      (!connection.rootInterval.every(Number.isFinite) ||
-        !(connection.rootInterval[1] > connection.rootInterval[0]))
+      connection.rootInterval[1] <= connection.rootInterval[0]
     )
       throw new Error(
-        "Mass root support needs its actual finite increasing parent interval",
+        "Mass root support needs its actual increasing parent interval",
       );
     if (
       connection.rootInterval !== undefined &&
@@ -285,9 +264,9 @@ export namespace AutoMovieHumanMassSource {
       oldOrigin[0] < connection.rootInterval[1]
     ) {
       for (let k: number = 0; k < 64; k++) {
-        const contact: IAutoMovieHumanMassSource.IContact | string =
+        const contact: IAutoMovieResult<IAutoMovieHumanMassSource.IContact> =
           originalContact((2 * Math.PI * k) / 64);
-        if (typeof contact === "string") throw new Error(contact);
+        if (!contact.success) throw new Error(contact.reason);
       }
       return {
         ...definition,
@@ -313,16 +292,13 @@ export namespace AutoMovieHumanMassSource {
       outline: IAutoMovieViewPart.IOutline,
       radial: boolean,
     ): IAutoMovieViewPart.IOutline {
-      const sourceResult = AutoMovieEngineViewOutline.create(
-        outline,
-        radial ? { top: oldTop } : {},
-      );
-      const source:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = sourceResult.success
-        ? sourceResult.value
-        : sourceResult;
-      if ("detail" in source) throw new Error(source.detail);
+      const sourceResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(
+          outline,
+          radial ? { top: oldTop } : {},
+        );
+      if (!sourceResult.success) throw new Error(sourceResult.detail);
+      const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
       const parameter: IAutoMovieViewPart.IOutline["parameter"] = radial
         ? { type: "root", end: "top", pole: newTop }
         : source.parameter;
@@ -335,13 +311,9 @@ export namespace AutoMovieHumanMassSource {
         AutoMovieEngineViewParameter.at(parameter, 0);
       const knots: IAutoMovieViewPart.IKnot[] = source.knots.map(
         (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-          const readResult = AutoMovieEngineViewOutline.at(
-            source,
-            knot.station,
-          );
-          const read: IAutoMovieViewOutline.IReading | string =
-            readResult.success ? readResult.value : readResult.reason;
-          if (typeof read === "string") throw new Error(read);
+          const readResult = AutoMovieEngineViewOutline.at(source, knot.station);
+          if (!readResult.success) throw new Error(readResult.reason);
+          const read = readResult.value;
           return {
             site:
               delta > 0 && knot.station === 0 ? "retained embedded" : knot.site,
@@ -366,16 +338,13 @@ export namespace AutoMovieHumanMassSource {
         parameter,
         knots,
       };
-      const checkResult = AutoMovieEngineViewOutline.create(
-        result,
-        radial ? { top: newTop } : {},
-      );
-      const check:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = checkResult.success
-        ? checkResult.value
-        : checkResult;
-      if ("detail" in check) throw new Error(check.detail);
+      const checkResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(
+          result,
+          radial ? { top: newTop } : {},
+        );
+      if (!checkResult.success) throw new Error(checkResult.detail);
+      const check: IAutoMovieViewOutline.IOutline = checkResult.value;
       if (radial)
         for (const s of [
           0,
@@ -384,13 +353,10 @@ export namespace AutoMovieHumanMassSource {
             (s: number): boolean => s < delta,
           ),
         ]) {
-          const valueResult = AutoMovieEngineViewOutline.value(check, s);
-          const value: number | string = valueResult.success
-            ? valueResult.value
-            : valueResult.reason;
+          const value = AutoMovieEngineViewOutline.value(check, s);
           if (
-            typeof value === "string" ||
-            (knots[0]!.value > 0 ? !(value > 0) : !(value < 0))
+            !value.success ||
+            (knots[0]!.value > 0 ? value.value <= 0 : value.value >= 0)
           )
             throw new Error(
               "The new inward prefix does not keep its signed radial source",
@@ -409,8 +375,7 @@ export namespace AutoMovieHumanMassSource {
       ...record.axis,
       origin: AutoMovieHumanConstructionView.point(connection.root),
     };
-    const frame: ReturnType<typeof AutoMovieEngineConstructionViews.frame> =
-      AutoMovieEngineConstructionViews.frame(axis);
+    const frame = AutoMovieEngineConstructionViews.frame(axis);
     if (!frame.success) throw new Error(frame.reason);
     const part: IAutoMovieViewPart = {
       ...original,
@@ -440,4 +405,22 @@ export namespace AutoMovieHumanMassSource {
       },
     };
   }
+
+  interface ISeedPrior { station: number; value: number }
+}
+
+/*
+ * One lower-guide point against its exiting parent boundary.
+ */
+interface IGuideReading {
+  residual: number;
+  point: AutoMovieVector3Tuple;
+  boundary: IAutoMovieHumanGlutealParent.IBoundary;
+}
+
+/*
+ * A refused mass source read with its reason.
+ */
+function fail(reason: string): IAutoMovieResult.IFailure {
+  return { success: false, reason };
 }

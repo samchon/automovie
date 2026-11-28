@@ -1,5 +1,5 @@
 import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
-import { AutoMovieEngineLoftViewSource, AutoMovieEngineViewLoft } from "@automovie/engine";
+import { AutoMovieEngineLoftViewSource, AutoMovieEngineViewLoft as AutoMovieViewLoft } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as Loft,
   AutoMovieHumanF1 as Figure,
@@ -71,13 +71,13 @@ namespace FamilyConicNativeAdmission {
       try {
         const part = Loft.part(scope.family, [...scope.family.knots]);
         const scalar = AutoMovieEngineLoftViewSource.create(part);
-        const raw = AutoMovieEngineViewLoft.create(part);
+        const raw = AutoMovieViewLoft.create(part);
         const bank = originals.get(family.name);
         let bankGrid: unknown = null;
         if (raw.chain === null && bank !== undefined) {
           try {
             const other = Loft.part(scope.family, [...bank.stations]),
-              loft = AutoMovieEngineViewLoft.create(other);
+              loft = AutoMovieViewLoft.create(other);
             bankGrid = {
               stations: other.stations,
               samples: other.samples,
@@ -150,10 +150,11 @@ namespace FamilyConicNativeAdmission {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Writes one plain receipt per case and retains only the original bank, bounded bone cache and current case's source diagnostics.
    */
   export async function main(): Promise<void> {
-    const option = (name: string): string | undefined =>
-      process.argv
+    function option(name: string): string | undefined {
+      return process.argv
         .find((argument: string): boolean => argument.startsWith(name + "="))
         ?.slice(name.length + 1);
+    }
     const output = option("--out"),
       catalogPath = option("--cases"),
       root = path.resolve(

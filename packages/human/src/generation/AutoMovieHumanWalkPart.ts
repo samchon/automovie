@@ -8,6 +8,7 @@ import type {
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
@@ -18,18 +19,19 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 /**
  * A part lofted as one walk over a bone chain (a digit over its phalanges, a
  * toe, the arm and palm, the leg): the engine's jointed axis on the chain's
- * joint centres (`IAutoMovieConstructionJointedAxis`, its station the course's
- * arclength) and the site knots along it (`AutoMovieHumanSiteViewPart`), each
- * site placed on a bone by its share from that bone's proximal centre, so a
- * landmark is a share of its own bone and moves with that bone alone.
+ * joint centres (`IAutoMovieConstructionJointedAxis`, its station the
+ * course's arclength) and the site knots along it
+ * (`AutoMovieHumanSiteViewPart`), each site placed on a bone by its share
+ * from that bone's proximal centre, so a landmark is a share of its own bone
+ * and moves with that bone alone.
  *
- * Ends. The walk's first centre is its proximal end, inside the host it merges
- * onto (the palm, the forefoot, the trunk), where the part stays open because
- * the merge trims it; the distal end is either open (continued by the next
- * part's merge) or closed by a G2 dome at the tip (`IAutoMovieViewPart.pole`,
- * the zero knots the operator requires), the tip standing past the last centre
- * by the caller's distance (a fingertip's pulp beyond the distal phalanx's
- * end).
+ * Ends. The walk's first centre is its proximal end, inside the host it
+ * merges onto (the palm, the forefoot, the trunk), where the part stays open
+ * because the merge trims it; the distal end is either open (continued by the
+ * next part's merge) or closed by a G2 dome at the tip
+ * (`IAutoMovieViewPart.pole`, the zero knots the operator requires), the
+ * tip standing past the last centre by the caller's distance (a fingertip's
+ * pulp beyond the distal phalanx's end).
  */
 export namespace AutoMovieHumanWalkPart {
   /**
@@ -41,8 +43,8 @@ export namespace AutoMovieHumanWalkPart {
   export function create(
     input: IAutoMovieHumanWalkPart.IInput,
   ): IAutoMovieHumanSourceRealization {
-    const built: IAutoMovieHumanWalkPart.ISource | string = source(input);
-    return typeof built === "string"
+    const built: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> = source(input);
+    return !built.success
       ? {
           part: null,
           loft: null,
@@ -52,23 +54,22 @@ export namespace AutoMovieHumanWalkPart {
               producer: `walk.${input.name}`,
               level: 2,
               contract: "axis",
-              detail: built,
+              detail: built.reason,
             },
           ],
         }
-      : AutoMovieHumanSiteViewPart.create(built.input);
+      : AutoMovieHumanSiteViewPart.create(built.value.input);
   }
 
-  /**
-   * Prepare the production axis and named source once, without a section or
-   * loft.
-   */
+  /** Prepare the production axis and named source once, without a section or loft. */
   export function source(
     input: IAutoMovieHumanWalkPart.IInput,
-  ): IAutoMovieHumanWalkPart.ISource | string {
+  ): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> {
     const producer: string = `walk.${input.name}`;
 
-    const fail = (detail: string): string => `${producer}: ${detail}`;
+    function fail(detail: string): IAutoMovieResult.IFailure {
+      return { success: false, reason: `${producer}: ${detail}` };
+    }
 
     // A tip continues the last bone straight: its point is one more centre,
     // joined to the last bone with no intended turn. Canonical unit
@@ -84,7 +85,7 @@ export namespace AutoMovieHumanWalkPart {
       last[1] - before[1],
       last[2] - before[2],
     );
-    if (!(length > 0))
+    if (length <= 0)
       return fail(
         `the last bone of ${input.centres.length} centres has no length`,
       );
@@ -124,11 +125,12 @@ export namespace AutoMovieHumanWalkPart {
     const halves: number[] = metreHalves.map(
       (half: number): number => half * 1000,
     );
-    const runsResult = AutoMovieEngineViewAxis.runs(centres, halves);
-    const runs: IAutoMovieViewAxis.IRun[] | string = runsResult.success
-      ? runsResult.value
-      : runsResult.reason;
-    if (typeof runs === "string") return fail(runs);
+    const runsResult = AutoMovieEngineViewAxis.runs(
+      centres,
+      halves,
+    );
+    if (!runsResult.success) return fail(runsResult.reason);
+    const runs: typeof runsResult.value = runsResult.value;
 
     // Each site's station from its bone and share, then its edges in the
     // engine's chart.
@@ -143,6 +145,8 @@ export namespace AutoMovieHumanWalkPart {
     );
     const end: number = runs[input.centres.length - 2]!.end;
     return {
+      success: true,
+      value: {
       runs,
       station: (bone: number, share: number): number =>
         station(centres, runs, bone, share),
@@ -184,6 +188,7 @@ export namespace AutoMovieHumanWalkPart {
         samples: input.samples,
         gap: input.gap,
       },
+      },
     };
   }
 
@@ -206,11 +211,11 @@ export namespace AutoMovieHumanWalkPart {
     bone: number,
     share: number,
   ): number {
-    const span = (i: number): number => {
+    function span(i: number): number {
       const a: AutoMovieVector3Tuple = centres[i]!;
       const b: AutoMovieVector3Tuple = centres[i + 1]!;
       return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    };
+    }
     const run: IAutoMovieViewAxis.IRun = runs[bone]!;
     const x: number = share * span(bone);
     if (x > run.to && bone + 1 < runs.length) {
@@ -251,13 +256,14 @@ export namespace AutoMovieHumanWalkPart {
   function engineJets(
     jets: NonNullable<IAutoMovieHumanWalkPart.ISite["jets"]>,
   ): NonNullable<IAutoMovieHumanSectionSite["jets"]> {
-    const neg = (jet: (typeof jets)[number]): (typeof jets)[number] =>
-      jet === undefined
+    function neg(jet: (typeof jets)[number]): (typeof jets)[number] {
+      return jet === undefined
         ? undefined
         : {
             first: jet.first === null ? null : -jet.first,
             second: jet.second === null ? null : -jet.second,
           };
+    }
     return [jets[0], neg(jets[3]), jets[2], neg(jets[1])];
   }
 
@@ -267,13 +273,14 @@ export namespace AutoMovieHumanWalkPart {
   function engineRanges(
     ranges: NonNullable<IAutoMovieHumanWalkPart.IInput["ranges"]>,
   ): NonNullable<IAutoMovieHumanSectionSource["ranges"]> {
-    const neg = (range: (typeof ranges)[number]): (typeof ranges)[number] =>
-      range === undefined
+    function neg(range: (typeof ranges)[number]): (typeof ranges)[number] {
+      return range === undefined
         ? undefined
         : {
             minimum: range.maximum === null ? null : -range.maximum,
             maximum: range.minimum === null ? null : -range.minimum,
           };
+    }
     return [ranges[0], neg(ranges[3]), ranges[2], neg(ranges[1])];
   }
 

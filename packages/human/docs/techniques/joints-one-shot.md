@@ -1,5 +1,7 @@
 # Every joint in one shot
 
+The named F1 tests record checks from the original investigation. Use [Human verification](../../../../.agents/skills/human/verification.md) for the current joint and skin checks.
+
 The investigation that precedes one implementation batch for every joint and connection of the f1 figure. [Joint logic](joint-logic.md) holds each joint's anatomy, published centres, kind and pose behaviour, and this note does not repeat them. It adds, for every connection in `AutoMovieHumanF1.constructionFrom`: today's construction as the code declares it, the measured state against the reference, the hypothesis as a function of centres and frames, every premise the operators admit on with today's value, and what the kernel lacks. It closes with the complete lists of kernel pieces and family changes.
 
 **State of this note.** Nothing here is implemented. Every hypothesis below names the measurement it rests on; what is still not measured is said where it stands and collected under [Risks](#risks).
@@ -539,7 +541,8 @@ Pieces considered and dropped, each with the measurement:
 
 | Deleted | Replaced by |
 | --- | --- |
-| `armscye.*` port, its band, `cut.axilla`, `AutoMovieHumanF1Axilla`, `AXILLA_SEED`, `AXILLA_LAYER_MM` | The armscye's shared-loop join |
+| `armscye.*` port, its band | The armscye's shared-loop join |
+| `cut.axilla`, `AutoMovieHumanF1Axilla`, `AXILLA_SEED`, `AXILLA_LAYER_MM` | Deleted 2026-11-29: the band stays whole ([armscye-join](armscye-join.md)) |
 | `AutoMovieHumanF1.ROOT_CONTROLS` loops (arm, breast, nose), `AutoMovieHumanF1RootRails`, `ARM_RAILS_MM`, `NOSE_RAILS_MM`, `RAIL_MM` | Derived loops; fold widths |
 | `AutoMovieHumanF1NativeRootLevel`, the arm's, the breast's and the nose's entries of the native root law, their level and clock calibration | The loop generated for the person |
 | `NOSE_PROFILES` | The alae as families |

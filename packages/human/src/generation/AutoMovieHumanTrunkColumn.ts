@@ -37,9 +37,9 @@ export namespace AutoMovieHumanTrunkColumn {
     crotch: number,
     soft: number,
   ): IAutoMovieHumanTrunkColumn.IColumn {
-    const spline = (
+    function spline(
       pick: (k: IAutoMovieHumanTrunkKey) => number | null,
-    ): ((y: number) => number) => {
+    ): ((y: number) => number) {
       const used: IAutoMovieHumanTrunkKey[] = keys.filter(
         (k: IAutoMovieHumanTrunkKey): boolean => pick(k) !== null,
       );
@@ -49,12 +49,13 @@ export namespace AutoMovieHumanTrunkColumn {
       );
 
       return (y: number): number => AutoMovieEngineNaturalSpline.evaluate(s, y);
-    };
+    }
     const widthKnots: [number, number][] = keys.map(
       (k: IAutoMovieHumanTrunkKey): [number, number] => [k.y, k.width],
     );
-    const width = (y: number): number =>
-      AutoMovieHumanMonotoneCubic.interpolate(widthKnots, y);
+    function width(y: number): number {
+      return AutoMovieHumanMonotoneCubic.interpolate(widthKnots, y);
+    }
     const middle: (y: number) => number = spline(
       (k: IAutoMovieHumanTrunkKey): number => k.middle,
     );

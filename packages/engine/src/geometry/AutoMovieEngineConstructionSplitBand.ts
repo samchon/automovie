@@ -450,7 +450,6 @@ export namespace AutoMovieEngineConstructionSplitBand {
         });
       return correspondenceResult;
     }
-
     const childPhases: number[] = correspondenceResult.value;
     const columns: IStripColumn[] = [];
     for (let k: number = 0; k < n; ++k) {

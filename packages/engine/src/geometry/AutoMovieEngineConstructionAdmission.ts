@@ -149,6 +149,7 @@ export namespace AutoMovieEngineConstructionAdmission {
                 `${what} plane (point [${plane.point.join(", ")}] m, normal [${plane.normal.join(", ")}]) has no nonzero normal`,
               );
           }
+          if (node.hostCut !== undefined) flat(node.hostCut.plane, "host cut");
           if (node.compose !== undefined) {
             flat(node.compose.plane, "compose");
             if (node.compose.round !== undefined && node.compose.round <= 0)

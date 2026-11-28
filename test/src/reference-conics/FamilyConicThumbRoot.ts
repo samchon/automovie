@@ -52,26 +52,34 @@ export namespace FamilyConicThumbRoot {
    * @evidence contracts/development/common.md#meaningful-documentation The namespace text states each rule.
    */
   export function read(source: R.ISource): IRoot {
-    const joint = (name: string): V => {
+    function joint(name: string): V {
       const p: readonly number[] | undefined = source.joints.get(name);
       if (p === undefined) throw new Error("thumb root: the reference has no joint " + name);
       return [p[0]!, p[1]!, p[2]!];
-    };
-    const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const unit = (a: V): V => {
+    }
+    function sub(a: V, b: V): V {
+      return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    }
+    function dot(a: V, b: V): number {
+      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
+    function cross(a: V, b: V): V {
+      return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    }
+    function unit(a: V): V {
       const l: number = Math.hypot(a[0], a[1], a[2]);
       return [a[0] / l, a[1] / l, a[2] / l];
-    };
-    const without = (a: V, along: V): V => [0, 1, 2].map((k: number): number => a[k]! - dot(a, along) * along[k]!) as V;
+    }
+    function without(a: V, along: V): V {
+      return [0, 1, 2].map((k: number): number => a[k]! - dot(a, along) * along[k]!) as V;
+    }
     const [centre, toward, knuckle, beyond]: V[] = [joint("thumb_02_r"), joint("thumb_03_r"), joint("index_01_r"), joint("index_02_r")];
     const axis: V = unit(sub(toward!, centre!));
     const across: V = sub(knuckle!, centre!);
     const index: V = unit(without(across, axis));
     const beside: V = cross(axis, index);
     // The skin's first point from `origin` along the chart's direction `[du, dv]`, in the plane `origin + s u + t v`.
-    const first = (chains: { points: [number, number][]; closed: boolean }[], origin: V, u: V, v: V, du: number, dv: number): V | null => {
+    function first(chains: { points: [number, number][]; closed: boolean }[], origin: V, u: V, v: V, du: number, dv: number): V | null {
       let best: number = Infinity;
       for (const chain of chains)
         for (let i: number = 0; i + (chain.closed ? 0 : 1) < chain.points.length; ++i) {
@@ -84,8 +92,10 @@ export namespace FamilyConicThumbRoot {
           if (t > 1e-9 && w >= 0 && w <= 1 && t < best) best = t;
         }
       return Number.isFinite(best) ? ([0, 1, 2].map((k: number): number => origin[k]! + best * (du * u[k]! + dv * v[k]!)) as V) : null;
-    };
-    const cut = (origin: V, u: V, v: V): { points: [number, number][]; closed: boolean }[] => R.chains(source.all, { origin, u, v } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[];
+    }
+    function cut(origin: V, u: V, v: V): { points: [number, number][]; closed: boolean }[] {
+      return R.chains(source.all, { origin, u, v } as Parameters<typeof R.chains>[1]) as { points: [number, number][]; closed: boolean }[];
+    }
     const ring = cut(centre!, index, beside);
     const bisector: V = unit([0, 1, 2].map((k: number): number => axis[k]! + unit(sub(beyond!, knuckle!))[k]!) as V);
     const span: V = unit(without(across, bisector));

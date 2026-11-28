@@ -61,8 +61,9 @@ export namespace AutoMovieHumanHandPosture {
    * check and not an input.
    */
   export function thumbRest(): IAutoMovieHumanHandPosture.IThumbRestResult {
-    const mean = (v: readonly number[]): number =>
-      v.reduce((s: number, x: number): number => s + x, 0) / v.length;
+    function mean(v: readonly number[]): number {
+      return v.reduce((s: number, x: number): number => s + x, 0) / v.length;
+    }
 
     return {
       mcp: (mean(FINGERS.proximal) / RANGE.fingerMcp) * RANGE.thumbMcp,

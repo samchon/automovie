@@ -15,6 +15,8 @@ Settle these by measurement before looking. Before measuring, write each one tha
 
 Check the form against the expectation with `AutoMovieEngineGeometry.checkFormExpectation` from `@automovie/engine`. The check also tries the form's box and convex hull, which a useful expectation rejects. When it reports either as loose, add the empty point or genus that tells the form from it, or list it in `matches` when the form is meant to equal it.
 
+The check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices rather than its rest or axis-aligned bounds, because a rotated part's upright bounds miss its tilted extremes.
+
 ## Coverage
 
 Inspect [selected](../visual-debugging/capture.md#subject) curves and parts against the reference, first alone, then with neighbors that share boundaries or dependencies, then assembled. Use every [view](../visual-debugging/capture.md#views) the form requires.

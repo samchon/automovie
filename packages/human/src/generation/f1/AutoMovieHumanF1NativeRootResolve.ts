@@ -42,9 +42,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
     });
     const rails: number[] = [...original.input.rails];
     const periodic: IAutoMoviePeriodicCubic.IPrepared | undefined =
-      rails.length === 1
-        ? undefined
-        : AutoMovieEnginePeriodicCubic.create(rails);
+      rails.length === 1 ? undefined : AutoMovieEnginePeriodicCubic.create(rails);
     const range: readonly [number, number] =
       periodic === undefined ? [rails[0]!, rails[0]!] : periodic.range();
     if (range[0] < child.domain[0] || range[1] > child.domain[1])
@@ -83,11 +81,9 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       points,
       original.input.correspondence,
     );
-    const phases: number[] | string = phasesResult.success
-      ? phasesResult.value
-      : phasesResult.reason;
-    if (typeof phases === "string")
-      throw new Error(original.input.name + ": actual source clock: " + phases);
+    if (!phasesResult.success)
+      throw new Error(original.input.name + ": actual source clock: " + phasesResult.reason);
+    const phases: number[] = phasesResult.value;
 
     // A local source-control identity borrows the original clock exactly. It
     // makes no person-level selection and never suppresses changed controls.
@@ -207,7 +203,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
             };
             return {
               ...row,
-              kind: "available",
+              success: true,
               targetClock2: {
                 parent: clockParent(row.sourceClock),
                 child: clockChild(row.sourceClock),
@@ -236,7 +232,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
                 "actual physical2: station-mm/phase-radians; affine-target clock2 and eC/eQ/g are discarded-hypothesis diagnostics, not the new source-membership residual",
             };
           } catch (error: unknown) {
-            return { ...row, kind: "unavailable", unavailable: message(error) };
+            return { ...row, success: false, unavailable: message(error) };
           }
         },
       );
@@ -252,20 +248,12 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       old: IAutoMovieHumanF1NativeRoot.ISeed,
     ): IAutoMovieHumanF1NativeRoot.ISeedTransport => {
       if (
-        !(
-          Number.isFinite(old.phase) &&
-          old.from >= 0 &&
-          old.to <= 1 &&
-          old.to > old.from
-        )
+        old.from < 0 || old.to > 1 || old.to <= old.from
       )
-        throw new Error(
-          "original seed window/phase must be finite and ordered",
-        );
+        throw new Error("original seed window must be ordered");
       const before: IAutoMovieLoftViewFullSource.IReader =
         Full.create(beforePart);
-      const after: IAutoMovieLoftViewFullSource.IReader =
-        Full.create(afterPart);
+      const after: IAutoMovieLoftViewFullSource.IReader = Full.create(afterPart);
       const controls: IAutoMovieHumanF1NativeRoot.ISeedTransport["controls"] = [
         old.from,
         (old.from + old.to) / 2,
@@ -314,7 +302,7 @@ export namespace AutoMovieHumanF1NativeRootResolve {
         );
       const lo: number = controls[0]!.actual[0];
       const hi: number = controls[2]!.actual[0];
-      if (!(lo >= after.domain[0] && hi <= after.domain[1] && hi > lo))
+      if (lo < after.domain[0] || hi > after.domain[1] || hi <= lo)
         throw new Error(
           "original physical seed controls leave their current cutter source domain",
         );
@@ -386,7 +374,7 @@ function components(
 ): IAutoMovieHumanF1NativeRoot.IProjection {
   const n: V = Vector.cross(jet.u, jet.v);
   const length: number = Math.hypot(...n);
-  if (!(Number.isFinite(length) && length > 0))
+  if (Math.abs(length) === Infinity || length <= 0)
     return { unavailable: "actual physical source normal is singular" };
   const normal: number = Vector.dot(error, n) / length;
   return {
@@ -462,8 +450,8 @@ function refusal(
           value: "unavailable:original reader refused this query",
         },
         (_key: string, value: unknown): unknown =>
-          typeof value === "number" && !Number.isFinite(value)
-            ? "nonfinite:" + String(value)
+          typeof value === "number" && Math.abs(value) === Infinity
+            ? "infinite:" + String(value)
             : value,
       ),
   );

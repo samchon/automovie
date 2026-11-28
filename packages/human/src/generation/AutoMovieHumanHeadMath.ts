@@ -1,3 +1,4 @@
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadJet,
@@ -41,7 +42,7 @@ export namespace AutoMovieHumanHeadMath {
   ): number {
     let lo: number = 0;
     let fl: number = h(0) - 1;
-    if (!(fl < 0)) {
+    if (fl >= 0) {
       // Golden-section search of the convex gauge's least value, stopped at
       // the first point inside the body: along a ray a convex body is one
       // interval, so every inside point leads to the same outer root.
@@ -63,7 +64,7 @@ export namespace AutoMovieHumanHeadMath {
       if (!inside) {
         lo = (a + b) / 2;
         fl = h(lo) - 1;
-        if (!(fl < 0)) return 0;
+        if (fl >= 0) return 0;
       }
     }
     let hi: number = Math.max(lo + 1, reach);
@@ -156,8 +157,7 @@ export namespace AutoMovieHumanHeadMath {
    * hand-over it weighed.
    */
   export function smooth(x: number): number {
-    const t: number = Math.min(1, Math.max(0, x));
-    return t * t * t * (t * (6 * t - 15) + 10);
+    return AutoMovieEngineEnvelope.smoother(x);
   }
 
   /**

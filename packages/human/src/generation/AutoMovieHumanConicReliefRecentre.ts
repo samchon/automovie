@@ -179,14 +179,14 @@ export namespace AutoMovieHumanConicReliefRecentre {
    */
   export function convert(props: IProps): INet[] {
     const samples: number = props.samples ?? 4;
-    if (!(Number.isInteger(samples) && samples >= 2)) throw new Error("relief recentre: at least two samples per span are needed");
+    if (samples < 2) throw new Error("relief recentre: at least two samples per span are needed");
     const out: INet[] = [];
     const made: IAutoMovieLoftRelief[] = [];
     props.reliefs.forEach((stored: IAutoMovieLoftRelief, index: number): void => {
       const laid: IAutoMovieLoftRelief = props.lay === undefined ? lay(props, index) : props.lay(lay(props, index), stored);
       const kept: boolean =
         stored.turn === undefined && laid.turn === undefined && laid.axis.every((x: number, c: number): boolean => x === stored.axis[c]);
-      const sampled: { stations: number[]; parameters: number[]; skipped: number } = rows(props, laid);
+      const sampled: IConvertSampled = rows(props, laid);
       const columns: number = samples * (laid.columns - 3);
       const width: number = laid.phases.end - laid.phases.start;
       const phases: number[] = Array.from({ length: columns }, (_: unknown, j: number): number => laid.phases.start + (width * (j + 0.5)) / columns);
@@ -206,10 +206,10 @@ export namespace AutoMovieHumanConicReliefRecentre {
           if (kept) {
             // The stored address of the same skin point: the nearest point of the stored skin before this net, in the section plane.
             if (!flat) throw new Error("relief recentre: " + stored.name + " keeps its axis on skin that left its section plane at station " + s);
-            const offset = (tau: number): number => {
+            function offset(tau: number): number {
               const [p0, p1]: V3[] = [composed(props.stored, props.reliefs, index, s, tau - 1e-6), composed(props.stored, props.reliefs, index, s, tau + 1e-6)];
               return dot(sub(composed(props.stored, props.reliefs, index, s, tau), q), unit(sub(p1!, p0!)));
-            };
+            }
             const tau: number | null = root(offset, start, 1e-5);
             if (tau !== null) height = AutoMovieEngineLoftRelief.height(stored, s, tau)[0];
           } else {
@@ -282,16 +282,24 @@ export namespace AutoMovieHumanConicReliefRecentre {
    * Weight of the second-difference fairness beside the data, relative to the data's own scale: it decides only what no sample sees.
    */
   const FAIR: number = 1e-9;
-  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const cross = (a: readonly number[], b: readonly number[]): V3 => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
-  const mix = (a: readonly number[], k: number, b: readonly number[]): V3 => [a[0]! + k * b[0]!, a[1]! + k * b[1]!, a[2]! + k * b[2]!];
+  function dot(a: readonly number[], b: readonly number[]): number {
+    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  }
+  function cross(a: readonly number[], b: readonly number[]): V3 {
+    return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+  }
+  function mix(a: readonly number[], k: number, b: readonly number[]): V3 {
+    return [a[0]! + k * b[0]!, a[1]! + k * b[1]!, a[2]! + k * b[2]!];
+  }
 
-  const sub = (a: readonly number[], b: readonly number[]): V3 => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  function sub(a: readonly number[], b: readonly number[]): V3 {
+    return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  }
 
-  const unit = (a: readonly number[]): V3 => {
+  function unit(a: readonly number[]): V3 {
     const n: number = Math.hypot(a[0]!, a[1]!, a[2]!);
     return [a[0]! / n, a[1]! / n, a[2]! / n];
-  };
+  }
 
   /*
    * A wall's point with the first `count` nets composed on it, as `AutoMovieEngineLoftReliefCompose.point` composes them.
@@ -338,10 +346,10 @@ export namespace AutoMovieHumanConicReliefRecentre {
     let x: number = start;
     for (let i: number = 0; i < 40; ++i) {
       const y: number = f(x);
-      if (!Number.isFinite(y)) return null;
+      if (Math.abs(y) === Infinity) return null;
       if (Math.abs(y) < 1e-9) return x;
       const slope: number = (f(x + step) - f(x - step)) / (2 * step);
-      if (!Number.isFinite(slope) || slope === 0) return null;
+      if (Math.abs(slope) === Infinity || slope === 0) return null;
       // A step is held to a quarter radian: the offset is monotone only near the root.
       x -= Math.max(-0.25, Math.min(0.25, y / slope));
     }
@@ -363,7 +371,7 @@ export namespace AutoMovieHumanConicReliefRecentre {
    * at the given parameters, with the second-difference fairness added, as a dense solve of a symmetric positive definite system.
    * Returns: The design matrix, samples by free controls, and a solver of `(B^T B + fairness) x = b`.
    */
-  function design(parameters: readonly number[], count: number): { matrix: number[][]; solve: (b: number[]) => number[] } {
+  function design(parameters: readonly number[], count: number): IDesignResult {
     const free: number = count - 6;
     const matrix: number[][] = parameters.map((x: number): number[] => {
       const row: number[] = new Array<number>(free).fill(0);
@@ -391,11 +399,11 @@ export namespace AutoMovieHumanConicReliefRecentre {
         let sum: number = normal[i]![j]!;
         for (let k: number = 0; k < j; ++k) sum -= lower[i]![k]! * lower[j]![k]!;
         if (i === j) {
-          if (!(sum > 0)) throw new Error("relief recentre: a net's normal matrix is not positive definite");
+          if (sum <= 0) throw new Error("relief recentre: a net's normal matrix is not positive definite");
           lower[i]![i] = Math.sqrt(sum);
         } else lower[i]![j] = sum / lower[j]![j]!;
       }
-    const solve = (b: number[]): number[] => {
+    function solve(b: number[]): number[] {
       const y: number[] = new Array<number>(free);
       for (let i: number = 0; i < free; ++i) {
         let sum: number = b[i]!;
@@ -409,14 +417,14 @@ export namespace AutoMovieHumanConicReliefRecentre {
         x[i] = sum / lower[i]![i]!;
       }
       return x;
-    };
+    }
     return { matrix, solve };
   }
 
   /*
    * The stations a net's targets are sampled at: `samples` per span, at the spans' interior, kept where both walls stand.
    */
-  function rows(props: IProps, net: IAutoMovieLoftRelief): { stations: number[]; parameters: number[]; skipped: number } {
+  function rows(props: IProps, net: IAutoMovieLoftRelief): IRowsResult {
     const count: number = (props.samples ?? 4) * (net.rows - 3);
     const [from, to]: [number, number] = [Math.max(props.stored.stations[0], props.made.stations[0]), Math.min(props.stored.stations[1], props.made.stations[1])];
     const [stations, parameters]: [number[], number[]] = [[], []];
@@ -440,10 +448,10 @@ export namespace AutoMovieHumanConicReliefRecentre {
     const p1: V3 = unit(cross(e, helper));
     const p2: V3 = cross(e, p1);
     const [from, to]: [number, number] = props.stored.stations;
-    const offset = (s: number, t: number): [number, number, V3] => {
+    function offset(s: number, t: number): [number, number, V3] {
       const d: V3 = sub(composed(props.stored, props.reliefs, index + 1, s, t), q);
       return [dot(d, p1), dot(d, p2), d];
-    };
+    }
     let [s, t]: [number, number] = [station, phase];
     for (let i: number = 0; i < 40; ++i) {
       if (s <= from || s >= to) return null;
@@ -454,10 +462,16 @@ export namespace AutoMovieHumanConicReliefRecentre {
       const [j11, j21]: [number, number] = [(a![0] - b![0]) / (2 * hs), (a![1] - b![1]) / (2 * hs)];
       const [j12, j22]: [number, number] = [(c![0] - g![0]) / (2 * ht), (c![1] - g![1]) / (2 * ht)];
       const det: number = j11 * j22 - j12 * j21;
-      if (!Number.isFinite(det) || det === 0) return null;
+      if (Math.abs(det) === Infinity || det === 0) return null;
       s -= Math.max(-5, Math.min(5, (f1 * j22 - f2 * j12) / det));
       t -= Math.max(-0.25, Math.min(0.25, (f2 * j11 - f1 * j21) / det));
     }
     return null;
   }
+
+  interface IConvertSampled { stations: number[]; parameters: number[]; skipped: number }
+
+  interface IDesignResult { matrix: number[][]; solve: (b: number[]) => number[] }
+
+  interface IRowsResult { stations: number[]; parameters: number[]; skipped: number }
 }

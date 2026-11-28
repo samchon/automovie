@@ -35,10 +35,11 @@ export namespace SurfaceQualityData {
     );
     const center: I.Loop = loops.get(seed)!;
     if (center === undefined) throw new Error("Missing ROI seed " + seed);
-    const usable = (l: I.Loop | undefined): l is I.Loop =>
-      l !== undefined &&
+    function usable(l: I.Loop | undefined): l is I.Loop {
+      return l !== undefined &&
       l.region === center.region &&
       records.get(l.key)?.status === "complete";
+    }
     const chain: I.Loop[] = [center];
     for (const direction of [-1, 1]) {
       let current: I.Loop = center;

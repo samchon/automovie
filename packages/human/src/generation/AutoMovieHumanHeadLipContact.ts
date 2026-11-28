@@ -1,14 +1,8 @@
-import {
-  AutoMovieEngineConstruction,
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-} from "@automovie/engine";
+import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadLipContact,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -51,10 +45,9 @@ export namespace AutoMovieHumanHeadLipContact {
      */
     function field(y: number, z: number): IField {
       const inputsResult = AutoMovieEngineLoftViewRead.values(source, y);
-      const inputs: IAutoMovieLoftViewRead.IValues | string =
-        inputsResult.success ? inputsResult.value : inputsResult.reason;
-      if (typeof inputs === "string")
-        throw new Error(`Lip parent field: ${inputs}`);
+      if (!inputsResult.success)
+        throw new Error(`Lip parent field: ${inputsResult.reason}`);
+      const inputs = inputsResult.value;
       const plane: IAutoMovieLoftSectionFrame = parent.axis.at(y);
       if (
         Math.hypot(
@@ -75,7 +68,7 @@ export namespace AutoMovieHumanHeadLipContact {
       const target: number = z - plane.origin[2];
       const lower: number = point(-Math.PI / 2)[1];
       const upper: number = point(Math.PI / 2)[1];
-      if (!(Number.isFinite(target) && target >= lower && target <= upper))
+      if (target < lower || target > upper)
         throw new Error(
           `Lip lateral ${z} is outside the original parent at ${y}`,
         );
@@ -98,19 +91,11 @@ export namespace AutoMovieHumanHeadLipContact {
       const first: number = local.t[0] / local.t[1];
       const second: number =
         (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / local.t[1] ** 3;
-      const worldResult: ReturnType<
-        typeof AutoMovieEngineConstruction.loftViewWorldJet
-      > = AutoMovieEngineConstruction.loftViewWorldJet(
-        source,
-        parent.axis,
-        y,
-        phase,
-      );
-      const world = worldResult.success
-        ? worldResult.value
-        : worldResult.reason;
+      const result =
+        AutoMovieEngineConstruction.loftViewWorldJet(source, parent.axis, y, phase);
       let derivatives: IField["derivatives"] = null;
-      if (typeof world !== "string" && world.v[2] !== 0) {
+      if (result.success && result.value.v[2] !== 0) {
+        const world = result.value;
         const q: number = -world.u[2] / world.v[2];
         const qy: number =
           -(world.uu[2] + 2 * world.uv[2] * q + world.vv[2] * q * q) /
@@ -127,12 +112,13 @@ export namespace AutoMovieHumanHeadLipContact {
           (world.vv[0] * world.v[2] - world.v[0] * world.vv[2]) /
             world.v[2] ** 3,
         ];
-        if (values.every(Number.isFinite)) derivatives = values;
+        if (values.every((value: number): boolean => Math.abs(value) !== Infinity))
+          derivatives = values;
       }
       return {
         point: [plane.origin[0] + local.p[0], y, z],
         forwardJet:
-          Number.isFinite(first) && Number.isFinite(second)
+          Math.abs(first) !== Infinity && Math.abs(second) !== Infinity
             ? [first, second]
             : null,
         derivatives,
@@ -151,9 +137,9 @@ export namespace AutoMovieHumanHeadLipContact {
         sign: number,
         hjet: readonly [number, number] | null,
       ): IAutoMovieHumanHeadLipContact.ISection => {
-        if (!(Number.isFinite(h) && h >= 0 && (sign === 1 || sign === -1)))
+        if (h < 0 || (sign !== 1 && sign !== -1))
           throw new Error(
-            "Lip chord needs a finite nonnegative height and signed direction",
+            "Lip chord needs a nonnegative height and signed direction",
           );
         const rest: IField = field(height, z);
         if (h === 0) {
@@ -190,12 +176,13 @@ export namespace AutoMovieHumanHeadLipContact {
             border.derivatives === null
               ? null
               : (sign * (dx * border.derivatives[0] + dy)) / Math.hypot(dx, dy);
-          const trial: number =
+          // No Newton step without a nonzero derivative; the bracket bisects.
+          const trial: number | null =
             derivative === null || derivative === 0
-              ? NaN
+              ? null
               : distance - residual / derivative;
           distance =
-            Number.isFinite(trial) && trial > lo && trial < hi
+            trial !== null && trial > lo && trial < hi
               ? trial
               : (lo + hi) / 2;
           border = field(height + sign * distance, z);
@@ -308,7 +295,7 @@ export namespace AutoMovieHumanHeadLipContact {
       ...second.origin,
       ...second.u,
       ...second.v,
-    ].every(Number.isFinite)
+    ].every((value: number): boolean => Math.abs(value) !== Infinity)
       ? { value, first, second }
       : null;
   }

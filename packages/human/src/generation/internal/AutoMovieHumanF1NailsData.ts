@@ -13,17 +13,21 @@ export namespace AutoMovieHumanF1NailsData {
    */
   export const PLATE: number = 0.46;
 
-  export const finger = (digit: string, segment: string, width: number, radius: number, thickness: number): IAutoMovieHumanF1Nails.IRow => ({
+  export function finger(digit: string, segment: string, width: number, radius: number, thickness: number): IAutoMovieHumanF1Nails.IRow {
+    return ({
     digit,
     segment,
     hand: true,
     proportions: { width, aspect: 0.91, radius, thickness, fold: PLATE, lunula: 1, wrap: 0.4 },
   });
+  }
 
-  export const toe = (digit: string, segment: string, aspect: number, radius: number | null, thickness: number, wrap: number): IAutoMovieHumanF1Nails.IRow => ({
+  export function toe(digit: string, segment: string, aspect: number, radius: number | null, thickness: number, wrap: number): IAutoMovieHumanF1Nails.IRow {
+    return ({
     digit,
     segment,
     hand: false,
     proportions: { width: 0.65, aspect, radius, thickness, fold: PLATE, lunula: 1, wrap },
   });
+  }
 }

@@ -50,8 +50,9 @@ export namespace FamilyConicSource {
 
   /** Load the reference from the repository root. */
   export async function load(root: string): Promise<ISource> {
-    const read = async <T>(relative: string): Promise<T> =>
-      JSON.parse(await fs.readFile(path.join(root, relative), "utf8")) as T;
+    async function read<T>(relative: string): Promise<T> {
+      return JSON.parse(await fs.readFile(path.join(root, relative), "utf8")) as T;
+    }
     const observations: {
       skeleton: { joints: { name: string; bindNativeTranslation: V }[] };
     } = await read("test/.shots/f1/body-observations.json");
@@ -73,7 +74,7 @@ export namespace FamilyConicSource {
         geometry: { mesh: { positions: number[]; indices: number[] } };
       }[];
     } = await read("test/.shots/f1/reference-model.json");
-    const mesh = (keys: string[]): IAutoMovieMillimeterMesh => {
+    function mesh(keys: string[]): IAutoMovieMillimeterMesh {
       const positions: number[] = [];
       const indices: number[] = [];
       const alias: Map<string, number> = new Map();
@@ -101,7 +102,7 @@ export namespace FamilyConicSource {
         for (const i of part.geometry.mesh.indices) indices.push(remap[i]!);
       }
       return { positions, indices };
-    };
+    }
     return {
       body: mesh(["body"]),
       head: mesh(["head"]),
@@ -137,8 +138,8 @@ export namespace FamilyConicSource {
       0.5,
       0,
     )[0]!;
-    const closed = (loops: readonly IAutoMovieMeshSectionChain[]): C.P[][] =>
-      loops
+    function closed(loops: readonly IAutoMovieMeshSectionChain[]): C.P[][] {
+      return loops
         .filter(
           (loop: IAutoMovieMeshSectionChain): boolean =>
             loop.closed && winds(loop.points),
@@ -146,6 +147,7 @@ export namespace FamilyConicSource {
         .map((loop: IAutoMovieMeshSectionChain): C.P[] =>
           area(loop.points) < 0 ? [...loop.points].reverse() : [...loop.points],
         );
+    }
     let round: C.P[][] = closed(section.loops);
 
     // Where the body and head skins meet their rims do not share vertices, so a cut through the seam chains into open pieces; the extractor's own bridging joins ends up to 3 mm apart into the outer boundary.
@@ -205,9 +207,10 @@ export namespace FamilyConicSource {
     const sorted: C.P[] = [...points].sort(
       (a: C.P, b: C.P): number => a[0] - b[0] || a[1] - b[1],
     );
-    const turn = (o: C.P, a: C.P, b: C.P): number =>
-      (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const half = (source: C.P[]): C.P[] => {
+    function turn(o: C.P, a: C.P, b: C.P): number {
+      return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    }
+    function half(source: C.P[]): C.P[] {
       const out: C.P[] = [];
       for (const p of source) {
         while (
@@ -219,7 +222,7 @@ export namespace FamilyConicSource {
       }
       out.pop();
       return out;
-    };
+    }
     return [...half(sorted), ...half([...sorted].reverse())];
   }
 

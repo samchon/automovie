@@ -11,8 +11,8 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
  * which lies between the anchors exactly when `depth < half tan(turn)`.
  *
  * A groove ended by letting each of its fields go to a smooth section's on its own turns the inflection's tangent through the floor's
- * while the two are not in line, and no conic joins them there (`test_human_conic_lined_fade`, where such a wall is refused at seven
- * stations). Narrowed, the groove keeps its form: at width share `q` its half width is `half q`, its depth `depth q^2` and its turn
+ * while the two are not in line, and no conic joins them there. Narrowed, the groove keeps its form: at width share `q` its half
+ * width is `half q`, its depth `depth q^2` and its turn
  * `turn q`. The condition then reads `depth q < half tan(turn q)`, and since `tan x >= x` it holds at every `q` in `(0, 1]` whenever
  * `depth <= half turn`. Conic lofting ends a feature the same way: a bump "grows smaller" along the body while its end points keep
  * their tangents (Raymer's account of the method, read in a course handout).
@@ -64,7 +64,7 @@ export namespace AutoMovieHumanGrooveFade {
    */
   export function narrowed(groove: IGroove, q: number): IGroove {
     admit(groove);
-    if (!(q > 0 && q <= 1)) throw new Error("groove fade: a width share lies in (0, 1]");
+    if (q <= 0 || q > 1) throw new Error("groove fade: a width share lies in (0, 1]");
     return { half: groove.half * q, depth: groove.depth * q * q, turn: groove.turn * q };
   }
 
@@ -120,7 +120,7 @@ export namespace AutoMovieHumanGrooveFade {
    */
   export function anchors(groove: IGroove, back: number): IAnchors {
     admit(groove);
-    if (!(back > groove.depth)) throw new Error("groove fade: the groove is deeper than its section's reach");
+    if (back <= groove.depth) throw new Error("groove fade: the groove is deeper than its section's reach");
     return {
       crest: [-back, groove.half],
       inflection: [-back + groove.depth / 2, groove.half / 2],
@@ -146,13 +146,13 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function share(station: number, from: number, to: number, least: number): number {
-    if (!(to > from)) throw new Error("groove fade: the narrowing needs a stretch to run over");
-    if (!(least > 0 && least <= 1)) throw new Error("groove fade: the remainder's width share lies in (0, 1]");
+    if (to <= from) throw new Error("groove fade: the narrowing needs a stretch to run over");
+    if (least <= 0 || least > 1) throw new Error("groove fade: the remainder's width share lies in (0, 1]");
     const t: number = Math.min(1, Math.max(0, (station - from) / (to - from)));
     return 1 - (1 - least) * (10 * t ** 3 - 15 * t ** 4 + 6 * t ** 5);
   }
 
-  const admit = (groove: IGroove): void => {
-    if (!(groove.half > 0 && groove.depth > 0 && groove.turn > 0 && groove.turn < Math.PI / 2)) throw new Error("groove fade: a groove needs a positive half width and depth and a turn inside (0, pi / 2)");
-  };
+  function admit(groove: IGroove): void {
+    if (groove.half <= 0 || groove.depth <= 0 || groove.turn <= 0 || groove.turn >= Math.PI / 2) throw new Error("groove fade: a groove needs a positive half width and depth and a turn inside (0, pi / 2)");
+  }
 }

@@ -52,19 +52,13 @@ export namespace AutoMovieHumanArmBones {
     radialeStylion: number,
     acromionProjection: number,
   ): IAutoMovieHumanArmBones.IBones {
-    if (
-      ![acromionRadiale, radialeStylion, acromionProjection].every(
-        Number.isFinite,
-      ) ||
-      !(acromionRadiale > 0) ||
-      !(radialeStylion > 0)
-    )
+    if (acromionRadiale <= 0 || radialeStylion <= 0)
       throw new Error(
         "An arm needs positive acromion-radiale and radiale-stylion lengths",
       );
     const humerus: number =
       acromionRadiale - acromionProjection - RADIALE * acromionRadiale;
-    if (!(humerus > 0))
+    if (humerus <= 0)
       throw new Error(
         "The actual GH projection leaves no positive humerus in the public AR caliper",
       );

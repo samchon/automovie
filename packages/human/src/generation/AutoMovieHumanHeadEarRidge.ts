@@ -8,7 +8,6 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadEarRidge,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieViewAxis,
   IAutoMovieViewOutline,
@@ -72,7 +71,7 @@ export namespace AutoMovieHumanHeadEarRidge {
           (value: number, i: number): number => value - neighbour[i]!,
         ),
       );
-      if (!(distance > 0))
+      if (distance <= 0)
         throw new Error(`Ear ridge ${name} has a degenerate junction course`);
       return endpoint.map(
         (value: number, i: number): number =>
@@ -195,10 +194,7 @@ export namespace AutoMovieHumanHeadEarRidge {
         },
       };
     }
-    const prepared: {
-      axis: IAutoMovieViewAxis.IAxis;
-      coordinates: IAutoMovieHumanHeadEarRidge.IRidge["coordinates"];
-    } = AutoMovieHumanHeadEarRidgeAxis.of(name, points, source, normal, ports);
+    const prepared: IOfPrepared = AutoMovieHumanHeadEarRidgeAxis.of(name, points, source, normal, ports);
     return {
       name,
       axis: prepared.axis,
@@ -275,37 +271,21 @@ export namespace AutoMovieHumanHeadEarRidge {
       throw new Error(
         `Ear ridge ${owner.name} has no admitted original port field`,
       );
-    const inputsResult = AutoMovieEngineLoftViewRead.values(
-      admitted.source,
-      knot.station,
-    );
-    const inputs: IAutoMovieLoftViewRead.IValues | string = inputsResult.success
-      ? inputsResult.value
-      : inputsResult.reason;
-    if (typeof inputs === "string")
-      throw new Error(`Ear port ${site}: ${inputs}`);
-    const jetsResult = AutoMovieEngineLoftViewRead.jets(
-      admitted.source,
-      knot.station,
-    );
-    const jets: IAutoMovieLoftViewRead.IJets | string = jetsResult.success
-      ? jetsResult.value
-      : jetsResult.reason;
+    const inputsResult = AutoMovieEngineLoftViewRead.values(admitted.source, knot.station);
+    if (!inputsResult.success)
+      throw new Error(`Ear port ${site}: ${inputsResult.reason}`);
+    const inputs = inputsResult.value;
+    const jets = AutoMovieEngineLoftViewRead.jets(admitted.source, knot.station);
     const coordinate: IAutoMovieViewOutline.IReading[] = owner.coordinates.map(
       (
         outline: IAutoMovieViewOutline.IOutline,
       ): IAutoMovieViewOutline.IReading => {
-        const readingResult = AutoMovieEngineViewOutline.at(
-          outline,
-          knot.station,
-        );
-        const reading: IAutoMovieViewOutline.IReading | string =
-          readingResult.success ? readingResult.value : readingResult.reason;
-        if (typeof reading === "string" || reading.stationJet === null)
+        const reading = AutoMovieEngineViewOutline.at(outline, knot.station);
+        if (!reading.success || reading.value.stationJet === null)
           throw new Error(
-            `Ear port ${site} has no finite original coordinate2`,
+            `Ear port ${site} has no original coordinate2`,
           );
-        return reading;
+        return reading.value;
       },
     );
     return {
@@ -314,8 +294,8 @@ export namespace AutoMovieHumanHeadEarRidge {
       station: knot.station,
       source: admitted.source,
       inputs,
-      jets: typeof jets === "string" ? null : jets,
-      jetFailure: typeof jets === "string" ? jets : null,
+      jets: !jets.success ? null : jets.value,
+      jetFailure: !jets.success ? jets.reason : null,
       frame: owner.axis.at(knot.station),
       originJet: [
         coordinate.map(
@@ -363,11 +343,16 @@ export namespace AutoMovieHumanHeadEarRidge {
     distance: number,
   ): [number, number, number] {
     const speed: number = Math.hypot(...port.originJet[0]);
-    if (!(speed > 0 && Number.isFinite(speed)))
+    if (speed <= 0 || Math.abs(speed) === Infinity)
       throw new Error(`Ear port ${port.site} has no regular original course`);
     return port.frame.origin.map(
       (value: number, i: number): number =>
         value + (distance * port.originJet[0][i]!) / speed,
     ) as [number, number, number];
+  }
+
+  interface IOfPrepared {
+    axis: IAutoMovieViewAxis.IAxis;
+    coordinates: IAutoMovieHumanHeadEarRidge.IRidge["coordinates"];
   }
 }

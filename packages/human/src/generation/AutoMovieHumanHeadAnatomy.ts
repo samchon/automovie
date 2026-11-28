@@ -42,29 +42,37 @@ export namespace AutoMovieHumanHeadAnatomy {
     const k: 0 | 1 = body.sex === AutoMovieHumanSex.Female ? 0 : 1;
     const S: number = body.stature;
     const given: IAutoMovieHumanHeadAnatomy.IInput = params.head ?? {};
-    const of = (pair: readonly [number, number]): number => pair[k];
-    const line = (
+    function of(pair: readonly [number, number]): number {
+      return pair[k];
+    }
+    function line(
       fit: readonly [
         IAutoMovieAffineCoefficients,
         IAutoMovieAffineCoefficients,
       ],
-    ): number => fit[k].a + fit[k].b * S;
+    ): number {
+      return fit[k].a + fit[k].b * S;
+    }
     const length: number = given.length ?? line(HEAD_LENGTH_ON_STATURE);
-    const eye = (
+    function eye(
       side: Partial<IAutoMovieHumanEye> | undefined,
-    ): IAutoMovieHumanEye => ({
+    ): IAutoMovieHumanEye {
+      return ({
       palpebralFissureLength:
         side?.palpebralFissureLength ?? of(FACE.palpebralFissureLength),
       palpebralFissureHeight:
         side?.palpebralFissureHeight ?? of(FACE.palpebralFissureHeight),
     });
-    const ear = (
+    }
+    function ear(
       side: Partial<IAutoMovieHumanEar> | undefined,
-    ): IAutoMovieHumanEar => ({
+    ): IAutoMovieHumanEar {
+      return ({
       length: side?.length ?? of(EAR.length),
       breadth: side?.breadth ?? of(EAR.breadth),
       protrusion: side?.protrusion ?? of(EAR.protrusion),
     });
+    }
     return {
       length,
       cephalicIndex:

@@ -100,34 +100,50 @@ namespace FamilyConicFace {
   /** Cosine of 75 degrees: a face whose normal stands farther than that from the ray lies within 15 degrees of it. */
   const GRAZING: number = Math.cos((75 * Math.PI) / 180);
 
-  const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const along = (o: V, d: V, t: number): V => [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
-  const unit = (a: V): V => {
+  function sub(a: V, b: V): V {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function dot(a: V, b: V): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a: V, b: V): V {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function along(o: V, d: V, t: number): V {
+    return [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
+  }
+  function unit(a: V): V {
     const l: number = Math.hypot(a[0], a[1], a[2]);
     return [a[0] / l, a[1] / l, a[2] / l];
-  };
-  const vertex = (mesh: IMesh, i: number): V => [mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!];
-  const option = (name: string): string | undefined => process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
-  const numbers = (name: string, fallback: string): number[] => (option(name) ?? fallback).split(",").map(Number);
-  const vector = (name: string, fallback: string): V => {
+  }
+  function vertex(mesh: IMesh, i: number): V {
+    return [mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!];
+  }
+  function option(name: string): string | undefined {
+    return process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+  }
+  function numbers(name: string, fallback: string): number[] {
+    return (option(name) ?? fallback).split(",").map(Number);
+  }
+  function vector(name: string, fallback: string): V {
     const n: number[] = numbers(name, fallback);
     return [n[0]!, n[1]!, n[2]!];
-  };
-  const fixed = (p: readonly number[], digits: number = 1): string => "[" + p.map((x: number): string => x.toFixed(digits)).join(", ") + "]";
+  }
+  function fixed(p: readonly number[], digits: number = 1): string {
+    return "[" + p.map((x: number): string => x.toFixed(digits)).join(", ") + "]";
+  }
 
   /** A mesh's connected pieces as lists of triangle offsets into its indices, largest first. */
   function components(mesh: IMesh): number[][] {
     const parent: number[] = Array.from({ length: mesh.positions.length / 3 }, (_: unknown, i: number): number => i);
-    const find = (start: number): number => {
+    function find(start: number): number {
       let i: number = start;
       while (parent[i] !== i) {
         parent[i] = parent[parent[i]!]!;
         i = parent[i]!;
       }
       return i;
-    };
+    }
     for (let t: number = 0; t + 2 < mesh.indices.length; t += 3) {
       const a: number = find(mesh.indices[t]!);
       for (const k of [1, 2]) {
@@ -167,7 +183,9 @@ namespace FamilyConicFace {
   /** The open rims of a mesh: chains of the edges one triangle only uses, as vertex indices in the triangles' own direction. */
   function rims(mesh: IMesh): number[][] {
     const uses: Map<string, number> = new Map();
-    const key = (a: number, b: number): string => (a < b ? a + "_" + b : b + "_" + a);
+    function key(a: number, b: number): string {
+      return (a < b ? a + "_" + b : b + "_" + a);
+    }
     const edges: [number, number][] = [];
     for (let t: number = 0; t + 2 < mesh.indices.length; t += 3)
       for (const k of [0, 1, 2]) {
@@ -309,7 +327,7 @@ namespace FamilyConicFace {
     const counts: Map<number, number> = new Map();
     for (const row of cells) for (const cell of row) counts.set(cell.count, (counts.get(cell.count) ?? 0) + 1);
     const out: string[] = [`rays ${rows * cols}; by crossings: ${[...counts].sort((a: [number, number], b: [number, number]): number => a[0] - b[0]).map((c: [number, number]): string => `${c[0]}: ${c[1]}`).join(", ")}; grazing first faces ${cells.flat().filter((c: ICell): boolean => c.grazing).length}`];
-    const describe = (title: string, flagged: (cell: ICell) => boolean): void => {
+    function describe(title: string, flagged: (cell: ICell) => boolean): void {
       const found: [number, number][][] = clusters(rows, cols, (j: number, i: number): boolean => flagged(cells[j]![i]!)).filter((cluster: [number, number][]): boolean => cluster.length >= least);
       out.push(`${title}: ${found.length} cluster(s) of ${least} rays or more`);
       for (const cluster of found) {
@@ -321,7 +339,7 @@ namespace FamilyConicFace {
             (firsts.length > 0 ? ` | first crossing ${Math.min(...firsts).toFixed(1)}..${Math.max(...firsts).toFixed(1)} mm` : ""),
         );
       }
-    };
+    }
     describe("more than one", (cell: ICell): boolean => cell.count >= 2);
     describe("none", (cell: ICell): boolean => cell.count === 0);
     describe("grazing", (cell: ICell): boolean => cell.grazing);
@@ -358,7 +376,7 @@ namespace FamilyConicFace {
     const z: number = Number(option("plane") ?? 0);
     const [y0, y1]: number[] = numbers("heights", "1380,1720");
     const chains: { points: R.ICut["loop"] extends infer L ? Exclude<L, null> : never; closed: boolean }[] = R.chains(skin, { origin: [0, 0, z], u: [1, 0, 0], v: [0, 1, 0] });
-    const front = (y: number): number => {
+    function front(y: number): number {
       let best: number = -Infinity;
       for (const chain of chains)
         for (let k: number = 0; k + (chain.closed ? 0 : 1) < chain.points.length; ++k) {
@@ -368,7 +386,7 @@ namespace FamilyConicFace {
           best = Math.max(best, a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]));
         }
       return best;
-    };
+    }
     const out: string[] = [`front profile in the plane z = ${z}: height | greatest x`];
     const samples: [number, number][] = [];
     for (let y: number = y0!; y <= y1! + 1e-9; y += 0.5) samples.push([y, front(y)]);
@@ -408,7 +426,9 @@ namespace FamilyConicFace {
     }
     const rows: number = Math.round((b1! - b0!) / step) + 1;
     const cols: number = Math.round((a1! - a0!) / step) + 1;
-    const at = (j: number, i: number): [number, number] => [a0! + i * step, b0! + j * step];
+    function at(j: number, i: number): [number, number] {
+      return [a0! + i * step, b0! + j * step];
+    }
     const cells: ICell[][] = Array.from({ length: rows }, (_: unknown, j: number): ICell[] =>
       Array.from({ length: cols }, (__: unknown, i: number): ICell => {
         const [pa, pb]: [number, number] = at(j, i);
@@ -451,7 +471,9 @@ namespace FamilyConicFace {
     }
     const rows: number = Math.round((s1! - s0!) / step) + 1;
     const cols: number = Math.round((p1! - p0!) / dphi) + 1;
-    const at = (j: number, i: number): [number, number] => [s0! + j * step, p0! + i * dphi];
+    function at(j: number, i: number): [number, number] {
+      return [s0! + j * step, p0! + i * dphi];
+    }
     const cells: ICell[][] = Array.from({ length: rows }, (_: unknown, j: number): ICell[] =>
       Array.from({ length: cols }, (__: unknown, i: number): ICell => {
         const [s, degrees]: [number, number] = at(j, i);
@@ -492,7 +514,7 @@ namespace FamilyConicFace {
         if (count < 5) continue;
 
         // The point `distance` mm along the chain from vertex `i`, or null past an open chain's end.
-        const walk = (i: number, way: 1 | -1, distance: number): [number, number] | null => {
+        function walk(i: number, way: 1 | -1, distance: number): [number, number] | null {
           let left: number = distance;
           let k: number = i;
           for (let guard: number = 0; guard < count; ++guard) {
@@ -506,10 +528,10 @@ namespace FamilyConicFace {
             k = (n + count) % count;
           }
           return null;
-        };
+        }
 
         // The skin's turn at a vertex read `distance` mm either side, positive for a valley.
-        const turn = (i: number, distance: number): number | null => {
+        function turn(i: number, distance: number): number | null {
           const before: [number, number] | null = walk(i, -1, distance);
           const after: [number, number] | null = walk(i, 1, distance);
           if (before === null || after === null) return null;
@@ -518,8 +540,10 @@ namespace FamilyConicFace {
           const angle: number = (Math.acos(Math.max(-1, Math.min(1, (x[0] * y[0] + x[1] * y[1]) / (Math.hypot(x[0], x[1]) * Math.hypot(y[0], y[1]))))) * 180) / Math.PI;
           const opens: number = (x[0] / Math.hypot(x[0], x[1]) + y[0] / Math.hypot(y[0], y[1])) * ou! + (x[1] / Math.hypot(x[0], x[1]) + y[1] / Math.hypot(y[0], y[1])) * ov!;
           return (opens >= 0 ? 1 : -1) * (180 - angle);
-        };
-        const inside = (p: [number, number]): boolean => p[0] >= u0! && p[0] <= u1! && p[1] >= v0! && p[1] <= v1!;
+        }
+        function inside(p: [number, number]): boolean {
+          return p[0] >= u0! && p[0] <= u1! && p[1] >= v0! && p[1] <= v1!;
+        }
         const turns: (number | null)[] = points.map((p: [number, number], i: number): number | null => (inside(p) ? turn(i, 6) : null));
         for (let i: number = 0; i < count; ++i) {
           const here: number | null = turns[i]!;
@@ -555,8 +579,12 @@ namespace FamilyConicFace {
   /** `--stills`: the kept pieces in clay with their rims, marks and lines; the files written. */
   async function stills(skin: IMesh, folder: string, label: string): Promise<string[]> {
     const [x0, x1, y0, y1, z0, z1]: number[] = numbers("box", "-120,140,1440,1720,-110,110");
-    const inside = (p: V): boolean => p[0] >= x0! - 20 && p[0] <= x1! + 20 && p[1] >= y0! - 20 && p[1] <= y1! + 20 && p[2] >= z0! - 20 && p[2] <= z1! + 20;
-    const metres = (p: V): N.Point => [p[0] / 1000, p[1] / 1000, p[2] / 1000];
+    function inside(p: V): boolean {
+      return p[0] >= x0! - 20 && p[0] <= x1! + 20 && p[1] >= y0! - 20 && p[1] <= y1! + 20 && p[2] >= z0! - 20 && p[2] <= z1! + 20;
+    }
+    function metres(p: V): N.Point {
+      return [p[0] / 1000, p[1] / 1000, p[2] / 1000];
+    }
     const bounds: N.Point[] = [x0!, x1!].flatMap((x: number): N.Point[] => [y0!, y1!].flatMap((y: number): N.Point[] => [z0!, z1!].map((z: number): N.Point => metres([x, y, z]))));
     const mesh: N.Mesh = { id: "reference", positions: skin.positions.map((x: number): number => x / 1000), indices: skin.indices, colour: [0.64, 0.65, 0.67] };
     const curves: N.Curve[] = [];
@@ -602,11 +630,13 @@ namespace FamilyConicFace {
     const rows: number = Math.floor(Math.min(to!, reader.domain[1]) - from!) + 1;
     const cols: number = 720;
     const positions: number[] = [];
-    for (let j: number = 0; j < rows; ++j)
+    for (let j: number = 0; j < rows; ++j) {
+      const at = reader.pointAt(from! + j);
       for (let i: number = 0; i < cols; ++i) {
-        const p: readonly number[] = reader.point(from! + j, (2 * Math.PI * i) / cols);
+        const p: readonly number[] = at((2 * Math.PI * i) / cols);
         positions.push(p[0]!, p[1]!, p[2]!);
       }
+    }
     const indices: number[] = [];
     for (let j: number = 0; j + 1 < rows; ++j)
       for (let i: number = 0; i < cols; ++i) {
@@ -641,7 +671,7 @@ namespace FamilyConicFace {
       const points: [number, number][] = chain.points;
       const count: number = points.length;
       if (count < 5) continue;
-      const walk = (i: number, way: 1 | -1): [number, number] | null => {
+      function walk(i: number, way: 1 | -1): [number, number] | null {
         let left: number = 6;
         let k: number = i;
         for (let guard: number = 0; guard < count; ++guard) {
@@ -655,7 +685,7 @@ namespace FamilyConicFace {
           k = (n + count) % count;
         }
         return null;
-      };
+      }
       for (let i: number = 0; i < count; ++i) {
         if (!inside(points[i]!)) continue;
         const before: [number, number] | null = walk(i, -1);
@@ -703,7 +733,7 @@ namespace FamilyConicFace {
    */
   function landmarks(mesh: IMesh, found: number[][], skin: IMesh): ILandmarks {
     const chains: { points: [number, number][]; closed: boolean }[] = R.chains(skin, { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0] });
-    const front = (y: number): number => {
+    function front(y: number): number {
       let best: number = -Infinity;
       for (const chain of chains)
         for (let k: number = 0; k + (chain.closed ? 0 : 1) < chain.points.length; ++k) {
@@ -713,10 +743,12 @@ namespace FamilyConicFace {
           best = Math.max(best, a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]));
         }
       return best;
-    };
+    }
     const subnasale: V = L.subnasale;
     const loops: V[][] = rims(skin).map((loop: number[]): V[] => loop.map((i: number): V => vertex(skin, i)));
-    const mean = (points: V[], c: number): number => points.reduce((sum: number, p: V): number => sum + p[c]!, 0) / points.length;
+    function mean(points: V[], c: number): number {
+      return points.reduce((sum: number, p: V): number => sum + p[c]!, 0) / points.length;
+    }
     const lips: V[] | undefined = loops.find((points: V[]): boolean => points.length > 2 && Math.abs(mean(points, 2)) < 5 && mean(points, 1) < subnasale[1] - 5 && mean(points, 1) > subnasale[1] - 30);
     if (lips === undefined) throw new Error("no rim between the lips");
     const seal: V[] = lips.filter((p: V): boolean => Math.abs(p[2]) < 1.5);
@@ -724,13 +756,13 @@ namespace FamilyConicFace {
     const cheilion: V = lips.reduce((a: V, b: V): V => (b[2] > a[2] ? b : a));
 
     // The first local extreme of the profile below a height: a sample past both neighbours either side, 0.5 mm apart.
-    const extreme = (from: number, forward: boolean): V => {
+    function extreme(from: number, forward: boolean): V {
       for (let y: number = from; y > from - 80; y -= 0.5) {
         const x: number = front(y);
         if ([front(y + 1), front(y + 0.5), front(y - 0.5), front(y - 1)].every((n: number): boolean => (forward ? x > n : x < n))) return [x, y, 0];
       }
       throw new Error("the median profile has no such extreme below " + from);
-    };
+    }
     const labraleInferius: V = extreme(stomion[1] - 2, true);
     const sublabiale: V = extreme(labraleInferius[1] - 1, false);
     const pogonion: V = extreme(sublabiale[1] - 1, true);
@@ -832,10 +864,10 @@ namespace FamilyConicFace {
   function margins(mesh: IMesh, found: number[][], skin: IMesh): string[] {
     const m: ILandmarks = landmarks(mesh, found, skin);
     const frame: ReturnType<typeof C.eye> = C.eye(m.globe, m.endocanthion, m.exocanthion, AutoMovieHumanF1Placement.frame("head").axes[0]);
-    const local = (p: V): V => {
+    function local(p: V): V {
       const d: V = sub(p, m.globe);
       return [dot(d, frame.axes[0]), dot(d, frame.axes[1]), dot(d, frame.axes[2])];
-    };
+    }
     const points: V[] = rims(skin)
       .flatMap((loop: number[]): V[] => loop.map((i: number): V => vertex(skin, i)))
       .filter((p: V): boolean => p[2] > 0 && Math.hypot(...sub(p, m.globe)) < 22)
@@ -866,10 +898,10 @@ namespace FamilyConicFace {
         const y: number = dot(d, head[1]);
         return [(((Math.atan2(y, -x) * 180) / Math.PI) % 360 + 360) % 360, Math.hypot(x, y)];
       });
-    const sector = (degrees: number): number => {
+    function sector(degrees: number): number {
       const near: number[] = polar.filter((q: [number, number]): boolean => Math.abs(((q[0] - degrees + 540) % 360) - 180) <= 7.5).map((q: [number, number]): number => q[1]);
       return near.length === 0 ? NaN : near.reduce((sum: number, r: number): number => sum + r, 0) / near.length;
-    };
+    }
     out.push("", "level frame about the globe's centre: direction from the nasal side | mean distance of the rim's points within 7.5 degrees | ratio to straight up (0 to 180) or straight down (195 to 345)");
     for (let degrees: number = 0; degrees < 360; degrees += 15) {
       const r: number = sector(degrees);

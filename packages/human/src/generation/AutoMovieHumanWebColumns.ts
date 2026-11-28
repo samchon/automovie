@@ -68,21 +68,25 @@ export namespace AutoMovieHumanWebColumns {
           child,
           sc + (down ? -H : H),
         );
-        const into = (t: number): Vec3 => unit(sub(inChild(t), onChild(t)));
+        function into(t: number): Vec3 {
+          return unit(sub(inChild(t), onChild(t)));
+        }
         // The child's station curve at a phase, entering it from its end ring.
         const deepChild: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
           child,
           sc + (down ? -2 * H : 2 * H),
         );
-        const childJet = (t: number): IAutoMovieArcLengthJet =>
-          leaving(onChild(t), inChild(t), deepChild(t), 1);
+        function childJet(t: number): IAutoMovieArcLengthJet {
+          return leaving(onChild(t), inChild(t), deepChild(t), 1);
+        }
         const f: IAutoMovieLoftSectionFrame = AutoMovieEngineLoftChain.frame(
           child,
           sc,
         );
         const O: Vec3 = AutoMovieEngineLoftChain.axis(child, sc);
-        const angle = (p: Vec3): number =>
-          Math.atan2(dot(sub(p, O), f.v), dot(sub(p, O), f.u));
+        function angle(p: Vec3): number {
+          return Math.atan2(dot(sub(p, O), f.v), dot(sub(p, O), f.u));
+        }
 
         // The section's angle at every phase, unwrapped in the sense phase turns.
         const table: number[] = [];
@@ -92,7 +96,7 @@ export namespace AutoMovieHumanWebColumns {
           else table.push(table[k - 1]! + wrapPi(theta - table[k - 1]!));
         }
         const sense: number = Math.sign(table[TABLE]! - table[0]!) || 1;
-        const phaseOf = (theta: number): number => {
+        function phaseOf(theta: number): number {
           // Bring the angle into the table's turn, then interpolate.
           let x: number = theta;
           const lo: number = Math.min(table[0]!, table[TABLE]!);
@@ -108,13 +112,13 @@ export namespace AutoMovieHumanWebColumns {
           const span: number = table[b]! - table[a]!;
           const f2: number = span === 0 ? 0 : (x - table[a]!) / span;
           return (TWO_PI * (a + Math.min(1, Math.max(0, f2)))) / TABLE;
-        };
+        }
 
         // Angles round the child along its share, unwrapped in the child's sense.
         // Each web's own column arrives on the child's side of the web level
         // with the crest across the margin, between its two pinches' angles, so
         // it descends straight from the crest and its neighbours straddle it.
-        const sequence: { v: number | null; web: IAutoMovieHumanWeb | null }[] =
+        const sequence: IOfSequenceItem[] =
           [];
         share.arcs.forEach((arc: number[], k: number): void => {
           for (const v of arc) sequence.push({ v, web: null });
@@ -124,23 +128,22 @@ export namespace AutoMovieHumanWebColumns {
             web: webOf(arc[arc.length - 1]!, next[0]!),
           });
         });
-        const turned: number[] = [];
+        // A web slot holds null until its closing angle is solved below.
+        const turned: (number | null)[] = [];
         sequence.forEach((e, i: number): void => {
           if (e.v === null) {
-            turned.push(NaN);
+            turned.push(null);
             return;
           }
           const theta: number = angle(position(e.v));
           if (i === 0) turned.push(theta);
           else {
-            const before: number = Number.isNaN(turned[i - 1]!)
-              ? turned[i - 2]!
-              : turned[i - 1]!;
+            const before: number = (turned[i - 1] ?? turned[i - 2])!;
             const step: number = wrapPi(theta - before);
             turned.push(before + (step * sense < 0 ? 0 : step));
           }
         });
-        const close = (a: number): number => {
+        function close(a: number): number {
           // The gap from a pinch's angle onward to the next pinch's, the long way
           // round for a child with a single arc.
           const from: number = turned[a - 1]!;
@@ -150,8 +153,9 @@ export namespace AutoMovieHumanWebColumns {
               : turned[0]! + sense * TWO_PI;
           while ((to - from) * sense <= 0) to += sense * TWO_PI;
           const web: IAutoMovieHumanWeb = sequence[a]!.web!;
-          const level = (theta: number): number =>
-            dot(sub(onChild(phaseOf(theta)), web.S), web.xi);
+          function level(theta: number): number {
+            return dot(sub(onChild(phaseOf(theta)), web.S), web.xi);
+          }
           const side: number = Math.sign(level(to) - level(from)) || 1;
           let lo: number = from;
           let hi: number = to;
@@ -161,7 +165,7 @@ export namespace AutoMovieHumanWebColumns {
             else hi = mid;
           }
           return (lo + hi) / 2;
-        };
+        }
         sequence.forEach((e, i: number): void => {
           if (e.v === null) turned[i] = close(i);
         });
@@ -211,7 +215,7 @@ export namespace AutoMovieHumanWebColumns {
           // columns its samples: the parent's phase between the two vertices
           // that bracket the length, the arrival at the same share of the
           // crests' angles, so a web's skin reads as one continuous surface.
-          const law = (s: number): Plain => {
+          function law(s: number): Plain {
             const i: number = Math.min(
               arc.length - 2,
               Math.max(
@@ -247,7 +251,7 @@ export namespace AutoMovieHumanWebColumns {
               y: (fromBefore ? s : total - s) / web.rho,
               rho: before.rho + (s / total) * (after.rho - before.rho),
             };
-          };
+          }
 
           // The law beside each of the arc's two webs, read from that web's
           // pinch, serving half the arc.
@@ -407,6 +411,8 @@ export namespace AutoMovieHumanWebColumns {
   function wrapPi(a: number): number {
     return Math.atan2(Math.sin(a), Math.cos(a));
   }
+
+  interface IOfSequenceItem { v: number | null; web: IAutoMovieHumanWeb | null }
 }
 
 const {
@@ -427,4 +433,4 @@ type Vec3 = AutoMovieVector3Tuple;
 /*
  * A column away from the pinches.
  */
-type Plain = Extract<IAutoMovieHumanWebColumn, { kind: "plain" }>;
+type Plain = IAutoMovieHumanWebColumn.IPlain;
