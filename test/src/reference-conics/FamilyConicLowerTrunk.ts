@@ -5,9 +5,9 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicRelief,
-  AutoMovieHumanF1,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
+  AutoMovieHumanF1,
 } from "@automovie/human";
 import type {
   AutoMovieVector2Tuple,

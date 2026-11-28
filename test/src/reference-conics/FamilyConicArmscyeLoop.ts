@@ -6,10 +6,10 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
+  AutoMovieHumanSegmentFrame as SF,
   AutoMovieHumanF1,
   AutoMovieHumanF1Joints as J,
   AutoMovieHumanF1Placement,
-  AutoMovieHumanSegmentFrame as SF,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,

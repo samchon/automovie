@@ -8,7 +8,7 @@ import type {
  *
  * A net repeats numbers in two ways the body's symmetry gives. A net of a median part whose window stands about the median plane is its
  * own mirror image: its column `b` equals its column `columns - 1 - b`, the map the engine's uniform cubic gives a window reflected
- * about its middle (`AutoMovieEngineLoftRelief.height`: control `i` of `n` stands at parameter `i - 1` of `[0, n - 3]`, and the reflection
+ * about its middle (`AutoMovieLoftRelief.height`: control `i` of `n` stands at parameter `i - 1` of `[0, n - 3]`, and the reflection
  * `x -> n - 3 - x` sends it to `n - 1 - i`). And a net fitted on one side of such a part has a twin on the other, the same heights with
  * their columns in the other order. A module stores the half and names the twin; `list` returns the full nets.
  *
@@ -16,6 +16,11 @@ import type {
  * as one whose module wrote them all out.
  */
 export namespace AutoMovieHumanConicRelief {
+  /** Authored height count carried by an expansion without changing its numeric entries. */
+  const STORED = Symbol("stored relief height count");
+
+  type ExpandedHeights = readonly number[] & { readonly [STORED]?: number };
+
   /**
    * The full heights of a net that is its own mirror image, from its stored half.
    *
@@ -56,8 +61,7 @@ export namespace AutoMovieHumanConicRelief {
     for (let a: number = 0; a < rows; ++a)
       for (let b: number = 0; b < columns; ++b)
         out[a * columns + b] = half[a * kept + Math.min(b, columns - 1 - b)]!;
-    STORED.set(out, half.length);
-    return out;
+    return Object.defineProperty(out, STORED, { value: half.length });
   }
 
   /**
@@ -91,16 +95,15 @@ export namespace AutoMovieHumanConicRelief {
       for (let b: number = 0; b < columns; ++b)
         heights[a * columns + b] =
           original.heights[a * columns + (columns - 1 - b)]!;
-    STORED.set(heights, 0);
     return {
       name: own.name,
       stations: original.stations,
-      phases: { start: own.phases.start, end: own.phases.end },
+      phases: own.phases,
       axis: own.axis,
       ...(own.turn === undefined ? {} : { turn: own.turn }),
       rows,
       columns,
-      heights,
+      heights: Object.defineProperty(heights, STORED, { value: 0 }),
     };
   }
 
@@ -145,11 +148,7 @@ export namespace AutoMovieHumanConicRelief {
 
   /** How many heights a net's module stores: its half's for a mirrored net, none for a twin, and all of them for a net written whole. */
   export function stored(relief: IAutoMovieLoftRelief): number {
-    return STORED.get(relief.heights) ?? relief.heights.length;
+    const heights: ExpandedHeights = relief.heights;
+    return heights[STORED] ?? heights.length;
   }
-
-  /*
-   * How many heights each expanded net's module stores, by the expanded `heights` array itself.
-   */
-  const STORED: WeakMap<readonly number[], number> = new WeakMap();
 }

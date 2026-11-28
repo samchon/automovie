@@ -1,5 +1,5 @@
 import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
-import { AutoMovieEngineLoftViewSource, AutoMovieEngineViewLoft } from "@automovie/engine";
+import { AutoMovieEngineLoftViewSource, AutoMovieEngineViewLoft as AutoMovieViewLoft } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as Loft,
   AutoMovieHumanF1 as Figure,
@@ -71,13 +71,13 @@ namespace FamilyConicNativeAdmission {
       try {
         const part = Loft.part(scope.family, [...scope.family.knots]);
         const scalar = AutoMovieEngineLoftViewSource.create(part);
-        const raw = AutoMovieEngineViewLoft.create(part);
+        const raw = AutoMovieViewLoft.create(part);
         const bank = originals.get(family.name);
         let bankGrid: unknown = null;
         if (raw.chain === null && bank !== undefined) {
           try {
             const other = Loft.part(scope.family, [...bank.stations]),
-              loft = AutoMovieEngineViewLoft.create(other);
+              loft = AutoMovieViewLoft.create(other);
             bankGrid = {
               stations: other.stations,
               samples: other.samples,

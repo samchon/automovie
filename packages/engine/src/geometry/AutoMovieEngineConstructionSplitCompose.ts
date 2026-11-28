@@ -50,6 +50,33 @@ export namespace AutoMovieEngineConstructionSplitCompose {
   }
 
   /**
+   * A declared plane in kernel coordinates: metres in its frame to mm, its
+   * normal made unit; null for a zero normal.
+   */
+  export function plane(
+    declared: IAutoMovieConstructionSplit.IPlane,
+    frame: IAutoMovieConstructionSplitCompose.IBasis | null,
+  ): IAutoMovieConstructionSkinCut.IPlane | null {
+    const S: number = AutoMovieEngineConstructionViews.SCALE;
+    const carry = (a: readonly number[], length: number): Vec3 =>
+      frame === null
+        ? [a[0]! * length, a[1]! * length, a[2]! * length]
+        : add(
+            add(scale(frame.x, a[0]! * length), scale(frame.y, a[1]! * length)),
+            scale(frame.z, a[2]! * length),
+          );
+    const normal: Vec3 | null = unit(carry(declared.normal, 1));
+    if (normal === null) return null;
+    return {
+      point:
+        frame === null
+          ? carry(declared.point, S)
+          : add(frame.origin, carry(declared.point, S)),
+      normal,
+    };
+  }
+
+  /**
    * A child's declared rail (`IAutoMovieConstructionSplit.ICut`), or the
    * refusal.
    *
@@ -386,32 +413,6 @@ export namespace AutoMovieEngineConstructionSplitCompose {
     };
   }
 
-  /*
-   * A declared plane in kernel coordinates: metres in its frame to mm, its
-   * normal made unit; null for a zero normal.
-   */
-  function plane(
-    declared: IAutoMovieConstructionSplit.IPlane,
-    frame: IAutoMovieConstructionSplitCompose.IBasis | null,
-  ): IAutoMovieConstructionSkinCut.IPlane | null {
-    const S: number = AutoMovieEngineConstructionViews.SCALE;
-    const carry = (a: readonly number[], length: number): Vec3 =>
-      frame === null
-        ? [a[0]! * length, a[1]! * length, a[2]! * length]
-        : add(
-            add(scale(frame.x, a[0]! * length), scale(frame.y, a[1]! * length)),
-            scale(frame.z, a[2]! * length),
-          );
-    const normal: Vec3 | null = unit(carry(declared.normal, 1));
-    if (normal === null) return null;
-    return {
-      point:
-        frame === null
-          ? carry(declared.point, S)
-          : add(frame.origin, carry(declared.point, S)),
-      normal,
-    };
-  }
 }
 
 const { add, dot, scale, sub, unit } = AutoMovieEngineSolidVector;

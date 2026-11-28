@@ -6,13 +6,13 @@ import { AutoMovieEngineLoftChain, AutoMovieEngineConstruction } from "@automovi
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection,
+  AutoMovieHumanNail,
+  AutoMovieHumanNailLoop,
+  AutoMovieHumanTipDome,
   AutoMovieHumanF1,
   AutoMovieHumanF1Frames,
   AutoMovieHumanF1Nails,
   AutoMovieHumanF1Placement,
-  AutoMovieHumanNail,
-  AutoMovieHumanNailLoop,
-  AutoMovieHumanTipDome,
 } from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,

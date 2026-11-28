@@ -267,7 +267,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
       [rho, rho, rho, rho],
     );
     const prepared: number = performance.now();
-    const fault: string | null = AutoMovieEngineViewSection.fault(value);
+    const fault: string | null = AutoMovieEngineViewSection.geometryFault(value);
     if (work !== undefined) {
       work.normalSection += prepared - started;
       work.normalAdmission += performance.now() - prepared;

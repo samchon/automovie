@@ -8,10 +8,10 @@ import {
   AutoMovieHumanBendArc,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicPose,
+  AutoMovieHumanSegmentFrame as SF,
   AutoMovieHumanF1,
   AutoMovieHumanF1Placement as P,
   AutoMovieHumanF1Placing,
-  AutoMovieHumanSegmentFrame as SF,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -26,6 +26,14 @@ import type {
 } from "@automovie/interface";
 import fs from "node:fs/promises";
 import path from "node:path";
+
+
+/**
+ * The hanging pose this study reads: every articulated joint at the identity, the shoulder too. `AutoMovieHumanF1Placement.NEUTRAL`
+ * builds the shoulder on its reference mount and binds it down; this rule study measures the rebuilt hanging arm.
+ */
+const HANGING: IAutoMovieHumanF1Placement.IPose = (name: string) =>
+  P.ARTICULATED.includes(name) ? SF.IDENTITY : undefined;
 
 /**
  * The armscye's loop by a rule from the skeleton (issue #3151, R1). The armscye is the trunk's opening bounded by the clavicle and the
@@ -191,7 +199,7 @@ namespace FamilyConicArmscyeRule {
 
   /** The arm's own ring at its rail at a pose, as world points, with its centre and the arm's course direction there. */
   function armRing(frames: IAutoMovieHumanF1Placement.IFrames): { centre: V; along: V; points: V[] } {
-    const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.assemble(frames === P.frames() ? undefined : P.NEUTRAL).body.arm;
+    const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.assemble(frames === P.frames() ? undefined : HANGING).body.arm;
     const s0: number = arm.knots[0]!;
     const loft: IAutoMovieViewLoft.IResult = H.create({ ...arm, tips: undefined, reliefs: undefined }, [s0, s0 + ARM_RAIL_MM, s0 + 2 * ARM_RAIL_MM]);
     if (loft.chain === null) throw new Error("the arm's first stations do not loft");
@@ -368,7 +376,7 @@ namespace FamilyConicArmscyeRule {
       return `  ${label}: gap ${Math.min(...gaps).toFixed(1)} .. ${Math.max(...gaps).toFixed(1)} mm round 24 clocks; turn ${degrees(Math.acos(Math.min(1, Math.abs(dot(axis, girdle.normal))))).toFixed(1)} deg between the ring's plane and the arm's ring`;
     };
     // The neutral pose turns the humerus about GH: the reference arm ring carried rigidly by that rotation.
-    const neutral: IAutoMovieHumanSegmentFrame = P.frames(P.NEUTRAL).get("humerus")!;
+    const neutral: IAutoMovieHumanSegmentFrame = P.frames(HANGING).get("humerus")!;
     const reference: IAutoMovieHumanSegmentFrame = P.frame("humerus");
     const carry = (p: V): V => SF.toWorld(neutral, SF.toLocal(reference, p)) as V;
     const scaled = (loop: V[], k: number): V[] => {
@@ -542,7 +550,7 @@ namespace FamilyConicArmscyeRule {
     const drawn: { k: number; curves: N.Curve[] }[] = [];
     const stored: Map<number, { s: number; centres: V[] }> = new Map();
     for (const pose of ["reference", "neutral"] as const) {
-      const frames: IAutoMovieHumanF1Placement.IFrames = pose === "reference" ? P.frames() : P.frames(P.NEUTRAL);
+      const frames: IAutoMovieHumanF1Placement.IFrames = pose === "reference" ? P.frames() : P.frames(HANGING);
       const gh: V = frames.get("humerus")!.origin as V;
       const elbow: V = frames.get("forearm")!.origin as V;
       lines.push(`${pose.toUpperCase()}:`);
@@ -902,7 +910,7 @@ namespace FamilyConicArmscyeRule {
       progress(`read the realized ${pose} skin from ${cache}`);
       return { positions: Array.from(positions), indices: Array.from(indices), owners: Array.from(owners, (o: number): string => header.owners[o]!) };
     }
-    const declared = AutoMovieHumanF1.construction(undefined, pose === "reference" ? undefined : P.NEUTRAL);
+    const declared = AutoMovieHumanF1.construction(undefined, pose === "reference" ? undefined : HANGING);
     const real = AutoMovieEngineConstruction.realize({ name: "f1.body", root: declared.root, fills: declared.fills }, { chord: 0.001, sources: declared.sources });
     const mesh = real.mesh;
     progress(`realized the ${pose} figure`);
@@ -984,7 +992,7 @@ namespace FamilyConicArmscyeRule {
             }
       return best.owner;
     };
-    const fold: V[] = (pose === "reference" ? AutoMovieHumanF1.CUTTERS[0]!.family : AutoMovieHumanF1.assemble(P.NEUTRAL).axilla).centres.map((c): V => [c[0], c[1], c[2]]);
+    const fold: V[] = (pose === "reference" ? AutoMovieHumanF1.CUTTERS[0]!.family : AutoMovieHumanF1.assemble(HANGING).axilla).centres.map((c): V => [c[0], c[1], c[2]]);
     const foldAt = (p: V): { z: number; distance: number } => {
       let best: { z: number; distance: number } = { z: NaN, distance: Infinity };
       for (let i: number = 0; i + 1 < fold.length; ++i) {
@@ -1007,7 +1015,7 @@ namespace FamilyConicArmscyeRule {
       fold,
       foldAt,
       girdle: { point: P.frame("humerus").origin as V, normal: plane(0, 0).normal },
-      gh: (pose === "reference" ? P.frames() : P.frames(P.NEUTRAL)).get("humerus")!.origin as V,
+      gh: (pose === "reference" ? P.frames() : P.frames(HANGING)).get("humerus")!.origin as V,
     };
   }
 
@@ -1607,7 +1615,7 @@ namespace FamilyConicArmscyeRule {
     lines.push("2. THE COURSE AT THE REFERENCE POSE:", ...factsReference.lines, "");
 
     // 1 and 2 at neutral: the corner stays (fixed in the thorax), the turns keep their set-backs.
-    const neutralFrames: IAutoMovieHumanF1Placement.IFrames = P.frames(P.NEUTRAL);
+    const neutralFrames: IAutoMovieHumanF1Placement.IFrames = P.frames(HANGING);
     const neutralCentres: V[] = [centre, converged.centres[1]!, ...T_COURSE_AFTER.map((name: string): V => SF.toWorld(neutralFrames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
     const neutralHalves: number[] = AutoMovieHumanConicPose.halves(converged.centres, converged.halves, neutralCentres);
     let neutralAxis: IAxis | null = null;
@@ -2332,7 +2340,7 @@ namespace FamilyConicArmscyeRule {
     const chart = trunkChart();
     const arms: { pose: string; ring: ReturnType<typeof armRing> }[] = [
       { pose: "reference", ring: armRing(P.frames()) },
-      { pose: "neutral", ring: armRing(P.frames(P.NEUTRAL)) },
+      { pose: "neutral", ring: armRing(P.frames(HANGING)) },
     ];
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
     const lines: string[] = [`f1 armscye ring by a thorax-fixed plane; r = upper arm girth ${UPPER_ARM_GIRTH_MM} / 2 pi = ${r.toFixed(2)} mm; GH ${fixed(P.frame("humerus").origin)}`, "the ring is fixed in the thorax: it does not move with the arm's pose, the arm's depth (the limb law holds the shoulder) or its segment lengths (GH stays)", ""];

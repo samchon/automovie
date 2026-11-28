@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanNeutralBody,
 } from "@automovie/interface";
 
+import { AutoMovieHumanThumbAdduction } from "../generation/AutoMovieHumanThumbAdduction";
 import { AutoMovieHumanNeutralTurn as Turn } from "./AutoMovieHumanNeutralTurn";
 import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
 
@@ -18,20 +19,24 @@ import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMa
  * laid exactly along the index metacarpal swings its own skin through the
  * thenar and the palm. The neutral therefore takes the nearest direction to the
  * index metacarpal's at which no point of the thumb's skin past its root ring
- * (where it leaves the hand's) lies inside the hand's skin: the turn's share
- * from the bind direction to the index line is scanned down from the whole in
- * steps of {@link STEP}, each candidate turning the thumb's bind skin rigidly
- * about the joint. Without the two chains the thumb lies on the index line.
+ * (where it leaves the hand's) lies inside the hand's skin
+ * (`AutoMovieHumanThumbAdduction.line`), each candidate turning the thumb's
+ * bind skin rigidly about the joint. Without the two chains the thumb lies on
+ * the index line.
  */
 export namespace AutoMovieHumanNeutralThumbCmc {
-  /** Step of the share scanned from the index line back toward the bind, a fraction of the whole turn. */
-  export const STEP: number = 0.02;
+  /**
+   * Step of the share scanned from the index line back toward the bind, a
+   * fraction of the whole turn.
+   */
+  export const STEP: number = AutoMovieHumanThumbAdduction.STEP;
 
   /**
    * The line the thumb lies along at neutral.
    *
    * @param body The bind skeleton.
-   * @param rings The skin; the side's `thumb.<side>` and `hand.<side>.1` chains are read.
+   * @param rings The skin; the side's `thumb.<side>` and `hand.<side>.1` chains
+   *   are read.
    * @param side Which hand.
    * @param hand The hand's world turn.
    * @returns The unit direction.
@@ -72,21 +77,21 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     const hull: ISlab[] = slabs(ringsOf(palm));
 
     // The nearest share to the index line at which the turned skin stays out.
-    for (let share: number = 1; share > 0; share -= STEP) {
-      const along: AutoMovieVector3Tuple = Math3D.unit(
-        Math3D.add(Math3D.times(bind, 1 - share), Math3D.times(index, share)),
-      );
-      const turn: AutoMovieQuaternionTuple = Turn.arc(bind, along);
-      const clear: boolean = skin.every(
-        (p: AutoMovieVector3Tuple): boolean =>
-          !inside(
-            hull,
-            Math3D.add(joint, Math3D.rotate(turn, Math3D.sub(p, joint))),
-          ),
-      );
-      if (clear) return Math3D.unit(Math3D.rotate(hand, along));
-    }
-    return Math3D.unit(Math3D.rotate(hand, bind));
+    const { along } = AutoMovieHumanThumbAdduction.line(
+      bind,
+      index,
+      (candidate: AutoMovieVector3Tuple): boolean => {
+        const turn: AutoMovieQuaternionTuple = Turn.arc(bind, candidate);
+        return skin.every(
+          (p: AutoMovieVector3Tuple): boolean =>
+            !inside(
+              hull,
+              Math3D.add(joint, Math3D.rotate(turn, Math3D.sub(p, joint))),
+            ),
+        );
+      },
+    );
+    return Math3D.unit(Math3D.rotate(hand, along));
   }
 
   /**
@@ -181,10 +186,10 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     outline: [number, number][];
   }
 
-  /*
-   * A chain's rings as slabs, read once per chain: every point the scan
-   * tests reads the same slabs, so their centroids, normals and outlines are
-   * fixed before the scan.
+  /**
+   * A chain's rings as slabs, read once per chain: every point the scan tests
+   * reads the same slabs, so their centroids, normals and outlines are fixed
+   * before the scan.
    */
   function slabs(rings: readonly AutoMovieVector3Tuple[][]): ISlab[] {
     const centres: AutoMovieVector3Tuple[] = rings.map(centroid);

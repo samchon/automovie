@@ -1,5 +1,12 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewLoft, AutoMovieEngineConstruction } from "@automovie/engine";
-import { AutoMovieHumanConicLoft, AutoMovieHumanF1 } from "@automovie/human";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineViewLoft as AutoMovieViewLoft,
+  AutoMovieEngineConstruction,
+} from "@automovie/engine";
+import {
+  AutoMovieHumanConicLoft,
+  AutoMovieHumanF1,
+} from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
@@ -95,8 +102,8 @@ namespace FamilyConicMerge {
       capsule(digit, Number(depth));
       const host: IAutoMovieViewPart = sources.get(limb.family.name)!;
       const hostLoft: IAutoMovieViewLoft.IResult =
-        AutoMovieEngineViewLoft.create(host);
-      const partLoft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
+        AutoMovieViewLoft.create(host);
+      const partLoft: IAutoMovieViewLoft.IResult = AutoMovieViewLoft.create(
         sources.get(digit.family.name)!,
       );
       if (hostLoft.chain === null || partLoft.chain === null)

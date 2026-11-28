@@ -36,7 +36,9 @@ import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
  * the segment that changes no axis and no joint angle. Rigid parts keep the origins named in their rules.
  *
  * Joints and rigid parts: the articulated joints are the shoulder, the elbow, the wrist, the fingers' and the thumb's, the hip, the knee,
- * the ankle and the toes' (`AutoMovieHumanF1Placement.ARTICULATED`), and the neutral pose sets those to the identity. The ear, the nose
+ * the ankle and the toes' (`AutoMovieHumanF1Placement.ARTICULATED`), and the neutral pose sets those to the identity, save the thumb's
+ * carpometacarpal, whose frame stands on the hand rather than on the trapezium: it keeps its reference mount, as the shoulder does, and the
+ * bind turns both (`AutoMovieHumanF1Placement.BOUND`). The ear, the nose
  * and the breast are rigid parts (`AutoMovieHumanF1Placement.RIGID`): their rotation says how the part stands on its parent and is a
  * constant of the body, so the neutral pose keeps it.
  *

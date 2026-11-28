@@ -115,7 +115,7 @@ export namespace AutoMovieHumanHandParentRead {
       { extents: values.extents as Quarters },
       values.shoulders as Quarters,
     );
-    const fault: string | null = AutoMovieEngineViewSection.fault(section);
+    const fault: string | null = AutoMovieEngineViewSection.geometryFault(section);
     if (fault !== null) throw new Error(fault);
     return section;
   }

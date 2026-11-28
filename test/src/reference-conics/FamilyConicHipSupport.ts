@@ -8,9 +8,9 @@ import {
   AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import {
+  AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1 as H,
   AutoMovieHumanF1Placing as T,
-  AutoMovieHumanSegmentFrame as F,
 } from "@automovie/human";
 import type {
   AutoMovieVector3Tuple,

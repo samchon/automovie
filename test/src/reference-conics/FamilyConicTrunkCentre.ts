@@ -5,13 +5,13 @@ import {
   AutoMovieHumanConicRelief as Relief,
   AutoMovieHumanConicReliefRecentre as Nets,
   AutoMovieHumanConicSection as S,
+  AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1,
   AutoMovieHumanF1CourseLaw as Law,
   AutoMovieHumanF1Placement as Placement,
   AutoMovieHumanF1Placing as Placing,
   AutoMovieHumanF1RootRails as RootRails,
   AutoMovieHumanF1TrunkCentre as TrunkCentre,
-  AutoMovieHumanSegmentFrame as F,
 } from "@automovie/human";
 import type {
   IAutoMovieConstructionPortLoop,

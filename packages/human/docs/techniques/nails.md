@@ -1,5 +1,7 @@
 # Nails
 
+The named nail tests record checks from the original investigation. Use [Human verification](../../../../.agents/skills/human/verification.md) for the current skin checks.
+
 The plan for the twenty nails of the f1 figure: what stands on the figure and on the reference today, what the literature and other parametric bodies give, the construction chosen and why, the law, the premises of the operators with today's values, and the one test round. [Every joint in one shot](joints-one-shot.md) lists the nail folds as outside its inventory; this note owns them.
 
 How each statement was obtained:

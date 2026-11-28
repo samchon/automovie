@@ -195,7 +195,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
         shoulders,
       );
       throw new Error(
-        `Head point constraint reached a nonfinite original section: box=[${extents}], shoulders=[${shoulders}], angle=${angle}, radius=${value}, source=${AutoMovieEngineViewSection.fault(section)}`,
+        `Head point constraint reached a nonfinite original section: box=[${extents}], shoulders=[${shoulders}], angle=${angle}, radius=${value}, source=${AutoMovieEngineViewSection.geometryFault(section)}`,
       );
     }
     return value;

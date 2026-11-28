@@ -1,7 +1,7 @@
 import {
   AutoMovieHumanConicSection as Section,
-  AutoMovieHumanF1Placing as T,
   AutoMovieHumanSegmentFrame as F,
+  AutoMovieHumanF1Placing as T,
 } from "@automovie/human";
 import type { IAutoMovieHumanF1 } from "@automovie/interface";
 

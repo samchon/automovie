@@ -8,12 +8,12 @@ import {
 import { AutoMovieEngineConstructionAdmission, AutoMovieEngineSolidChain, AutoMovieEngineViewLoft, AutoMovieEngineMath, AutoMovieEngineGeometry } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as Loft,
+  AutoMovieHumanNativeCalipers as Calipers,
+  AutoMovieHumanSegmentFrame as Frame,
   AutoMovieHumanF1 as Figure,
   AutoMovieHumanF1Engineering as Engineering,
   AutoMovieHumanF1NativeLaw as Law,
   AutoMovieHumanF1NativeTape,
-  AutoMovieHumanNativeCalipers as Calipers,
-  AutoMovieHumanSegmentFrame as Frame,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanF1,

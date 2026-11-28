@@ -1,10 +1,10 @@
 import {
   AutoMovieHumanConicLoft,
+  AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1,
   AutoMovieHumanF1Frames,
   AutoMovieHumanF1Joints,
   AutoMovieHumanF1Landmarks,
-  AutoMovieHumanSegmentFrame as F,
 } from "@automovie/human";
 import type {
   AutoMovieMatrix3Tuple,

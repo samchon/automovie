@@ -1,5 +1,7 @@
 # The face in one shot
 
+F1 tests named below belong to the original investigation. Recheck the captured skin and neighbouring parts on the current build before resuming a fit. [Human verification](../../../../.agents/skills/human/verification.md).
+
 The investigation that precedes one implementation batch for the whole head of the f1 figure: the skull's wall, the forehead and brows, the eyes with their lids, the cheeks, the nose, the mouth, the chin and jaw, the auricle, and how each of them meets its neighbours. [Every joint in one shot](joints-one-shot.md) holds the body's joints and the kernel's operators with their premises, and [Centres and courses](centres-and-courses.md) holds how a course follows a person. This note does not repeat them.
 
 **State of this note.** The face work is paused. Nothing of the figure is changed: no family is fitted, no node of the tree is declared, and no shared file but the Human package's barrel (seven export lines) is edited. What exists is the instrument, its readings, pure modules with unit tests and this plan; [State at the pause](#state-at-the-pause) lists it with what is unfinished and the first steps on resumption. Every statement carries how it was obtained, and what is not measured is said where it stands and collected under [Risks](#risks).
@@ -637,7 +639,7 @@ Unfinished:
 
 First steps on resumption:
 
-1. Run `test_human_f1_eye_law` and `test_human_f1_lips_nose_law` and fix what they find, with no fit running.
+1. Inspect a matched face capture before resuming a fit. Use the eye and lip-and-nose law readings above to locate any mismatch.
 2. Write the three made cases, each red first.
 3. Run the head queue's first command, the precheck of admitted sections, once the joints batch has landed and the tool reads the head's parts.
 

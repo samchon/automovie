@@ -1,5 +1,12 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewLoft, AutoMovieEngineConstruction } from "@automovie/engine";
-import { AutoMovieHumanConicLoft, AutoMovieHumanF1 } from "@automovie/human";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineViewLoft as AutoMovieViewLoft,
+  AutoMovieEngineConstruction,
+} from "@automovie/engine";
+import {
+  AutoMovieHumanConicLoft,
+  AutoMovieHumanF1,
+} from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPortLoop,
@@ -99,7 +106,7 @@ namespace FamilyConicPorts {
       const free: number = digit.knots[0]!;
 
       // The digit's ring near its joint, from its fields carried back there, on the limb's chart.
-      const probe: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(
+      const probe: IAutoMovieViewLoft.IResult = AutoMovieViewLoft.create(
         partOf({ ...digit, tips: undefined }, Number(ringAt)),
       );
       if (probe.chain === null)

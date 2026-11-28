@@ -7,9 +7,9 @@ import { AutoMovieEngineLoftChain, AutoMovieEngineViewChain, AutoMovieEngineCons
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
+  AutoMovieHumanSegmentFrame as SF,
   AutoMovieHumanF1,
   AutoMovieHumanF1Placing as T,
-  AutoMovieHumanSegmentFrame as SF,
 } from "@automovie/human";
 import type {
   IAutoMovieConstructionNode,
