@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * corner post, its ropes stand no square apart, or a post stands off its
  * corner.
  */
-export function KickboxingRing(
+function readRing(
   prop: Pick<IAutoMovieMotionHumanProp, OfProp>,
 ): IAutoMovieMotionHumanKickboxingRing.IRing {
   const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
@@ -98,6 +98,9 @@ export function KickboxingRing(
  * red, `corner4` and `corner2` the neutral corners.
  */
 export namespace KickboxingRing {
+  /* The ring a placed prop is (`readRing`). */
+  export const of: typeof readRing = readRing;
+
   /*
    * The posts' tops by corner (`AutoMovieArchetypeRing.create`'s `corner1` to `corner4`, counted
    * round from `+X +Z`).

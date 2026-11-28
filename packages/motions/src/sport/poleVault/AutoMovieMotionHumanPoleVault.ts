@@ -222,7 +222,7 @@ export namespace AutoMovieMotionHumanPoleVault {
       z: ahead.z * speed * climbCosine,
     };
     const takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff =
-      GymnasticsTakeoff(
+      GymnasticsTakeoff.plan(
         context,
         (): IAutoMovieVector3 => ({ ...takeoffVelocity }),
       );

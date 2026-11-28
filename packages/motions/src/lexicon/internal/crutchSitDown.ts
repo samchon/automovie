@@ -342,7 +342,7 @@ export function crutchSitDown(
       kind: "plant",
       from: (lower + reach) / duration,
       to: 1,
-      support: HumanSupportFrame(context),
+      support: HumanSupportFrame.entered(context),
     },
   ];
   const events: IAutoMovieMotionEvent[] = [

@@ -242,7 +242,7 @@ function build(
       if (g.name !== "punch" && g.name !== "kick" && g.name !== "knee")
         continue;
       const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
-        StrikingRecord(g.plan);
+        StrikingRecord.of(g.plan);
       const stop: number | undefined = record?.stop(g.end);
       const contact: number = stop ?? StrikingVerdicts.peak(g);
       const limb: StrikingLimb.End = StrikingLimb.end(
@@ -398,7 +398,7 @@ function observeCover(
   const stop: number | undefined =
     attack === undefined
       ? undefined
-      : StrikingRecord(attack.plan)?.stop(attack.end);
+      : StrikingRecord.of(attack.plan)?.stop(attack.end);
   const [read, set, plannedContact]: (number | undefined)[] =
     defence === undefined
       ? []

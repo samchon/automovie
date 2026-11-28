@@ -12,7 +12,7 @@ import type {
  * Returns: Degrees, positive leaning forward toward the way the body faces,
  * negative leaning back.
  */
-export function pushPullLean(
+function leanDegrees(
   body: IPushPullLeanBody,
   way: OfWay,
   load: IAutoMovieMotionHumanPushPullLean.Load,
@@ -54,6 +54,9 @@ export function pushPullLean(
  * no other height.
  */
 export namespace pushPullLean {
+  /* The trunk's incline from the vertical for a haul (`leanDegrees`). */
+  export const degrees: typeof leanDegrees = leanDegrees;
+
   /*
    * The peak torso angle, degrees, by way, load and handle height (Lett and
    * McGill 2006, figure 9, the two groups' size-weighted mean).

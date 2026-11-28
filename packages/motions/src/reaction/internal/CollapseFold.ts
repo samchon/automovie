@@ -17,7 +17,7 @@ import { CollapseFoldData } from "./CollapseFoldData";
  * Parameter lay: The lay onto the floor's share.
  * Returns: The fold.
  */
-export function CollapseFold(
+function foldCollapse(
   direction: Exclude<IAutoMovieMotionHumanCollapse.Direction, "backward">,
   tone: IAutoMovieMotionHumanCollapse.Tone,
   side: AutoMovieHumanSide,
@@ -98,6 +98,9 @@ export function CollapseFold(
  * one keeps them at its sides with the head following the trunk.
  */
 export namespace CollapseFold {
+  /* The fold of a collapse at its phase shares (`foldCollapse`). */
+  export const of: typeof foldCollapse = foldCollapse;
+
   /*
    * One evaluated fold.
    */

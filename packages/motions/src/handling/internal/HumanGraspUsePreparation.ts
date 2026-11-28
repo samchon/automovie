@@ -23,8 +23,10 @@ import { HumanGraspUse } from "./HumanGraspUse";
 import { graspUseRegion } from "./graspUseRegion";
 
 /*
- * Read the use's contacts, lines, region and laid hand.
- * Parameter props: The request.
+ * Read the use's contacts, lines, region and the turn that lays a hand's tool
+ * onto the asked line. None of it depends on the candidate wrist, so one setup
+ * serves every candidate grasp of a pickup.
+ * Parameter props: The request, without a candidate wrist.
  * Parameter closure: The prop frame at closure, or the entry frame when absent.
  * Returns: The setup.
  * An `affordance` refusal on `use` when the prop lacks
@@ -32,7 +34,7 @@ import { graspUseRegion } from "./graspUseRegion";
  * `along` or `worn` line with no region of the performer's own.
  */
 export function HumanGraspUsePreparation(
-  props: IAutoMovieMotionHumanGraspUse.IPresentedProps,
+  props: HumanGraspUsePreparation.IRequest,
   closure?: IAutoMovieRigidTransform,
 ): HumanGraspUsePreparation.IPrepared {
   const context: (typeof props)["context"] = props.context;
@@ -175,16 +177,13 @@ export function HumanGraspUsePreparation(
     AutoMovieEngineVector3.length(across) > 1e-9
       ? AutoMovieEngineVector3.normalize(across)
       : { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
-  const laid: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      axis,
-      (Math.acos(
-        Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, asked))),
-      ) *
-        180) /
-        Math.PI,
-    ),
-    props.wrist.rotation,
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    axis,
+    (Math.acos(
+      Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, asked))),
+    ) *
+      180) /
+      Math.PI,
   );
   // Ahead of the body the tool's grip goes to the place a law presents it
   // at (`place`), the grip socket there and the wrist following.
@@ -206,7 +205,7 @@ export function HumanGraspUsePreparation(
     tip,
     at,
     site,
-    laid,
+    turn,
     ahead,
     socket,
     roll: AutoMovieEngineQuaternion.prepareAxisAngle(asked),
@@ -216,10 +215,17 @@ export function HumanGraspUsePreparation(
 /*
  * The geometry a presented use key is built from (`HumanGraspUse.presented`):
  * the tool's contacts, the line it lies on and the line asked, the region or
- * the place ahead it goes to, and the candidate hand turned onto the asked
- * line.
+ * the place ahead it goes to, and the turn onto the asked line.
  */
 export namespace HumanGraspUsePreparation {
+  /*
+   * A presentation request for every candidate grasp of one pickup.
+   */
+  export type IRequest = Omit<
+    IAutoMovieMotionHumanGraspUse.IPresentedProps,
+    "wrist"
+  >;
+
   /*
    * The setup a presented key is built from.
    */
@@ -257,10 +263,10 @@ export namespace HumanGraspUsePreparation {
     site: IAutoMovieVector3 | undefined;
 
     /*
-     * The candidate wrist's rotation turned by the shortest turn onto the asked
-     * line.
+     * The shortest turn of the tool's line onto the asked line; a candidate
+     * wrist's rotation turned by it is the laid hand.
      */
-    laid: IAutoMovieQuaternion;
+    turn: IAutoMovieQuaternion;
 
     /*
      * The grip socket's place ahead of the body (`HumanGraspUse.place`), world

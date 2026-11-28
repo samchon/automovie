@@ -232,7 +232,7 @@ export namespace jump {
         : support;
     const ball: IAutoMovieVector3 = HumanFoot.point(body, takeoff, "mtp", flat);
     const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
-      standUpright(body);
+      standUpright.of(body);
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
     // Take-off and touchdown roots. The take-off foot rises about its toes'
     // joint, which carries its ankle toward the toes, so the root leads the

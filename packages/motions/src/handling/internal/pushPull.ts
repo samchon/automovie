@@ -100,7 +100,7 @@ export namespace pushPull {
     const height: number =
       (handles.left.frame.point.y + handles.right.frame.point.y) / 2 -
       pushSledStance.floor(context.body, context.entry.feet);
-    const incline: number = pushPullLean(
+    const incline: number = pushPullLean.degrees(
       context.body,
       p.way,
       p.load ?? "moderate",

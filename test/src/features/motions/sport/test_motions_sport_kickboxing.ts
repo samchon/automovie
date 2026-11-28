@@ -110,7 +110,7 @@ function entry(
  */
 export function test_motions_sport_kickboxing(): void {
   // 1. The placed ring.
-  const read: IAutoMovieMotionHumanKickboxingRing.IRing = KickboxingRing(
+  const read: IAutoMovieMotionHumanKickboxingRing.IRing = KickboxingRing.of(
     ring(3),
   );
   TestValidator.predicate(
@@ -118,7 +118,7 @@ export function test_motions_sport_kickboxing(): void {
     vclose(read.centre, { x: 10, y: 1, z: 0 }, 1e-12) &&
       nclose(read.size, 6, 1e-12) &&
       nclose(read.yaw, 90, 1e-9) &&
-      throwsError(() => KickboxingRing(ring(3.4))),
+      throwsError(() => KickboxingRing.of(ring(3.4))),
   );
 
   // 2. A corner.

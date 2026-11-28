@@ -40,7 +40,7 @@ export function standStance(
     yaw,
     pitch: 0,
     roll: 0,
-    joints: { ...arms, ...standUpright(body).joints },
+    joints: { ...arms, ...standUpright.of(body).joints },
     limbs: standingLegs(body, placed, yaw, feet, StandData.TOE_OUT),
   };
 }

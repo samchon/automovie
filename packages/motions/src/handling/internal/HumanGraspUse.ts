@@ -148,6 +148,61 @@ export namespace HumanGraspUse {
     props: IAutoMovieMotionHumanGraspUse.IPresentedProps,
     closure?: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanGrasp.IKey {
+    return prepare(props, closure)(props.wrist);
+  }
+
+  /*
+   * The presented key of every candidate grasp of one pickup (`presented`),
+   * for a search that tries many wrists against one use. What no candidate
+   * wrist changes is read once, at the first candidate, so a refusal it gives
+   * comes where `presented` gives it: the use's contacts, lines and place, the
+   * hanging elbow and the entry resolved without the presenting arm. Each key
+   * is the value `presented` gives for that wrist.
+   * Parameter props: The request, without a candidate wrist.
+   * Parameter closure: The prop's world frame at grasp closure, or the entry
+   * frame when omitted.
+   * Returns: The key for a candidate wrist.
+   */
+  export function prepare(
+    props: HumanGraspUsePreparation.IRequest,
+    closure?: IAutoMovieRigidTransform,
+  ): (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ) => IAutoMovieMotionHumanGrasp.IKey {
+    let shared: IShared | undefined;
+    return (
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+    ): IAutoMovieMotionHumanGrasp.IKey => {
+      shared ??= {
+        prepared: HumanGraspUsePreparation(props, closure),
+        hang: AutoMovieMotionHumanBend.hang(
+          props.context.body,
+          props.context.entry.posture,
+          props.side,
+        ),
+        base: undefined,
+      };
+      return present({ ...props, wrist }, shared);
+    };
+  }
+
+  /*
+   * What one pickup's candidates share.
+   */
+  interface IShared {
+    prepared: HumanGraspUsePreparation.IPrepared;
+    hang: IAutoMovieVector3;
+
+    /*
+     * The entry resolved without the presenting arm, at the first roll fitted.
+     */
+    base: IAutoMoviePose | undefined;
+  }
+
+  function present(
+    props: IAutoMovieMotionHumanGraspUse.IPresentedProps,
+    shared: IShared,
+  ): IAutoMovieMotionHumanGrasp.IKey {
     const {
       context,
       held,
@@ -155,13 +210,14 @@ export namespace HumanGraspUse {
       tip,
       at,
       site,
-      laid,
+      turn,
       ahead,
       socket,
       roll: rollAt,
-    }: HumanGraspUsePreparation.IPrepared = HumanGraspUsePreparation(
-      props,
-      closure,
+    }: HumanGraspUsePreparation.IPrepared = shared.prepared;
+    const laid: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      turn,
+      props.wrist.rotation,
     );
 
     // Worn: the key is the thing on the place it is worn (`HumanGraspWorn`).
@@ -245,11 +301,7 @@ export namespace HumanGraspUse {
     // fit takes the place of least strain among those that turn the hand
     // best, in its own sweep, and the hanging arm's place is only where no
     // place is legal, as the least-strain place falls back to it.
-    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-      context.body,
-      context.entry.posture,
-      props.side,
-    );
+    const hang: IAutoMovieVector3 = shared.hang;
 
     // A use's key is the same contact-pivot goal and two-point measure the
     // presenting action uses; fitting only the wrist judges another task.
@@ -294,11 +346,11 @@ export namespace HumanGraspUse {
     }
 
     // Each roll fitted once, however often the search comes back to it: the
-    // arm alone, on the entry's pose resolved once without it, each roll
-    // continued from the fit of the roll before (adjacent rolls turn the
-    // hand a step), never the whole body fitted cold per roll.
+    // arm alone, on the entry's pose resolved once without it for every
+    // candidate (it reads no wrist), each roll continued from the fit of the
+    // roll before (adjacent rolls turn the hand a step), never the whole body
+    // fitted cold per roll.
     const fitted: Map<number, number> = new Map();
-    let base: IAutoMoviePose | undefined;
     let previous: IAutoMovieSwivelSeed | null = null;
     function missed(roll: number): number {
       const known: number | undefined = fitted.get(roll);
@@ -313,19 +365,19 @@ export namespace HumanGraspUse {
         bend: hang,
         elbow: "strain",
       };
-      if (base === undefined) {
+      if (shared.base === undefined) {
         const without: IAutoMovieMotionHumanPosture["limbs"] = {
           ...posture.limbs,
         };
         delete without[`${props.side}Arm`];
-        base = resolveHumanPosture(context.body, {
+        shared.base = resolveHumanPosture(context.body, {
           ...posture,
           limbs: without,
         });
       }
       const arm: IAutoMovieSeededChainFit = HumanLimbFit.fit(
         context.body,
-        base,
+        shared.base,
         `${props.side}Arm`,
         limbs[`${props.side}Arm`]!,
         ["left", "right"],

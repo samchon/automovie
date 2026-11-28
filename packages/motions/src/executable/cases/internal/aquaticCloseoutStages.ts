@@ -1,0 +1,635 @@
+import {
+  AutoMovieArchetypeBicycle,
+  AutoMovieArchetypeCanoe,
+  AutoMovieArchetypeCyclingHelmet,
+  AutoMovieArchetypeDinghy,
+  AutoMovieArchetypeDoubleScull,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeKayak,
+  type AutoMovieArchetypeRide,
+  AutoMovieArchetypeTable,
+} from "@automovie/archetypes";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanAquatic,
+  IAutoMovieMotionHumanBikeTransfer,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanRide } from "../../../next/AutoMovieMotionHumanRide";
+import { AutoMovieMotionHumanSwim } from "../../../next/AutoMovieMotionHumanSwim";
+import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
+
+/*
+ * The integrated aquatic closeout stagings of #3803, each one take through
+ * the public chain and performance on stock archetypes, shared by the capture
+ * cases and the closeout test so both read the same take:
+ *
+ * - `crew`: two rowers at the bow and stroke stations of one double scull
+ *   gliding along +Z, the bow a tenth of a stroke ahead on the same film clock.
+ * - `craft`: a kneeling canoeist and a seated kayaker on separate moving hulls.
+ * - `sail`: a helm and a crew tacking one dinghy.
+ * - `dive`: a duck dive from the surface and its ascent.
+ * - `triathlon`: one athlete swims, stands out of the shallows, walks to a
+ *   racked bicycle, wheels it, mounts past the mount line, rides a course,
+ *   dismounts short of the dismount line and runs off.
+ */
+export namespace aquaticCloseoutStages {
+  /** The water plane of the open-water stagings, world metres. */
+  export const WATER: number = 0.5;
+
+  /** The scull's glide speed, metres per second. */
+  export const GLIDE: number = 4;
+
+  /** The bow rower's phase lead, a share of one stroke. */
+  export const BOW_PHASE: number = 0.1;
+
+  /*
+   * Two rowers on one double scull gliding at `GLIDE`: the shell's course is
+   * one rigid track both stations read.
+   */
+  export function crew(
+    body: IAutoMovieMotionHumanBody,
+    seed: string,
+  ): AutoMovieMotionHumanPerformance {
+    const shell: ReturnType<typeof AutoMovieArchetypeDoubleScull.create> =
+      AutoMovieArchetypeDoubleScull.create({ id: "scull" });
+    const scull: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "scull",
+      shell,
+      { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+      (seconds: number): IAutoMovieRigidTransform => glide(seconds, GLIDE),
+    );
+    return new AutoMovieMotionHumanPerformance({
+      seed,
+      laws: [AutoMovieMotionHumanSwim.aquatic],
+      performers: STATIONS.map(
+        (station: Station): IAutoMovieMotionHumanPerformer => ({
+          subject: station,
+          body,
+          at: seatFloor(shell.affordance(`${station}Seat`).frame.translation),
+          yaw: 0,
+          proficiency: { level: "trained" },
+        }),
+      ),
+      props: [scull],
+      composition: {
+        type: "parallel",
+        parts: STATIONS.map(
+          (station: Station): IAutoMovieComposition =>
+            AutoMovieMotionHumanChain.subject(station).registered(
+              "aquatic",
+              {
+                kind: "doubleScull",
+                station,
+                support: "scull",
+                water: 0,
+                phase: station === "bow" ? BOW_PHASE : 0,
+              },
+              `${station}/row`,
+            ).node,
+        ),
+      },
+    });
+  }
+
+  /*
+   * A kneeling canoeist and a seated kayaker, each on its own hull moving at
+   * the paddling glide.
+   */
+  export function craft(
+    body: IAutoMovieMotionHumanBody,
+    seed: string,
+  ): AutoMovieMotionHumanPerformance {
+    const canoe: ReturnType<typeof AutoMovieArchetypeCanoe.create> =
+      AutoMovieArchetypeCanoe.create({ id: "canoe" });
+    const kayak: ReturnType<typeof AutoMovieArchetypeKayak.create> =
+      AutoMovieArchetypeKayak.create({ id: "kayak" });
+    return new AutoMovieMotionHumanPerformance({
+      seed,
+      laws: [AutoMovieMotionHumanSwim.aquatic],
+      performers: [
+        {
+          subject: "canoeist",
+          body,
+          at: seatFloor(canoe.affordance("floor").frame.translation),
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+        {
+          subject: "kayaker",
+          body,
+          at: offsetFloor(kayak.affordance("seat").frame.translation, 3),
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+      ],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "canoe",
+          canoe,
+          { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+          (seconds: number): IAutoMovieRigidTransform => glide(seconds, 1.5),
+        ),
+        AutoMovieMotionHumanObject.prop(
+          "kayak",
+          kayak,
+          { at: { x: 3, y: 0, z: 0 }, yaw: 0 },
+          (seconds: number): IAutoMovieRigidTransform =>
+            glide(seconds, 2, { x: 3, y: 0, z: 0 }),
+        ),
+      ],
+      composition: {
+        type: "parallel",
+        parts: [
+          AutoMovieMotionHumanChain.subject("canoeist").registered(
+            "aquatic",
+            { kind: "canoeStroke", support: "canoe", side: "right", water: 0 },
+            "canoe/stroke",
+          ).node,
+          AutoMovieMotionHumanChain.subject("kayaker").registered(
+            "aquatic",
+            { kind: "kayakStroke", support: "kayak", water: 0 },
+            "kayak/stroke",
+          ).node,
+        ],
+      },
+    });
+  }
+
+  /*
+   * A helm on the tiller extension and a crew on the main sheet tack one
+   * dinghy; the helm drives the boom and rudder.
+   */
+  export function sail(
+    body: IAutoMovieMotionHumanBody,
+    seed: string,
+  ): AutoMovieMotionHumanPerformance {
+    const dinghy: ReturnType<typeof AutoMovieArchetypeDinghy.create> =
+      AutoMovieArchetypeDinghy.create({ id: "dinghy" });
+    return new AutoMovieMotionHumanPerformance({
+      seed,
+      laws: [AutoMovieMotionHumanSwim.aquatic],
+      performers: [
+        {
+          subject: "helm",
+          body,
+          at: seatFloor(dinghy.affordance("helmDeck").frame.translation),
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+        {
+          subject: "crew",
+          body,
+          at: seatFloor(dinghy.affordance("crewDeck").frame.translation),
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+      ],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "dinghy",
+          dinghy,
+          { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+          (seconds: number): IAutoMovieRigidTransform => glide(seconds, 1.2),
+        ),
+      ],
+      composition: {
+        type: "parallel",
+        parts: [
+          AutoMovieMotionHumanChain.subject("helm").registered(
+            "aquatic",
+            {
+              kind: "sailTack",
+              role: "helm",
+              support: "dinghy",
+              leftGrip: "tillerEnd",
+              boom: "boom",
+              rudder: "rudder",
+              water: 0,
+            },
+            "helm/tack",
+          ).node,
+          AutoMovieMotionHumanChain.subject("crew").registered(
+            "aquatic",
+            {
+              kind: "sailTack",
+              role: "crew",
+              support: "dinghy",
+              rightGrip: "mainSheet",
+              water: 0,
+            },
+            "crew/tack",
+          ).node,
+        ],
+      },
+    });
+  }
+
+  /* A duck dive from the surface to the authored depth and its ascent. */
+  export function dive(
+    body: IAutoMovieMotionHumanBody,
+    seed: string,
+  ): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
+      seed,
+      laws: [AutoMovieMotionHumanSwim.aquatic],
+      performers: [
+        {
+          subject: "diver",
+          body,
+          at: { x: 0, y: WATER, z: 0 },
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("diver").registered(
+        "aquatic",
+        { kind: "duckDive", water: WATER, depth: 2 },
+        "dive",
+      ).node,
+    });
+  }
+
+  /** The triathlon take and the course seconds it was staged on. */
+  export interface ITriathlon {
+    /** The take. */
+    performance: AutoMovieMotionHumanPerformance;
+
+    /** Film second the athlete starts wheeling the bicycle. */
+    guide: number;
+
+    /** Film second the ridden course starts. */
+    road: number;
+
+    /** The wheeled course's length, seconds. */
+    wheeled: number;
+
+    /** The ridden course's length, seconds. */
+    ridden: number;
+
+    /** Film second the athlete starts wheeling the bicycle back to its rack. */
+    rerack: number;
+
+    /** The reracking course's length, seconds. */
+    reracked: number;
+
+    /** Where the helmet rests on the second rack after the release, metres. */
+    racked: IAutoMovieVector3;
+
+    /** The mount line, in the course frame. */
+    mount: IAutoMovieMotionHumanBikeTransfer.ILine;
+
+    /** The dismount line, in the course frame. */
+    dismount: IAutoMovieMotionHumanBikeTransfer.ILine;
+  }
+
+  /*
+   * One athlete from the swim to the run with one bicycle and one helmet. The
+   * athlete takes the helmet off the first rack and puts it on, unracks the
+   * bicycle by wheeling it out, rides, wheels it to the second rack, takes the
+   * helmet off and leaves it on that rack, then runs. The racks are coarse
+   * fixed tops: no law binds a bicycle to a rack, so unracking and reracking
+   * are the wheeled runs from and to a rack's place. With `stop`, the
+   * athlete's wheeling halts once midway for a second and then goes on to the
+   * same place, a handling variation ending in the same scene state.
+   *
+   * The bicycle's three courses start where the athlete's wheeling, riding
+   * and reracking start, so the take is staged four times on the same chain,
+   * each pass finding the next start. Nothing the athlete does before an
+   * action reads the bicycle's later course, so each pass keeps the starts the
+   * one before found.
+   */
+  export function triathlon(
+    body: IAutoMovieMotionHumanBody,
+    seed: string,
+    stop: boolean = false,
+  ): ITriathlon {
+    const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
+      AutoMovieArchetypeBicycle.create({}, 7);
+    const rack: IAutoMovieVector3 = { x: 0, y: 0, z: 1.5 };
+    const wheeling: AutoMovieArchetypeRide.IRide<
+      AutoMovieArchetypeBicycle.Affordance,
+      AutoMovieArchetypeBicycle.Dimension
+    > = AutoMovieArchetypeBicycle.ride(bicycle, {
+      start: { x: rack.x, z: rack.z, heading: 0 },
+      cruise: 1.4,
+      acceleration: 0.8,
+      deceleration: 0.8,
+      legs: stop
+        ? [
+            { kind: "straight", length: 1.5, pause: 1 },
+            { kind: "straight", length: 1.5 },
+          ]
+        : [{ kind: "straight", length: 3 }],
+      ...(stop ? { speeds: [0, 0] } : {}),
+    });
+    const parked: IAutoMovieTransform = wheeling.at(
+      wheeling.duration,
+    ).placement;
+    const riding: AutoMovieArchetypeRide.IRide<
+      AutoMovieArchetypeBicycle.Affordance,
+      AutoMovieArchetypeBicycle.Dimension
+    > = AutoMovieArchetypeBicycle.ride(bicycle, {
+      start: {
+        x: parked.translation.x,
+        z: parked.translation.z,
+        heading: heading(parked.rotation),
+      },
+      cruise: 4,
+      acceleration: 1,
+      deceleration: 1,
+      legs: [
+        { kind: "straight", length: 10 },
+        { kind: "turn", radius: 10, angle: 20 },
+        { kind: "straight", length: 6 },
+      ],
+    });
+    const finish: IAutoMovieTransform = riding.at(riding.duration).placement;
+    const reracking: AutoMovieArchetypeRide.IRide<
+      AutoMovieArchetypeBicycle.Affordance,
+      AutoMovieArchetypeBicycle.Dimension
+    > = AutoMovieArchetypeBicycle.ride(bicycle, {
+      start: {
+        x: finish.translation.x,
+        z: finish.translation.z,
+        heading: heading(finish.rotation),
+      },
+      cruise: 1.4,
+      acceleration: 0.8,
+      deceleration: 0.8,
+      legs: [{ kind: "straight", length: 3 }],
+    });
+    const home: IAutoMovieTransform = reracking.at(
+      reracking.duration,
+    ).placement;
+    const mount: IAutoMovieMotionHumanBikeTransfer.ILine = line(parked, -0.8);
+    const dismount: IAutoMovieMotionHumanBikeTransfer.ILine = line(finish, 1);
+    const ahead: IAutoMovieVector3 = along(home, 6, 0.8);
+
+    // The coarse racks stand to the athlete's left of each bicycle place,
+    // their tops at the helmet's resting height.
+    const first: IAutoMovieVector3 = { x: rack.x + 1.2, y: 0, z: rack.z - 0.2 };
+    const second: IAutoMovieVector3 = along(home, -0.2, 1.2);
+    const lifted: IAutoMovieVector3 = { ...first, y: RACK };
+    const racked: IAutoMovieVector3 = { ...second, y: RACK };
+    const shelf: ReturnType<typeof AutoMovieArchetypeTable.create> =
+      AutoMovieArchetypeTable.create({ kind: "workbench", height: RACK });
+    const helmet: ReturnType<typeof AutoMovieArchetypeCyclingHelmet.create> =
+      AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" });
+
+    function take(
+      guide: number,
+      road: number,
+      back: number,
+    ): AutoMovieMotionHumanPerformance {
+      // Each course holds its start before it begins and its end after it.
+      function shown(
+        seconds: number,
+      ): [
+        AutoMovieArchetypeRide.IRide<
+          AutoMovieArchetypeBicycle.Affordance,
+          AutoMovieArchetypeBicycle.Dimension
+        >,
+        number,
+      ] {
+        return seconds < road
+          ? [wheeling, seconds - guide]
+          : seconds < back
+            ? [riding, seconds - road]
+            : [reracking, seconds - back];
+      }
+      const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+        "bike",
+        bicycle,
+        { at: rack, yaw: 0 },
+        (seconds: number): IAutoMovieRigidTransform => {
+          const [ride, local] = shown(seconds);
+          const placement: IAutoMovieTransform = ride.at(local).placement;
+          return {
+            position: placement.translation,
+            rotation: placement.rotation,
+          };
+        },
+        (id: string, seconds: number): IAutoMovieTransform => {
+          const [ride, local] = shown(seconds);
+          const sample: AutoMovieArchetypeRide.ISample<
+            AutoMovieArchetypeBicycle.Affordance,
+            AutoMovieArchetypeBicycle.Dimension
+          > = ride.at(local);
+          return AutoMovieArchetypeFrame.compose(
+            sample.placement,
+            sample.archetype.affordances.find(
+              (site: IAutoMovieAffordance): boolean => site.id === id,
+            )!.frame,
+          );
+        },
+        Object.keys(wheeling.at(0).archetype.state).map(
+          (articulation: string): IAutoMovieMotionHumanProp.ITrack => ({
+            articulation,
+            start: 0,
+            travel: (seconds: number): number => {
+              const [ride, local] = shown(seconds);
+              return travelOf(ride.at(local).archetype.state, articulation);
+            },
+          }),
+        ),
+      );
+      return new AutoMovieMotionHumanPerformance({
+        seed,
+        laws: [
+          AutoMovieMotionHumanSwim.aquatic,
+          AutoMovieMotionHumanRide.bikeGuide,
+          AutoMovieMotionHumanRide.bikeTransfer,
+          AutoMovieMotionHumanRide.rideVehicle.ride,
+        ],
+        performers: [
+          {
+            subject: "athlete",
+            body,
+            at: { x: 0.6, y: 0, z: -6 },
+            yaw: 0,
+            proficiency: { level: "trained" },
+          },
+        ],
+        props: [
+          prop,
+          AutoMovieMotionHumanObject.prop("rackA", shelf, {
+            at: first,
+            yaw: 0,
+            fixed: true,
+          }),
+          AutoMovieMotionHumanObject.prop("rackB", shelf, {
+            at: second,
+            yaw: heading(home.rotation),
+            fixed: true,
+          }),
+          AutoMovieMotionHumanObject.prop("helmet", helmet, {
+            at: lifted,
+            yaw: 0,
+          }),
+        ],
+        composition: AutoMovieMotionHumanChain.subject("athlete")
+          .swim({ kind: "frontCrawl", count: 2, water: WATER }, "swim")
+          .registered("aquatic", { kind: "waterExit", water: WATER }, "exit")
+          .walk(
+            { to: { x: rack.x + 0.6, y: 0, z: rack.z - 0.2 }, face: 0 },
+            "approach",
+          )
+          .pickUp(
+            { prop: "helmet", handle: "hold", hand: "left" },
+            "helmetTake",
+          )
+          .dress({ item: "hat", prop: "helmet", hand: "left" }, "helmetOn")
+          .registered(
+            "bikeGuide",
+            { on: "bike", side: "left", duration: wheeling.duration + 0.5 },
+            "guide",
+          )
+          .registered(
+            "bikeTransfer",
+            { on: "bike", mode: "mount", line: mount },
+            "mount",
+          )
+          .registered(
+            "ride",
+            {
+              on: "bike",
+              duration: riding.duration,
+              seat: "saddle",
+              hands: { left: "leftGrip", right: "rightGrip" },
+              feet: { left: "leftPedal", right: "rightPedal" },
+            },
+            "road",
+          )
+          .registered(
+            "bikeTransfer",
+            { on: "bike", mode: "dismount", line: dismount },
+            "dismount",
+          )
+          .registered(
+            "bikeGuide",
+            { on: "bike", side: "left", duration: reracking.duration + 0.5 },
+            "rerack",
+          )
+          // A later grip ends the helmet's worn span, so the same hand takes
+          // it off the head before leaving it on the second rack.
+          .pickUp({ prop: "helmet", handle: "hold", hand: "left" }, "helmetOff")
+          .putDown(
+            { type: "world", prop: "helmet", hand: "left", to: racked },
+            "helmetDown",
+          )
+          .run({ to: ahead }, "run").node,
+      });
+    }
+
+    // Parked: find the wheeling start. Wheeled: find the riding start.
+    // Ridden: find the reracking start.
+    const late: number = 1e6;
+    const guide: number = take(late, late, late).instant({
+      of: "guide",
+      event: "start",
+    });
+    const road: number = take(guide, late, late).instant({
+      of: "road",
+      event: "start",
+    });
+    const rerack: number = take(guide, road, late).instant({
+      of: "rerack",
+      event: "start",
+    });
+    return {
+      performance: take(guide, road, rerack),
+      guide,
+      road,
+      wheeled: wheeling.duration,
+      ridden: riding.duration,
+      rerack,
+      reracked: reracking.duration,
+      racked,
+      mount,
+      dismount,
+    };
+  }
+}
+
+/** A coarse rack's top height, where the helmet rests, metres. */
+const RACK: number = 0.9;
+
+type Station = IAutoMovieMotionHumanAquatic.Station;
+const STATIONS: readonly Station[] = ["bow", "stroke"];
+
+// A hull gliding along +Z from `from`.
+function glide(
+  seconds: number,
+  speed: number,
+  from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
+): IAutoMovieRigidTransform {
+  return {
+    position: {
+      x: from.x,
+      y: from.y,
+      z: from.z + speed * Math.max(0, seconds),
+    },
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
+}
+
+// The floor point under a hull-local seat, with the hull at the origin.
+function seatFloor(seat: IAutoMovieVector3): IAutoMovieVector3 {
+  return { x: seat.x, y: seat.y, z: seat.z };
+}
+
+// The same, for a hull placed `x` metres across.
+function offsetFloor(seat: IAutoMovieVector3, x: number): IAutoMovieVector3 {
+  return { x: seat.x + x, y: seat.y, z: seat.z };
+}
+
+// A rotation's heading about +Y, degrees: where it turns +Z.
+function heading(rotation: IAutoMovieTransform["rotation"]): number {
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    { x: 0, y: 0, z: 1 },
+  );
+  return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
+}
+
+// A point `forward` metres ahead of a placement and `side` metres to its left.
+function along(
+  placement: IAutoMovieTransform,
+  forward: number,
+  side: number,
+): IAutoMovieVector3 {
+  const yaw: number = (heading(placement.rotation) * Math.PI) / 180;
+  return {
+    x: placement.translation.x + Math.sin(yaw) * forward + Math.cos(yaw) * side,
+    y: 0,
+    z: placement.translation.z + Math.cos(yaw) * forward - Math.sin(yaw) * side,
+  };
+}
+
+// A race line across the course `forward` metres ahead of a placement.
+function line(
+  placement: IAutoMovieTransform,
+  forward: number,
+): IAutoMovieMotionHumanBikeTransfer.ILine {
+  const at: IAutoMovieVector3 = along(placement, forward, 0);
+  return { x: at.x, z: at.z, heading: heading(placement.rotation) };
+}
+
+// An articulation's travel in a posed model's state.
+function travelOf(
+  state: Readonly<Partial<Record<string, number>>>,
+  articulation: string,
+): number {
+  return state[articulation] ?? 0;
+}

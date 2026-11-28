@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -12,18 +15,24 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * Parameter posture: The lying posture's tilt.
  * Returns: Its supine heading and its turn in (-180, 180].
  */
-export function lyingTurn(posture: Tilt): lyingTurn.ITurn {
+function readLyingTurn(posture: Tilt): lyingTurn.ITurn {
   const rotation: IAutoMovieQuaternion = humanPostureHeading(posture);
-  const head: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
-  const chest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const head: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
+  const chest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   const yaw: number = (Math.atan2(-head.x, -head.z) * 180) / Math.PI;
   const left: IAutoMovieVector3 = {
     x: Math.cos((yaw * Math.PI) / 180),
@@ -32,7 +41,9 @@ export function lyingTurn(posture: Tilt): lyingTurn.ITurn {
   };
   return {
     yaw,
-    turn: (Math.atan2(AutoMovieEngineVector3.dot(chest, left), chest.y) * 180) / Math.PI,
+    turn:
+      (Math.atan2(AutoMovieEngineVector3.dot(chest, left), chest.y) * 180) /
+      Math.PI,
   };
 }
 
@@ -45,6 +56,9 @@ export function lyingTurn(posture: Tilt): lyingTurn.ITurn {
  * side; a log roll keeps adding turns.
  */
 export namespace lyingTurn {
+  /* The heading and turn a lying posture shows (`readLyingTurn`). */
+  export const of: typeof readLyingTurn = readLyingTurn;
+
   /*
    * A lying heading and turn.
    */
@@ -80,10 +94,16 @@ export namespace lyingTurn {
     return humanPostureHeading.angles(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, turn.yaw),
+          AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 1, z: 0 },
+            turn.yaw,
+          ),
           AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
         ),
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, turn.turn),
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          turn.turn,
+        ),
       ),
     );
   }

@@ -210,7 +210,7 @@ export namespace HumanMountOff {
     const hop: number = sideways ? HumanMount.HOP * m.thigh : 0;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
       ...stand.relaxed(body),
-      ...standUpright(body).joints,
+      ...standUpright.of(body).joints,
     };
     const crossing: readonly [number, number] = sideways
       ? [0.3 * duration, 0.8 * duration]

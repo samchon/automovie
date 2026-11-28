@@ -1,5 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSupportCarry, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSupportCarry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
@@ -112,10 +123,11 @@ function kneel(
     body.surfaces.regions[side === "left" ? "kneeLeft" : "kneeRight"];
   const front = side === "left" ? "right" : "left";
   const read = poseBones(body, entry.pose, undefined, new Set([region.bone]));
-  const knee: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-    region,
-    read.get(region.bone)!,
-  ).point;
+  const knee: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      region,
+      read.get(region.bone)!,
+    ).point;
   const centers: IAutoMovieVector3[] = [knee, entry.feet[front].ankle];
   const misses: boolean = centers
     .map(
@@ -144,11 +156,8 @@ function kneel(
       fix: "compose a half-kneel on the floor before the stroke",
     });
   return (shape, seconds): IAutoMovieMotionHumanPosture => {
-    const carry: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry(
-      hull.frame,
-      start,
-      start + seconds,
-    );
+    const carry: IAutoMovieMotionHumanSupportCarry.ICarry =
+      HumanSupportCarry.of(hull.frame, start, start + seconds);
     const current: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
       carry,
       entry.posture,
@@ -156,7 +165,10 @@ function kneel(
     return {
       ...current,
       ...humanPostureHeading.angles(
-        AutoMovieEngineQuaternion.multiply(carry.turn, humanPostureHeading(entry.posture)),
+        AutoMovieEngineQuaternion.multiply(
+          carry.turn,
+          humanPostureHeading(entry.posture),
+        ),
       ),
       joints: {
         ...current.joints,
@@ -205,7 +217,10 @@ function sit(
     posture.root = seated.root(body, center, posture);
     for (const side of SIDES) {
       const plate = current.require(`${side}Foot`, "surface").world;
-      const rotation = AutoMovieEngineQuaternion.multiply(plate.rotation, quarter);
+      const rotation = AutoMovieEngineQuaternion.multiply(
+        plate.rotation,
+        quarter,
+      );
       const contact: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         plate.translation,

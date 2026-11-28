@@ -79,7 +79,7 @@ export namespace playWindInstrument {
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry, params } = context;
     const side = params.hand ?? "right";
-    const tool = StrikingHeld(context, side, params.prop, {
+    const tool = StrikingHeld.of(context, side, params.prop, {
       tip: "mouthpiece",
     });
     const socket: IAutoMovieAffordance = mouthpiece(tool.held, params.prop);

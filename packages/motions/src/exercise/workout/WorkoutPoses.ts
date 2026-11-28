@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../internal/ExerciseKey";
+import { karateBlockChamber } from "../internal/karateBlockChamber";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
-import { karateBlockChamber } from "../internal/karateBlockChamber";
 import { workoutTurn } from "./workoutTurn";
 
 /*
@@ -41,7 +41,7 @@ export namespace WorkoutPoses {
      * A standing calf stretch: the left leg back and straight with its heel
      * down, the hands forward, held 20 s.
      */
-    calfStretch: WorkoutStance(
+    calfStretch: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1.5,
@@ -68,7 +68,7 @@ export namespace WorkoutPoses {
      * A chest stretch: both straight arms opened behind the line of the
      * shoulders, held 20 s.
      */
-    chestStretch: WorkoutStance(
+    chestStretch: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1.5,
@@ -92,7 +92,7 @@ export namespace WorkoutPoses {
      * A triceps stretch: the right elbow overhead and bent, the left hand
      * brought to it, held 20 s.
      */
-    tricepsStretch: WorkoutStance(
+    tricepsStretch: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1.5,
@@ -118,7 +118,7 @@ export namespace WorkoutPoses {
      * A lunge with a twist, in place: a split stance with the trunk turned over
      * the front leg, alternating.
      */
-    lungeTwist: WorkoutStance(
+    lungeTwist: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0,
@@ -147,7 +147,7 @@ export namespace WorkoutPoses {
     /*
      * Warrior I of yoga: a split stance with the arms overhead, held 15 s.
      */
-    warriorOne: WorkoutStance(
+    warriorOne: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       2,
@@ -169,7 +169,7 @@ export namespace WorkoutPoses {
      * The triangle of yoga: a straddle with the trunk bent to the side and the
      * arms in one line, held 15 s.
      */
-    triangle: WorkoutStance(
+    triangle: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       2,
@@ -196,7 +196,7 @@ export namespace WorkoutPoses {
      * 60 degrees over an upright shank, the arms level to the sides, held 15 s;
      * the straight leg's spread is solved so both feet stand.
      */
-    warriorTwo: WorkoutStance(
+    warriorTwo: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       2,
@@ -226,7 +226,7 @@ export namespace WorkoutPoses {
      * the plank, the cobra and the dog that complete the flow are their own
      * rows.
      */
-    sunSalutation: WorkoutStance(
+    sunSalutation: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0,
@@ -286,7 +286,7 @@ export namespace WorkoutPoses {
      * Karate's front stance (zenkutsu-dachi): a split stance with the fists at
      * the hips, held 3 s.
      */
-    frontStance: WorkoutStance(
+    frontStance: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1,
@@ -307,7 +307,7 @@ export namespace WorkoutPoses {
     /*
      * Karate's low block (gedan-barai) with the right arm.
      */
-    lowBlock: WorkoutStance(
+    lowBlock: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.4,
@@ -335,7 +335,7 @@ export namespace WorkoutPoses {
     /*
      * Karate's rising block (age-uke) with the right arm.
      */
-    risingBlock: WorkoutStance(
+    risingBlock: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.4,
@@ -364,7 +364,7 @@ export namespace WorkoutPoses {
      * A football header: the trunk drawn back and snapped forward through the
      * ball.
      */
-    header: WorkoutStance(
+    header: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0,
@@ -399,7 +399,7 @@ export namespace WorkoutPoses {
     /*
      * A chest trap: the trunk leaned back under the ball with the arms out.
      */
-    chestTrap: WorkoutStance(
+    chestTrap: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0,
@@ -426,7 +426,7 @@ export namespace WorkoutPoses {
      * A thigh trap: the right thigh raised under the ball over the standing
      * left foot.
      */
-    thighTrap: WorkoutStance(
+    thighTrap: WorkoutStance.kind(
       ["leftFoot"],
       WorkoutStance.LEFT,
       0,
@@ -465,7 +465,7 @@ export namespace WorkoutPoses {
      * A ballroom closed hold: the left hand out at the shoulder's height, the
      * right arm round the partner, held 5 s.
      */
-    closedHold: WorkoutStance(
+    closedHold: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       1,

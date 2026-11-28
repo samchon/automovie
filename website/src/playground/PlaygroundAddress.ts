@@ -1,4 +1,9 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
+import type {
+  AutoMovieHumanForceSite,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanImpulse,
+} from "@automovie/interface";
 import LZString from "lz-string";
 
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
@@ -88,6 +93,9 @@ export namespace PlaygroundAddress {
     return normalizeCuts({
       ...composition,
       ...(objects === undefined ? {} : { objects }),
+      ...(composition.forces === undefined
+        ? {}
+        : { forces: migrateForces(composition.forces) }),
     });
   }
 
@@ -211,10 +219,47 @@ export namespace PlaygroundAddress {
       value.kind === "impulse" &&
       token(value.subject) &&
       numeric(value.seconds) &&
-      (token(value.at) ||
-        (record(value.at) && token(value.at.bone) && vector(value.at.point))) &&
+      site(value.at) &&
       vector(value.impulse)
     );
+  }
+
+  /**
+   * Whether a force site is a tagged region or bone point, or a form saved
+   * before the tag: a region name or an untagged bone point.
+   */
+  function site(value: unknown): boolean {
+    if (token(value)) return true;
+    if (!record(value)) return false;
+    if (value.type === "region") return token(value.region);
+    return (
+      (value.type === "bone" || value.type === undefined) &&
+      token(value.bone) &&
+      vector(value.point)
+    );
+  }
+
+  /** Read saved impulses with their sites under the tags the performance takes. */
+  function migrateForces(
+    forces: readonly IAutoMovieMotionHumanForce.IImpulseInput[],
+  ): IAutoMovieMotionHumanImpulse[] {
+    return forces.map(
+      (
+        force: IAutoMovieMotionHumanForce.IImpulseInput,
+      ): IAutoMovieMotionHumanImpulse => ({
+        ...force,
+        at: taggedSite(force.at),
+      }),
+    );
+  }
+
+  /** A site's tagged form; a region name is the region shorthand. */
+  function taggedSite(
+    at: AutoMovieHumanForceSite.Input,
+  ): AutoMovieHumanForceSite {
+    if (typeof at === "string") return { type: "region", region: at };
+    if (at.type !== undefined) return at;
+    return { type: "bone", bone: at.bone, point: at.point };
   }
 
   /**

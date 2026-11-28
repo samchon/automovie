@@ -59,8 +59,8 @@ export namespace touchRegion {
     legs: boolean,
   ) => IAutoMovieMotionHumanTouch.ITouch["region"] {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const sited: ReturnType<typeof touchSite> | undefined =
-      site === undefined ? undefined : touchSite(context, site);
+    const sited: ReturnType<typeof touchSite.fix> | undefined =
+      site === undefined ? undefined : touchSite.fix(context, site);
     const shoulder: IAutoMovieVector3 = bones.get(
       `${side}UpperArm`,
     )!.worldPosition;

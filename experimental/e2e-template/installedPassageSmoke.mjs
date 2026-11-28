@@ -21,6 +21,50 @@ export function installedPassageSmoke(root, run, verify) {
     "",
   ];
   fs.mkdirSync(path.dirname(recordPath), { recursive: true });
+  // The installed first-candidate record of this output, opened at intake.
+  const candidate = (label, args, read, status = 0) =>
+    run(
+      `installed passage candidate: ${label}`,
+      "pnpm",
+      ["--silent", "run", "candidate", ...args],
+      root,
+      { status, ...(read === undefined ? {} : { read }) },
+    );
+  const rate = (inspect) =>
+    candidate(
+      "rate",
+      ["rate", `docs/acceptance/${subject}.candidate.json`],
+      (stdout) => {
+        const [group, ...rest] = JSON.parse(stdout);
+        assert.equal(rest.length, 0);
+        assert.equal(group.production, "assisted");
+        assert.equal(group.commission, "motion-hint");
+        assert.equal(group.records, 1);
+        inspect(group);
+      },
+    );
+  const present = () => [
+    "present",
+    "--output",
+    subject,
+    "--report",
+    `${output}/render-report.json`,
+    "--mode",
+    "still",
+    "--scope",
+    "Bounded passage stills and the exact-cut check",
+    "--decision",
+    "Technical candidate presented for independent viewing",
+  ];
+  candidate("open at intake", [
+    "open",
+    "--output",
+    subject,
+    "--commission",
+    "motion-hint",
+    "--production",
+    "assisted",
+  ]);
   const check = (name, id, state, extra = [], message, status = 0) =>
     run(
       `installed passage check: ${name}/${id} ${state}`,
@@ -236,8 +280,7 @@ export function installedPassageSmoke(root, run, verify) {
         "## First candidate",
         "",
         `Technical candidate at ${output}/${record.video} SHA-256 ${digest}. ` +
-          `Report subject ${record.subject}. Independent viewing and director decision remain pending. ` +
-          "The pending candidate has no correction outcome.",
+          `Report subject ${record.subject}. Independent viewing and director decision remain pending.`,
       );
       try {
         fs.appendFileSync(file, Buffer.from([0]));
@@ -249,12 +292,54 @@ export function installedPassageSmoke(root, run, verify) {
           /differ/iu,
           1,
         );
+        // A changed file cannot become the recorded first candidate.
+        candidate("refuse changed bytes", present(), undefined, 1);
       } finally {
         fs.writeFileSync(file, original);
       }
       check(subject, "exact-cut", "passed", ["--require", "handoff"]);
+
+      candidate("present the first candidate", present());
+      const stored = JSON.parse(
+        fs.readFileSync(
+          path.join(root, "docs", "acceptance", `${subject}.candidate.json`),
+          "utf8",
+        ),
+      );
+      assert.equal(stored.candidate.subject, subject);
+      assert.equal(stored.candidate.file, `${output}/${record.video}`);
+      assert.equal(stored.candidate.sha256, digest);
+      assert.equal(stored.candidate.revision, record.revision);
+      rate((group) => {
+        assert.equal(group.outcomes.pending, 1);
+        assert.equal(group.correctionRate, null);
+      });
+      candidate("count the first candidate once", present(), undefined, 1);
+      candidate("record a correction within the agreed scope", [
+        "request",
+        "--output",
+        subject,
+        "--type",
+        "correction",
+        "--note",
+        "Show the receiving grip before the giver lets go",
+      ]);
+      candidate("end the review", ["complete", "--output", subject]);
+      rate((group) => {
+        assert.equal(group.outcomes.corrected, 1);
+        assert.equal(group.requests.correction, 1);
+        assert.equal(group.correctionRate, 1);
+      });
+      observations.push(
+        "",
+        `First-candidate record docs/acceptance/${subject}.candidate.json: one synthetic correction within the agreed scope.`,
+      );
     });
   } else {
+    rate((group) => {
+      assert.equal(group.outcomes["no-candidate"], 1);
+      assert.equal(group.correctionRate, null);
+    });
     observations.push(
       "",
       "## First candidate",

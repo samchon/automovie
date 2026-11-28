@@ -1,5 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -20,7 +30,7 @@ import { HandToFaceSheetData } from "./HandToFaceSheetData";
  * Parameter side: The hand.
  * Returns: The place.
  */
-export function handToFaceSheet(
+function placeSheet(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
@@ -59,7 +69,8 @@ export function handToFaceSheet(
     );
     if (
       heading.z > 0 &&
-      AutoMovieEngineVector3.distance(upper, viewed) <= m.upperArm + m.forearm + m.hand / 2
+      AutoMovieEngineVector3.distance(upper, viewed) <=
+        m.upperArm + m.forearm + m.hand / 2
     )
       return { point: viewed, normal: AutoMovieEngineVector3.scale(sight, -1) };
   }
@@ -120,7 +131,9 @@ export function handToFaceSheet(
   });
   return {
     point,
-    normal: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(eyes, point)),
+    normal: AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(eyes, point),
+    ),
   };
 }
 
@@ -130,6 +143,9 @@ export function handToFaceSheet(
  * `handToFace` so each file holds one responsibility.
  */
 export namespace handToFaceSheet {
+  /* Where the held sheet is read (`placeSheet`). */
+  export const place: typeof placeSheet = placeSheet;
+
   /*
    * The reading distance from the eyes to a held text, metres (Bababekova et
    * al. 2011, mean for text).
@@ -180,7 +196,7 @@ export namespace handToFaceSheet {
       0.5,
     );
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      handToFaceSheet(context, posture, side).point,
+      handToFaceSheet.place(context, posture, side).point,
       eyes,
     );
     const down: number =

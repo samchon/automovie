@@ -58,7 +58,7 @@ export function walkPosture(
   resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
 ) => IAutoMovieMotionHumanPosture {
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
-    standUpright(body);
+    standUpright.of(body);
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = stand.relaxed(body);
   const abduction: number = stand.abduction(body);
   const shapes: Record<

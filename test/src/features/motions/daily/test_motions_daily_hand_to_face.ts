@@ -93,7 +93,7 @@ namespace part_hand_to_face_region {
           context.entry.posture,
           0,
         ).point,
-        handToFaceSheet(context, context.entry.posture, "right").point,
+        handToFaceSheet.place(context, context.entry.posture, "right").point,
         ROUNDING,
       ),
     );
@@ -144,11 +144,8 @@ namespace part_hand_to_face_sheet {
           bones.get("rightEye")!.worldPosition.z) /
         2,
     };
-    const sheet: ReturnType<typeof handToFaceSheet> = handToFaceSheet(
-      context,
-      posture,
-      "right",
-    );
+    const sheet: ReturnType<typeof handToFaceSheet.place> =
+      handToFaceSheet.place(context, posture, "right");
     const toEyes: IAutoMovieVector3 = {
       x: eyes.x - sheet.point.x,
       y: eyes.y - sheet.point.y,

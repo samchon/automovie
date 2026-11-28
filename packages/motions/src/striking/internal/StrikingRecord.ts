@@ -8,7 +8,7 @@ import type {
  * Parameter plan: A plan.
  * Returns: Its record, or undefined for a plan that is not a strike.
  */
-export function StrikingRecord(
+function readRecord(
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanStrikingRecord.IRecord | undefined {
   return plan.record?.();
@@ -27,6 +27,9 @@ export function StrikingRecord(
  * or wrapped by a spread keeps it.
  */
 export namespace StrikingRecord {
+  /* A planned strike's record (`readRecord`). */
+  export const of: typeof readRecord = readRecord;
+
   /*
    * Whether a plan carries a strike's record.
    * Parameter plan: A plan.

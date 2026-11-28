@@ -96,10 +96,9 @@ export function fitSeatedAnkleCross(
     ),
     bearing,
   );
-  const readMoving = fitSeatedAnkleCrossShape.readShapes(
-    body,
-    new Set<AutoMovieHumanoidBone>([upper, lower, foot, `${side}Toes`]),
-  );
+  const moving: ReadonlySet<AutoMovieHumanoidBone> =
+    new Set<AutoMovieHumanoidBone>([upper, lower, foot, `${side}Toes`]);
+  const readMoving = fitSeatedAnkleCrossShape.readShapes(body, moving);
   const standingFoot = readMoving(before).filter(({ bone }) => bone === foot);
   if (!surface || standingFoot.length === 0) return undefined;
   const outlineHeight =
@@ -124,17 +123,24 @@ export function fitSeatedAnkleCross(
       );
     });
   }
+  // A reading places the moving leg alone: its shapes, its knee and its
+  // ankle are all it reads, and a requested bone's frame is the full pose's.
   function read(leg: ILegPose): IReading {
-    const frames = poseBones(body, {
-      ...entry.pose,
-      joints: entry.pose.joints.map((joint) =>
-        joint.bone === upper
-          ? leg.hip
-          : joint.bone === lower
-            ? leg.knee
-            : joint,
-      ),
-    });
+    const frames = poseBones(
+      body,
+      {
+        ...entry.pose,
+        joints: entry.pose.joints.map((joint) =>
+          joint.bone === upper
+            ? leg.hip
+            : joint.bone === lower
+              ? leg.knee
+              : joint,
+        ),
+      },
+      undefined,
+      moving,
+    );
     return {
       moving: readMoving(frames),
       ankle: frames.get(foot)!.worldPosition,

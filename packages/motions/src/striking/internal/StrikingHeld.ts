@@ -33,7 +33,7 @@ import { StrikingHeldGoal } from "./StrikingHeldGoal";
  * When a named affordance is absent, listing the ones it
  * has, or named working-line endpoints coincide.
  */
-export function StrikingHeld(
+function holdTool(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
   side: AutoMovieHumanSide,
   prop?: string,
@@ -67,6 +67,9 @@ export function StrikingHeld(
  * wrist cannot turn the hand as asked the point stays and the turn gives way.
  */
 export namespace StrikingHeld {
+  /* The tool a hand holds, in the hand's frame (`holdTool`). */
+  export const of: typeof holdTool = holdTool;
+
   /*
    * The cancel table of an action whose effector is a held tool: anything may
    * follow from the named instant on, blended in by inertialization, the grip

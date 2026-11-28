@@ -241,7 +241,7 @@ export namespace wireFlight {
     // it, so a bone the shape does not name keeps its hanging angle.
     const quiet: IAutoMovieMotionHumanPosture["joints"] = {
       ...stand.relaxed(context.body),
-      ...standUpright(context.body).joints,
+      ...standUpright.of(context.body).joints,
     };
 
     // An end within the stance's own drop of the quiet standing height over

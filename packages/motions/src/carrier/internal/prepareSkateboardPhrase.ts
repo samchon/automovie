@@ -237,7 +237,7 @@ export function prepareSkateboardPhrase(
       return HumanSurfaceBoardContact.ease(share, from, to);
     }
     const moving: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
-      HumanSupportCarry(
+      HumanSupportCarry.of(
         (time: number): IAutoMovieRigidTransform =>
           time === 0 ? initial : placed,
         0,

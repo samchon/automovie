@@ -82,7 +82,7 @@ function planTurnOver(
       fix: "lie down first",
     });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const from: lyingTurn.ITurn = lyingTurn(entry);
+  const from: lyingTurn.ITurn = lyingTurn.of(entry);
   const target: number = turnOverToward(
     from.turn,
     lyingTurn.TURNS[p.to],

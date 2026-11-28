@@ -85,7 +85,7 @@ export function putDownPlan(
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
     onto?.via === undefined
       ? undefined
-      : StrikingHeld(context, side, context.params.prop, {
+      : StrikingHeld.of(context, side, context.params.prop, {
           tip: onto.via,
         });
   const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {

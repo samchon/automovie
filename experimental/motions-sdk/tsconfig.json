@@ -8,5 +8,5 @@
     "types": ["node"],
     "outDir": "out"
   },
-  "files": ["consumer.cts"]
+  "files": ["consumer.cts", "consumer.mts"]
 }

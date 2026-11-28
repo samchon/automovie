@@ -32,7 +32,7 @@ import { poseBones } from "../../posture/internal/poseBones";
  * Parameter context: The action's context.
  * Returns: The support.
  */
-export function HumanSupportFrame(
+function enteredSupport(
   context: HumanSupportFrame.IOfContext,
 ): IAutoMovieMotionHumanContactWindow.Support {
   // An overlay rides what its carrier stands on, even where its entry
@@ -64,6 +64,9 @@ export function HumanSupportFrame(
  * over the same step.
  */
 export namespace HumanSupportFrame {
+  /* The support the action is entered on (`enteredSupport`). */
+  export const entered: typeof enteredSupport = enteredSupport;
+
   /*
    * What `HumanSupportFrame` reads of an action's context: its entry's supports
    * and its carrier's support.
@@ -183,7 +186,7 @@ export namespace HumanSupportFrame {
     speed: number,
   ): void {
     const current: IAutoMovieMotionHumanContactWindow.Support =
-      HumanSupportFrame(context);
+      HumanSupportFrame.entered(context);
     if (current.kind === "prop" && current.subject === prop) return;
     const moving: number = AutoMovieEngineVector3.length(
       at(context, context.start, { kind: "prop", subject: prop }).velocity,
@@ -213,7 +216,7 @@ export namespace HumanSupportFrame {
     named?: IAutoMovieMotionHumanContactWindow.Support,
   ): IAutoMovieMotionHumanSupportFrame.IFrame {
     const support: IAutoMovieMotionHumanContactWindow.Support =
-      named ?? HumanSupportFrame(context);
+      named ?? HumanSupportFrame.entered(context);
     if (support.kind === "ground")
       return {
         support,

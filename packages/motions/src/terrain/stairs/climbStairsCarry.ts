@@ -76,7 +76,7 @@ export function climbStairsCarry(
     at: number,
     down: number,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return HumanSupportCarry(
+    return HumanSupportCarry.of(
       frame,
       context.start,
       context.start + Math.max(at, down),

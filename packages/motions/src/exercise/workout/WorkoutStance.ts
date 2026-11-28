@@ -22,7 +22,7 @@ import { WorkoutKind } from "./WorkoutKind";
  * when absent, and the bearing feet are then held where they stand.
  * Returns: The kind.
  */
-export function WorkoutStance(
+function standingKind(
   pin: readonly AutoMovieHumanoidBone[],
   supports: readonly IAutoMovieMotionHumanWorkoutKind.ISupport[],
   enter: number,
@@ -50,6 +50,9 @@ export function WorkoutStance(
  * stances whose angles are solved on the body so both feet reach the floor.
  */
 export namespace WorkoutStance {
+  /* A standing workout kind over its pinned bones and supports (`standingKind`). */
+  export const kind: typeof standingKind = standingKind;
+
   /*
    * Both feet bear.
    */

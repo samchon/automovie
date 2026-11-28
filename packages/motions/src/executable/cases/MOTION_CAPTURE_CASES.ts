@@ -2,6 +2,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import { affectionCases } from "./affectionCases";
 import { affordanceCases } from "./affordanceCases";
+import { aquaticCloseoutCases } from "./aquaticCloseoutCases";
 import { athleticsCases } from "./athleticsCases";
 import { ballSportCases } from "./ballSportCases";
 import { ballStrikeCases } from "./ballStrikeCases";
@@ -205,6 +206,9 @@ export const MOTION_CAPTURE_CASES: Readonly<
   scene: (): IMotionCaptureCase[] => sceneTemplateCases(),
   "scene-sweep": (): IMotionCaptureCase[] =>
     sceneTemplateCases(MotionBodies.SWEEP),
+  "aquatic-closeout": (): IMotionCaptureCase[] => aquaticCloseoutCases(),
+  "aquatic-closeout-sweep": (): IMotionCaptureCase[] =>
+    aquaticCloseoutCases(MotionBodies.SWEEP),
   swim: (): IMotionCaptureCase[] => swimCases(),
   "swim-sweep": (): IMotionCaptureCase[] => swimCases(MotionBodies.SWEEP),
 };

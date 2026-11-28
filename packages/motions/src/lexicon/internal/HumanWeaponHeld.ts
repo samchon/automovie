@@ -60,7 +60,12 @@ export namespace HumanWeaponHeld {
     (
       points: IAutoMovieMotionHumanStrikingHeld.IPoints,
     ): IAutoMovieMotionHumanStrikingHeld.ITool =>
-      StrikingHeld(context, hand(context.params), context.params.gun, points);
+      StrikingHeld.of(
+        context,
+        hand(context.params),
+        context.params.gun,
+        points,
+      );
 
   /*
    * Read the weapon once per plan: the tool as the hand holds it, a long gun

@@ -210,7 +210,7 @@ export namespace rise {
     );
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
       ...stand.relaxed(body),
-      ...standUpright(body).joints,
+      ...standUpright.of(body).joints,
     };
 
     // Shallow sitting first: the pelvis edges forward on the seat until the

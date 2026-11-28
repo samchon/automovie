@@ -280,7 +280,7 @@ export namespace AutoMovieMotionHumanHighJump {
     // The take-off: the centre reaches the requested apex and comes down at the
     // landing place at its lying height.
     const takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff =
-      GymnasticsTakeoff(
+      GymnasticsTakeoff.plan(
         context,
         (centre: IAutoMovieVector3): IAutoMovieVector3 => {
           const vy: number = riseFrom(centre.y);

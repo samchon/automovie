@@ -45,7 +45,7 @@ export function test_motions_carrier_human_support_carry(): void {
           ),
         };
   }
-  const carry: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry(
+  const carry: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry.of(
     frame,
     0,
     2,
@@ -58,7 +58,7 @@ export function test_motions_carrier_human_support_carry(): void {
       ROUNDING,
     ) && nclose(carry.yaw, 90, ROUNDING),
   );
-  const still: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry(
+  const still: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry.of(
     frame,
     0,
     0,

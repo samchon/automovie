@@ -26,7 +26,7 @@ import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
  * When the velocity asked does not rise, or the jump
  * refuses its push-off.
  */
-export function GymnasticsTakeoff(
+function planTakeoff(
   context: IAutoMovieMotionHumanActionContext<object>,
   aim: (centre: IAutoMovieVector3) => IAutoMovieVector3,
   foot?: AutoMovieHumanSide,
@@ -114,6 +114,9 @@ export function GymnasticsTakeoff(
  * air is the caller's.
  */
 export namespace GymnasticsTakeoff {
+  /* Plan a take-off at the velocity a law asks for (`planTakeoff`). */
+  export const plan: typeof planTakeoff = planTakeoff;
+
   /*
    * The push-off's contacts up to the take-off, rescaled to the action that
    * goes on from it: every window the jump declared before its take-off, cut

@@ -157,7 +157,7 @@ export async function test_motions_touch_touch(): Promise<void> {
   );
 
   // 3. Sites.
-  const context: Parameters<typeof touchSite>[0] = {
+  const context: Parameters<typeof touchSite.fix>[0] = {
     series: () => ({
       random: AutoMovieEngineRandom.createRandom(
         AutoMovieEngineRandom.deriveSeed("site"),
@@ -171,7 +171,7 @@ export async function test_motions_touch_touch(): Promise<void> {
   };
   const shoulder: IAutoMovieVector3 = { x: 0.2, y: 1.4, z: 0 };
   function at(site: IAutoMovieMotionHumanTouchSite.ISite): IAutoMovieVector3 {
-    return touchSite(context, touchSite.admit(site))(frame, shoulder).point;
+    return touchSite.fix(context, touchSite.admit(site))(frame, shoulder).point;
   }
   const short: number = 0.1 / Math.hypot(0.2, 0.2);
   const drawn: IAutoMovieVector3 = at({ draw: 0.05 });
@@ -268,7 +268,7 @@ export async function test_motions_touch_touch(): Promise<void> {
   }
   let refused: boolean = false;
   try {
-    touchSite(context, touchSite.admit({ rule: "reach", within: -1 }));
+    touchSite.fix(context, touchSite.admit({ rule: "reach", within: -1 }));
   } catch (error: unknown) {
     refused =
       error instanceof AutoMovieMotionHumanRefusal &&

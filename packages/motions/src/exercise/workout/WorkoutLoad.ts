@@ -83,7 +83,7 @@ export function WorkoutLoad(
       hands: [side],
     };
   }
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld(
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
     context,
     side,
     load.prop,
@@ -91,7 +91,7 @@ export function WorkoutLoad(
       tip: load.other,
     },
   );
-  const own: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld(
+  const own: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
     context,
     side,
   );
@@ -103,7 +103,7 @@ export function WorkoutLoad(
       ? tool.tip
       : AutoMovieEngineVector3.subtract(
           tool.tip,
-          StrikingHeld(context, side, load.prop, { tip: load.handle }).tip,
+          StrikingHeld.of(context, side, load.prop, { tip: load.handle }).tip,
         );
   const width: number = AutoMovieEngineVector3.length(axis);
   if (width <= 1e-9)
@@ -115,7 +115,7 @@ export function WorkoutLoad(
       fix: "name distinct handles on the held prop",
     });
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, 1 / width);
-  const bare: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld(
+  const bare: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
     context,
     other,
   );

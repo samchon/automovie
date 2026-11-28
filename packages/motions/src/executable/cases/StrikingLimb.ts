@@ -124,7 +124,7 @@ export namespace StrikingLimb {
     segment: IAutoMovieMotionHumanSegment,
     until: number,
   ): End {
-    const declared: End | undefined = StrikingRecord(segment.plan)?.limb;
+    const declared: End | undefined = StrikingRecord.of(segment.plan)?.limb;
     if (declared !== undefined) return declared;
     const start: Bones = performance.bones(subject, segment.entryTime);
     const mid: Bones = performance.bones(subject, until);

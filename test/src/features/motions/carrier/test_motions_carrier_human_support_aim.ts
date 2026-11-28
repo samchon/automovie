@@ -50,7 +50,7 @@ export function test_motions_carrier_human_support_aim(): void {
   function carried(
     to: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return HumanSupportCarry(
+    return HumanSupportCarry.of(
       (seconds: number): IAutoMovieRigidTransform =>
         seconds === 0 ? still : to,
       0,
@@ -117,7 +117,7 @@ export function test_motions_carrier_human_support_aim(): void {
     HumanSupportAim.check(
       (): IAutoMovieMotionHumanPosture => posture,
       (seconds: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
-        HumanSupportCarry(
+        HumanSupportCarry.of(
           (t: number): IAutoMovieRigidTransform => ({
             position: { x: 0, y: 0, z: 0 },
             rotation: AutoMovieEngineQuaternion.fromAxisAngle(

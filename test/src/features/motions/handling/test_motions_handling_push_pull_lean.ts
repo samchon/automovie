@@ -1,8 +1,6 @@
-import {
-  pushPullLean
-} from "../../../../../packages/motions/src/handling/internal/pushPullLean";
 import { TestValidator } from "@nestia/e2e";
 
+import { pushPullLean } from "../../../../../packages/motions/src/handling/internal/pushPullLean";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of one linear interpolation, degrees. */
@@ -26,21 +24,33 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations Declared push endpoints 18.7° and 25.1° interpolate to 21.9°. The pull mean 19.75° has opposite sign and the low drag uses the push's waist value.
  */
 export function test_motions_handling_push_pull_lean(): void {
-  const body: Parameters<typeof pushPullLean>[0] = {
+  const body: Parameters<typeof pushPullLean.degrees>[0] = {
     measure: { waistHeight: 1.0, shoulderHeight: 1.45 },
   };
   TestValidator.predicate(
     "a heavy push",
-    nclose(pushPullLean(body, "push", "heavy", 1.0), 18.7, ROUNDING) &&
-      nclose(pushPullLean(body, "push", "heavy", 1.45), 25.1, ROUNDING) &&
-      nclose(pushPullLean(body, "push", "heavy", 1.225), 21.9, ROUNDING),
+    nclose(pushPullLean.degrees(body, "push", "heavy", 1.0), 18.7, ROUNDING) &&
+      nclose(
+        pushPullLean.degrees(body, "push", "heavy", 1.45),
+        25.1,
+        ROUNDING,
+      ) &&
+      nclose(
+        pushPullLean.degrees(body, "push", "heavy", 1.225),
+        21.9,
+        ROUNDING,
+      ),
   );
   TestValidator.predicate(
     "a heavy pull",
-    nclose(pushPullLean(body, "pull", "heavy", 1.225), -19.75, ROUNDING),
+    nclose(
+      pushPullLean.degrees(body, "pull", "heavy", 1.225),
+      -19.75,
+      ROUNDING,
+    ),
   );
   TestValidator.predicate(
     "a drag",
-    nclose(pushPullLean(body, "drag", "light", 0.6), 7.2, ROUNDING),
+    nclose(pushPullLean.degrees(body, "drag", "light", 0.6), 7.2, ROUNDING),
   );
 }

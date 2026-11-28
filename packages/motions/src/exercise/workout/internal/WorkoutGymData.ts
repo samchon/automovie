@@ -45,7 +45,7 @@ export namespace WorkoutGymData {
     low: readonly [Keyed, number, string, string],
     high: readonly [Keyed, number, string, string],
   ): IAutoMovieMotionHumanWorkoutKind {
-    return WorkoutStance(
+    return WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.8,

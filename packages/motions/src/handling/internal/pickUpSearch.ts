@@ -104,6 +104,26 @@ export function pickUpSearch(
             ),
         };
 
+  // A use's presentation shares what no candidate wrist changes across every
+  // candidate of this search (`HumanGraspUse.prepare`).
+  const present:
+    | ((
+        wrist: IAutoMovieMotionHumanHand.IWrist,
+      ) => IAutoMovieMotionHumanGrasp.IKey)
+    | undefined =
+    context.params.use === undefined
+      ? undefined
+      : HumanGraspUse.prepare(
+          {
+            context,
+            prop: context.params.prop,
+            handle: context.params.handle,
+            side,
+            use: context.params.use,
+          },
+          closure,
+        );
+
   // The keys of a candidate, built only as the search reaches them: the
   // lifted pose, any use's pose, then the next action's demands, whose
   // grip is read for this candidate alone.
@@ -130,19 +150,8 @@ export function pickUpSearch(
         },
         bend,
       };
-    if (context.params.use !== undefined)
-      yield HumanGraspUse.presented(
-        {
-          context,
-          prop: context.params.prop,
-          handle: context.params.handle,
-          side,
-          // The tool is rigid in the hand the arm shows at the grasp.
-          wrist: shown,
-          use: context.params.use,
-        },
-        closure,
-      );
+    // The tool is rigid in the hand the arm shows at the grasp.
+    if (present !== undefined) yield present(shown);
     if (demands !== undefined)
       for (const demand of demands(
         HumanGraspDemand.grip(

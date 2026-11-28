@@ -23,7 +23,7 @@ import { walkRoot } from "./walkRoot";
  * Parameter body: The body.
  * Returns: Its alignment.
  */
-export function standUpright(
+function readUpright(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanStandUpright.IAlignment {
   return body.upright;
@@ -51,6 +51,9 @@ export function standUpright(
  * preserve the posture's proportions across rigs.
  */
 export namespace standUpright {
+  /* The alignment of a body's quiet stance (`readUpright`). */
+  export const of: typeof readUpright = readUpright;
+
   /*
    * Solve a body's alignment: the plumb-line trunk and neck, the level head,
    * then the lean. The body's record reads it once, on its first use

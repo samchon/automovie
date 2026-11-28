@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../internal/ExerciseKey";
+import { balletStep } from "../internal/balletStep";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutStance } from "./WorkoutStance";
-import { balletStep } from "../internal/balletStep";
 
 /*
  * The dance steps of the workout law: ballet's plié, relevé and arabesque on
@@ -41,7 +41,7 @@ export namespace WorkoutDance {
      * An arabesque: on the left foot, the right leg raised straight behind, the
      * arms out, held 3 s.
      */
-    arabesque: WorkoutStance(
+    arabesque: WorkoutStance.kind(
       ["leftFoot"],
       WorkoutStance.LEFT,
       1.5,
@@ -104,7 +104,7 @@ export namespace WorkoutDance {
      * A street rock: the knees bounce and the chest and head isolate left and
      * right on alternate counts, four times.
      */
-    streetRock: WorkoutStance(
+    streetRock: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.5,

@@ -227,7 +227,7 @@ export namespace stepOver {
     }
 
     const inclined: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
-      standUpright(body).joints,
+      standUpright.of(body).joints,
       walk.LEAN,
     );
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = stand.relaxed(body);

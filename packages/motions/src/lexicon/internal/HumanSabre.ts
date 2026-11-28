@@ -127,7 +127,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     origin,
     HumanMountedFrame.LOCAL,
   );
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld(
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
     context,
     "right",
     params.prop,

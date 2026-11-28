@@ -40,7 +40,7 @@ export namespace WorkoutStanding {
      */
     deadlift: {
       midfoot: true,
-      ...WorkoutStance(
+      ...WorkoutStance.kind(
         WorkoutStance.ANKLES,
         WorkoutStance.FEET,
         0,
@@ -66,7 +66,7 @@ export namespace WorkoutStanding {
     /*
      * A back squat: the hands at the shoulders, down to a level thigh and up.
      */
-    backSquat: WorkoutStance(
+    backSquat: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.8,
@@ -102,7 +102,7 @@ export namespace WorkoutStanding {
      * A kettlebell swing: from the hinge with the arms between the legs to
      * standing with the arms level.
      */
-    kettlebellSwing: WorkoutStance(
+    kettlebellSwing: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.8,
@@ -144,7 +144,7 @@ export namespace WorkoutStanding {
      */
     overheadPress: {
       midfoot: true,
-      ...WorkoutStance(
+      ...WorkoutStance.kind(
         WorkoutStance.ANKLES,
         WorkoutStance.FEET,
         0.8,
@@ -172,7 +172,7 @@ export namespace WorkoutStanding {
      * Arm circles: both straight arms forward, overhead, out to the side and
      * down.
      */
-    armCircles: WorkoutStance(
+    armCircles: WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.3,
@@ -211,7 +211,7 @@ export namespace WorkoutStanding {
      * Leg swings: the right leg swung forward and back over the standing left
      * foot.
      */
-    legSwings: WorkoutStance(
+    legSwings: WorkoutStance.kind(
       ["leftFoot"],
       WorkoutStance.LEFT,
       0,
@@ -244,7 +244,7 @@ export namespace WorkoutStanding {
     /*
      * Butt kicks in place: one heel brought to the seat, alternating.
      */
-    buttKicks: WorkoutStance(
+    buttKicks: WorkoutStance.kind(
       ["hips"],
       [],
       0,
@@ -267,7 +267,7 @@ export namespace WorkoutStanding {
      * The B-skip in place: the knee driven up and the shank reached forward,
      * alternating.
      */
-    bSkip: WorkoutStance(
+    bSkip: WorkoutStance.kind(
       ["hips"],
       [],
       0,
@@ -296,7 +296,7 @@ export namespace WorkoutStanding {
      * A skipping rope's hops: both feet off the floor by 3 % of the stature
      * (provisional), the elbows at the sides.
      */
-    jumpRope: WorkoutStance(
+    jumpRope: WorkoutStance.kind(
       ["hips"],
       [],
       0.3,

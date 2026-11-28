@@ -46,29 +46,18 @@ export function formationCourseFrame(
       heading:
         a.heading + (((((b.heading - a.heading) % 360) + 540) % 360) - 180) * u,
     };
-  function heading(k: number): number | null {
-    const p: IAutoMovieMotionHumanFormation.ISample = s[k]!;
-    const q: IAutoMovieMotionHumanFormation.ISample = s[k + 1]!;
-    return Math.hypot(q.x - p.x, q.z - p.z) < 1e-9
-      ? null
-      : (Math.atan2(q.x - p.x, q.z - p.z) * 180) / Math.PI;
-  }
-  let yaw: number | null = null;
-  for (let k: number = Math.min(i, s.length - 2); k >= 0 && yaw === null; --k)
-    yaw = heading(k);
-  for (
-    let k: number = Math.min(i, s.length - 2) + 1;
-    k < s.length - 1 && yaw === null;
-    ++k
-  )
-    yaw = heading(k);
+  // The heading of the last moving span at or before this one, else of the
+  // first after it. A member that stopped reads it at every later frame, so
+  // the nearest moving span each way is found once per course.
+  const k: number = Math.min(i, s.length - 2);
+  const spans: ISpanHeadings = headings(s);
   return {
     at: {
       x: a.x + (b.x - a.x) * u,
       y: a.y + (b.y - a.y) * u,
       z: a.z + (b.z - a.z) * u,
     },
-    heading: yaw ?? 0,
+    heading: spans.before[k] ?? spans.after[k + 1] ?? 0,
   };
 }
 
@@ -90,4 +79,47 @@ export namespace formationCourseFrame {
      */
     heading: number;
   }
+}
+
+/*
+ * Each span's nearest moving heading: `before[k]` the heading of the last
+ * moving span at or before span k, `after[k]` of the first at or after it,
+ * null where none moves.
+ */
+interface ISpanHeadings {
+  before: readonly (number | null)[];
+  after: readonly (number | null)[];
+}
+
+// A course's samples are a readonly value, so its spans' headings are kept
+// with the samples they are read from.
+const spanHeadings: WeakMap<
+  readonly IAutoMovieMotionHumanFormation.ISample[],
+  ISpanHeadings
+> = new WeakMap();
+
+function headings(
+  s: readonly IAutoMovieMotionHumanFormation.ISample[],
+): ISpanHeadings {
+  const known: ISpanHeadings | undefined = spanHeadings.get(s);
+  if (known !== undefined) return known;
+  const own: (number | null)[] = Array.from(
+    { length: Math.max(0, s.length - 1) },
+    (_: unknown, k: number): number | null => {
+      const p: IAutoMovieMotionHumanFormation.ISample = s[k]!;
+      const q: IAutoMovieMotionHumanFormation.ISample = s[k + 1]!;
+      return Math.hypot(q.x - p.x, q.z - p.z) < 1e-9
+        ? null
+        : (Math.atan2(q.x - p.x, q.z - p.z) * 180) / Math.PI;
+    },
+  );
+  const before: (number | null)[] = [];
+  for (let k: number = 0; k < own.length; ++k)
+    before.push(own[k] ?? before[k - 1] ?? null);
+  const after: (number | null)[] = new Array(own.length).fill(null);
+  for (let k: number = own.length - 1; k >= 0; --k)
+    after[k] = own[k] ?? after[k + 1] ?? null;
+  const made: ISpanHeadings = { before, after };
+  spanHeadings.set(s, made);
+  return made;
 }

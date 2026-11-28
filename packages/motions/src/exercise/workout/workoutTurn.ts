@@ -19,7 +19,7 @@ export function workoutTurn(
   seconds: number,
   arms: IAutoMovieMotionHumanExerciseKey.ILimb,
 ): IAutoMovieMotionHumanWorkoutKind {
-  return WorkoutStance(
+  return WorkoutStance.kind(
     ["leftToes"],
     [{ part: "leftFoot", kind: "pivot" }],
     0,

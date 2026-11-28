@@ -149,7 +149,7 @@ export namespace collapse {
           )
         : 0;
     function fold(seconds: number): CollapseFold.IFold {
-      return CollapseFold(
+      return CollapseFold.of(
         direction,
         tone,
         side,

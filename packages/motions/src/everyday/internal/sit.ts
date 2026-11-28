@@ -192,7 +192,7 @@ export namespace sit {
     let final: (typeof sitPlace.BACKS)[typeof back] = sitPlace.BACKS[back];
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
       ...stand.relaxed(body),
-      ...standUpright(body).joints,
+      ...standUpright.of(body).joints,
     };
     const adjusted: ReturnType<typeof prepareSitWorkingFeet> =
       prepareSitWorkingFeet(context, entered, goal, final.pitch, relaxed);
@@ -409,7 +409,7 @@ export namespace sit {
         kind: "seat",
         from: contact / duration,
         to: 1,
-        support: named?.support ?? HumanSupportFrame(context),
+        support: named?.support ?? HumanSupportFrame.entered(context),
         ...(material === undefined ? {} : { material }),
       },
     ];
@@ -433,7 +433,7 @@ export namespace sit {
           kind: "plant",
           from: contact / duration,
           to: 1,
-          support: HumanSupportFrame(context),
+          support: HumanSupportFrame.entered(context),
         });
     // The body lowered over its feet and onto the seat, its arms hanging and
     // its fingers straightening as each hand comes to rest.

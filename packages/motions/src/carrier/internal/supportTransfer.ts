@@ -230,9 +230,9 @@ export function supportTransfer(
     );
     const time: number = start + share * duration;
     const sourceCarry: IAutoMovieMotionHumanSupportCarry.ICarry =
-      HumanSupportCarry(from.frame, start, time);
+      HumanSupportCarry.of(from.frame, start, time);
     const deckCarry: IAutoMovieMotionHumanSupportCarry.ICarry =
-      HumanSupportCarry(to.frame, start, time);
+      HumanSupportCarry.of(to.frame, start, time);
     const staged: IAutoMovieMotionHumanPosture = {
       ...entry.posture,
       root: stagedRoot,
@@ -336,7 +336,7 @@ export function supportTransfer(
       );
       if (time <= dockEnd) return posture;
       return HumanSupportCarry.posture(
-        HumanSupportCarry(to.frame, start + dockEnd, start + time),
+        HumanSupportCarry.of(to.frame, start + dockEnd, start + time),
         posture,
       );
     },

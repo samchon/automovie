@@ -35,7 +35,7 @@ import { HumanSupportFrame } from "./HumanSupportFrame";
  * Parameter seconds: The film second carried to.
  * Returns: The carry.
  */
-export function HumanSupportCarry(
+function carrySupport(
   frame: (seconds: number) => IAutoMovieRigidTransform,
   start: number,
   seconds: number,
@@ -79,6 +79,9 @@ export function HumanSupportCarry(
  * there.
  */
 export namespace HumanSupportCarry {
+  /* The carry from a start to a second of a moving support (`carrySupport`). */
+  export const of: typeof carrySupport = carrySupport;
+
   /*
    * Blend the rigid carries that share a staging frame at entry. End weights
    * preserve the exact source or destination carry. Intermediate weights
@@ -268,7 +271,7 @@ export namespace HumanSupportCarry {
         projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
       ): IAutoMovieMotionHumanPosture =>
         posture(
-          HumanSupportCarry(frame, context.start, context.start + seconds),
+          HumanSupportCarry.of(frame, context.start, context.start + seconds),
           plan.posture(seconds, channels, resolution, projection),
         ),
     };
@@ -300,7 +303,7 @@ export namespace HumanSupportCarry {
     aim?: IAutoMovieMotionHumanSupportAim.IAim,
   ): IAutoMovieMotionHumanActionPlan {
     // On the ground there is nothing to carry: the plan is kept as made.
-    if (HumanSupportFrame(context).kind === "ground")
+    if (HumanSupportFrame.entered(context).kind === "ground")
       return { ...plan, channels };
     function frame(seconds: number): IAutoMovieRigidTransform {
       const at: IAutoMovieMotionHumanSupportFrame.IFrame = HumanSupportFrame.at(
@@ -312,7 +315,11 @@ export namespace HumanSupportCarry {
     function carryAt(
       seconds: number,
     ): IAutoMovieMotionHumanSupportCarry.ICarry {
-      return HumanSupportCarry(frame, context.start, context.start + seconds);
+      return HumanSupportCarry.of(
+        frame,
+        context.start,
+        context.start + seconds,
+      );
     }
     // The root and the heading are the carrier's, which its own plan has
     // already carried; only the goals this plan made at its start ride on.
@@ -376,11 +383,8 @@ export namespace HumanSupportCarry {
     frame: (seconds: number) => IAutoMovieRigidTransform,
     l: IAutoMovieMotionPropLaunch,
   ): IAutoMovieMotionPropLaunch {
-    const carry: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry(
-      frame,
-      context.start,
-      context.start + l.seconds,
-    );
+    const carry: IAutoMovieMotionHumanSupportCarry.ICarry =
+      HumanSupportCarry.of(frame, context.start, context.start + l.seconds);
     const support: IAutoMovieVector3 = HumanSupportFrame.at(
       context,
       context.start + l.seconds,

@@ -80,7 +80,7 @@ function planLogRoll(
     });
   const p: IAutoMovieMotionHumanLogRoll = logRollTurns.admit(context.params);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const from: lyingTurn.ITurn = lyingTurn(entry);
+  const from: lyingTurn.ITurn = lyingTurn.of(entry);
   const sign: number = p.toward === "left" ? 1 : -1;
   // The body's left when supine; turning positive rolls the body toward it.
   const left: IAutoMovieVector3 = {

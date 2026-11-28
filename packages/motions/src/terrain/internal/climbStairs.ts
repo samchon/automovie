@@ -346,7 +346,7 @@ export namespace climbStairs {
     // The trunk inclines forward over the climb, more ascending than on the
     // level, and is shared by the pelvis and the spine.
     const inclined: ReturnType<typeof HumanTrunk.incline> = HumanTrunk.incline(
-      standUpright(body).joints,
+      standUpright.of(body).joints,
       p.direction === "down" ? walk.LEAN : climbStairsBounds.ASCENT_LEAN,
     );
     const contact: Record<AutoMovieHumanSide, IAutoMovieVector3> = {

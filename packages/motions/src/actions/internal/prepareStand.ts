@@ -45,7 +45,7 @@ export function prepareStand(
   const yaw: number = context.entry.posture.yaw;
   const course: standFeet.ICourse = standFeet(context.body, context.entry, yaw);
   const initial: IAutoMovieVector3 = course.offset(0);
-  const upright: IAutoMovieMotionHumanStandUpright.IAlignment = standUpright(
+  const upright: IAutoMovieMotionHumanStandUpright.IAlignment = standUpright.of(
     context.body,
   );
   const middle: IAutoMovieVector3 = standRoot(
@@ -99,7 +99,7 @@ export function prepareStand(
   ): IAutoMovieMotionHumanSupportCarry.ICarry | undefined {
     return on === undefined
       ? undefined
-      : HumanSupportCarry(
+      : HumanSupportCarry.of(
           (t: number): IAutoMovieRigidTransform =>
             context.prop(on.prop).frame(t),
           context.start,

@@ -194,7 +194,7 @@ catalogs:
       version: 1.62.0
     playwright-core:
       specifier: ^1.60.0
-      version: 1.62.0
+      version: 1.60.0
     pngjs:
       specifier: ^7.0.0
       version: 7.0.0
@@ -388,6 +388,9 @@ importers:
       '@ttsc/lint':
         specifier: catalog:samchon
         version: 0.38.1(ttsc@0.38.1(typescript@7.0.2))
+      '@types/node':
+        specifier: catalog:utils
+        version: 22.20.5
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
         version: 0.11.1(ttsc@0.38.1(typescript@7.0.2))

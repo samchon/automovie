@@ -23,7 +23,7 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * touching arm's shoulder in the world; the normal is kept.
  * When a radius is negative.
  */
-export function touchSite(
+function fixSite(
   context: Pick<IAutoMovieMotionHumanActionContext, "series">,
   site: IAutoMovieMotionHumanTouchSite.Site,
 ): (
@@ -102,6 +102,9 @@ export function touchSite(
  * no direction in it, `up` is the world's forward.
  */
 export namespace touchSite {
+  /* Fix a site for one plan (`fixSite`). */
+  export const fix: typeof fixSite = fixSite;
+
   /*
    * The tagged mode of a site. Untagged sites predate the tag and declare no
    * exclusions, so the field each mode alone has tells them apart; an offset

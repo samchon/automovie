@@ -1,3 +1,7 @@
+/// <reference types="node" />
+// Each package's lint config evaluates this module in that package's own
+// compiler context, which may not include Node types, so the reference
+// resolves them from this package's own dependency.
 import { type IEvidenceConfig } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";

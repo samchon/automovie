@@ -32,7 +32,7 @@ export function HumanMountOnFrame(
   }: HumanMountOnFrame.IClimb = c;
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
     ...stand.relaxed(body),
-    ...standUpright(body).joints,
+    ...standUpright.of(body).joints,
   };
   const finish: [AutoMovieHumanoidBone, readonly [number, number, number]][] =
     Object.entries(final.joints) as [
@@ -52,14 +52,22 @@ export function HumanMountOnFrame(
       y:
         start.y +
         (goal.y + hop - start.y) *
-          AutoMovieEngineMotionSampling.minimumJerkShare((t - 0.1 * climb) / (0.45 * climb)) -
-        hop * AutoMovieEngineMotionSampling.minimumJerkShare((t - 0.55 * climb) / (0.25 * climb)),
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - 0.1 * climb) / (0.45 * climb),
+          ) -
+        hop *
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (t - 0.55 * climb) / (0.25 * climb),
+          ),
       z: start.z + (goal.z - start.z) * crossed,
     };
-    const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - 0.6 * climb) / (0.4 * climb));
+    const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      (t - 0.6 * climb) / (0.4 * climb),
+    );
     const lean: number =
       t < 0.6 * climb
-        ? HumanMount.LEAN * AutoMovieEngineMotionSampling.minimumJerkShare(t / (0.4 * climb))
+        ? HumanMount.LEAN *
+          AutoMovieEngineMotionSampling.minimumJerkShare(t / (0.4 * climb))
         : HumanMount.LEAN + (final.pitch - HumanMount.LEAN) * settle;
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...relaxed };
     for (const [bone, a] of finish) {
@@ -73,7 +81,9 @@ export function HumanMountOnFrame(
     // The hanging arms open out while the legs climb, clear of a thigh
     // the leading leg lifts, and close again as the body settles.
     const open: number =
-      HumanMount.OPEN * AutoMovieEngineMotionSampling.minimumJerkShare(t / (0.3 * climb)) * (1 - settle);
+      HumanMount.OPEN *
+      AutoMovieEngineMotionSampling.minimumJerkShare(t / (0.3 * climb)) *
+      (1 - settle);
     for (const side of ["left", "right"] as const) {
       const arm: readonly [number, number, number] = joints[
         `${side}UpperArm`

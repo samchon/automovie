@@ -21,7 +21,8 @@
     "review": "automovie review",
     "review:setup": "playwright-core install ffmpeg chromium-headless-shell",
     "physics": "ttsx --cache-dir node_modules/.cache/ttsc -P tsconfig.json src/executable/physics.ts",
-    "motion:take": "ttsx --cache-dir node_modules/.cache/ttsc -P tsconfig.json src/executable/motionTake.ts"
+    "motion:take": "ttsx --cache-dir node_modules/.cache/ttsc -P tsconfig.json src/executable/motionTake.ts",
+    "candidate": "ttsx --cache-dir node_modules/.cache/ttsc -P tsconfig.json src/executable/candidate.ts"
   },
   "dependencies": {
     "@automovie/archetypes": "catalog:automovie",

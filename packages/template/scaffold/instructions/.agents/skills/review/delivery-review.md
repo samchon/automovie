@@ -67,7 +67,22 @@ Open the acceptance record when the director assigns the first passage. Name the
 
 A diagnostic view can locate a successful transfer whose cause the delivery camera hides. Record those physical and screen observations separately. Withhold passage observations from the independent viewer until the first reading under [Video](#video) is recorded.
 
-Record the outcome of the first candidate delivered for each commissioned output once. Classify it as a user correction within the agreed scope, another user revision request, pending review or no candidate. Add the number of requests, elapsed time and any recorded cost. Keep the record of a replaced candidate as history.
+### First-candidate record
+
+Keep one `docs/acceptance/<output>.candidate.json` for each commissioned output with `pnpm run candidate`. Open it at intake. Use `--production independent` for an observational benchmark that keeps its own decisions. Use `assisted` when anyone besides the commissioning user and the production's agents helped.
+
+```text
+pnpm run candidate open --output <name> --commission <kind> --production <kind>
+pnpm run candidate present --output <name> --report <render-report.json> --mode <mode> --scope <text> --decision <text>
+pnpm run candidate request --output <name> --type <correction|revision> --note <text>
+pnpm run candidate complete --output <name>
+```
+
+Run `present` when the director first presents the output to the user. Pass a film's `render-report.json` with `--report`, or a text or asset file with `--file`. Give your observation mode as `still`, `playback`, `listening` or `reading`. Pass the observed scope, your decision and each unresolved question with `--scope`, `--decision` and `--unresolved`. Add `--cost` with `--cost-unit` when the cost was recorded. The command records only the first candidate and refuses a file that differs from its report.
+
+Record each user request against that candidate. Use `correction` for an actionable defect within the [commissioned scope](../production/project-context.md#commissioned-scope) and `revision` for any other change. Pass the request's review mark with `--mark` when one exists. Run `complete` when the user's review of the first candidate ends. Keep later candidates in the acceptance record and its marks.
+
+`pnpm run candidate rate <record>...` reports outcomes, requests, elapsed time, cost and the correction rate for each production kind and commission.
 
 ## Repairs
 

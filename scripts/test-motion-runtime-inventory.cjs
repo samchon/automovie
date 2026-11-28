@@ -45,10 +45,19 @@ test("Motions reports both public and inherited runtime routes", () => {
   assert.ok(at("AutoMovieMotionHumanDress.Sheath.draw")?.callSignatures);
   assert.equal(at("HumanSheath"), undefined);
 
-  // A public value has one call form: no namespace is also callable.
+  // A public value has one call form: no namespace with runtime members is
+  // also callable. A function's companion types add no second call form.
+  function runtimeMembers(owner) {
+    return inventory.symbols.some((symbol) =>
+      symbol.access === "value" &&
+      symbol.path.startsWith(owner.path + ".") &&
+      symbol.path.split(".").length === owner.path.split(".").length + 1,
+    );
+  }
   assert.deepEqual(
     inventory.symbols
-      .filter((symbol) => symbol.access === "value" && symbol.namespace && symbol.callSignatures !== 0)
+      .filter((symbol) => symbol.access === "value" && symbol.namespace &&
+        symbol.callSignatures !== 0 && runtimeMembers(symbol))
       .map((symbol) => symbol.path),
     [],
   );

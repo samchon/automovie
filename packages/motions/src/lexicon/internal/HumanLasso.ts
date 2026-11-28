@@ -81,7 +81,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const origin: IAutoMovieRigidTransform = carrier(context.start);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld(
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.of(
     context,
     "right",
     params.lariat,
