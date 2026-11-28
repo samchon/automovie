@@ -1,3 +1,5 @@
+import * as THREE from "three";
+
 /**
  * The GLSL ES 3.00 programs of the film response stage: one full-frame vertex
  * shader and the downsample, blur and final fragment shaders.
@@ -6,7 +8,9 @@
  * or texels at their own centre, so a fragment depends only on its pixel and
  * the stage's uniforms, never on an earlier frame. The final shader mirrors
  * `respondFilmColor`, the engine's CPU reference of the same response, step for
- * step.
+ * step. Its tone curves are three.js's own `tonemapping_pars_fragment` chunk,
+ * the one the renderer compiles into a tone-mapped material, so a curve here
+ * and on the compiled-scene pass is the same shader function.
  *
  * The linear frame holds colour associated with alpha, as blending over a
  * cleared target leaves it. The pyramid, blur and accumulation steps are linear
@@ -20,7 +24,7 @@
  * written separately from their alpha so an opaque frame's colour is computed
  * exactly as before alpha was carried.
  */
-export const AutoMovieRenderFilmResponseShaders: IAutoMovieRenderFilmResponseShaderSources =
+export const AutoMovieRenderFilmResponseShaders: AutoMovieRenderFilmResponseShaders.ISources =
   {
     vertex: /* glsl */ `
 precision highp float;
@@ -84,23 +88,7 @@ uniform float uSaturation;
 uniform int uAlpha;
 in vec2 vUv;
 out vec4 outColor;
-
-vec3 acesFilmic(vec3 color) {
-  const mat3 inputMatrix = mat3(
-    vec3(0.59719, 0.07600, 0.02840),
-    vec3(0.35458, 0.90834, 0.13383),
-    vec3(0.04823, 0.01566, 0.83777)
-  );
-  const mat3 outputMatrix = mat3(
-    vec3(1.60475, -0.10208, -0.00327),
-    vec3(-0.53108, 1.10813, -0.07276),
-    vec3(-0.07367, -0.00605, 1.07602)
-  );
-  vec3 v = inputMatrix * (color / 0.6);
-  vec3 a = v * (v + 0.0245786) - 0.000090537;
-  vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
-  return clamp(outputMatrix * (a / b), 0.0, 1.0);
-}
+${THREE.ShaderChunk.tonemapping_pars_fragment}
 
 vec3 encodeSrgb(vec3 c) {
   vec3 low = 12.92 * c;
@@ -129,7 +117,9 @@ void main() {
   alpha = clamp(alpha, 0.0, 1.0);
   if (uAlpha == 1) c = alpha > 0.0 ? c / alpha : vec3(0.0);
   c = uResponse * c;
-  if (uCurve == 1) c = acesFilmic(c);
+  if (uCurve == 1) c = ACESFilmicToneMapping(c);
+  else if (uCurve == 2) c = AgXToneMapping(c);
+  else if (uCurve == 3) c = NeutralToneMapping(c);
   c = encodeSrgb(clamp(c, 0.0, 1.0));
   if (uGrade == 1) {
     vec3 graded = pow(clamp(c * uSlope + uOffset, 0.0, 1.0), uPower);
@@ -157,41 +147,49 @@ void main() {
 `,
   };
 
-export interface IAutoMovieRenderFilmResponseShaderSources {
-  /**
-   * Full-frame quad: a plane of side two in clip space, with its texture
-   * coordinates passed on.
-   */
-  readonly vertex: string;
-  /**
-   * One pyramid step: sampling the level above at this level's texel centre
-   * with linear filtering is the mean of the 2 × 2 texels it covers when the
-   * level halves exactly.
-   */
-  readonly downsample: string;
-  /**
-   * One separable Gaussian pass along `uStep`, with `uWeights[0]` at the
-   * centre and `uRadius` taps on each side.
-   */
-  readonly blur: string;
-  /**
-   * The final pass: glare, exposure and white balance, tone curve, clamp,
-   * sRGB encoding and grade, with the linear frame's depth written so display
-   * overlays drawn afterwards are occluded by the scene.
-   *
-   * With `uAlpha` zero the picture is opaque: alpha is written as 1 and
-   * colour is responded as it is held. With `uAlpha` one the glare spreads
-   * alpha with the colour, the colour is divided by that alpha into straight
-   * colour, the response's colour steps run on it, and the result is
-   * associated with the alpha again, which passes the response unchanged;
-   * colour is 0 where alpha is 0.
-   */
-  readonly final: string;
-  /**
-   * One accumulation step: the running sum `tSum`, or zero when `uFirst` is
-   * one, plus the sample `tSample`, times `uScale`, for associated colour and
-   * alpha alike. Summing at unit scale and scaling once at the end keeps the
-   * sum of equal samples exact.
-   */
-  readonly accumulate: string;
+/** Named shapes and data of `AutoMovieRenderFilmResponseShaders`. */
+export namespace AutoMovieRenderFilmResponseShaders {
+  export interface ISources {
+    /**
+     * Full-frame quad: a plane of side two in clip space, with its texture
+     * coordinates passed on.
+     */
+    readonly vertex: string;
+    /**
+     * One pyramid step: sampling the level above at this level's texel centre
+     * with linear filtering is the mean of the 2 × 2 texels it covers when the
+     * level halves exactly.
+     */
+    readonly downsample: string;
+    /**
+     * One separable Gaussian pass along `uStep`, with `uWeights[0]` at the
+     * centre and `uRadius` taps on each side.
+     */
+    readonly blur: string;
+    /**
+     * The final pass: glare, exposure and white balance, tone curve, clamp,
+     * sRGB encoding and grade, with the linear frame's depth written so display
+     * overlays drawn afterwards are occluded by the scene.
+     *
+     * `uCurve` selects the tone curve: 0 none, 1 three.js's
+     * `ACESFilmicToneMapping`, 2 `AgXToneMapping` and 3 `NeutralToneMapping`.
+     * The chunk's `toneMappingExposure` must be 1, because `uResponse` already
+     * carries the film's exposure.
+     *
+     * With `uAlpha` zero the picture is opaque: alpha is written as 1 and
+     * colour is responded as it is held. With `uAlpha` one the glare spreads
+     * alpha with the colour, the colour is divided by that alpha into straight
+     * colour, the response's colour steps run on it, and the result is
+     * associated with the alpha again, which passes the response unchanged;
+     * colour is 0 where alpha is 0.
+     */
+    readonly final: string;
+    /**
+     * One accumulation step: the running sum `tSum`, or zero when `uFirst` is
+     * one, plus the sample `tSample`, times `uScale`, for associated colour and
+     * alpha alike. Summing at unit scale and scaling once at the end keeps the
+     * sum of equal samples exact.
+     */
+    readonly accumulate: string;
+  }
 }

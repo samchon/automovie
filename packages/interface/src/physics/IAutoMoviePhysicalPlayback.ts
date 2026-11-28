@@ -1,5 +1,6 @@
 import type { IAutoMovieContactReceipt } from "./IAutoMovieContactReceipt";
 import type { IAutoMoviePhysicalFrame } from "./IAutoMoviePhysicalFrame";
+import type { IAutoMoviePhysicalImpulseEvent } from "./IAutoMoviePhysicalImpulseEvent";
 import type { IAutoMoviePhysicalOwnershipEvent } from "./IAutoMoviePhysicalOwnershipEvent";
 import type { IAutoMoviePhysicalRecoveryState } from "./IAutoMoviePhysicalRecoveryState";
 import type { IAutoMoviePhysicalSupportWrench } from "./IAutoMoviePhysicalSupportWrench";
@@ -10,12 +11,12 @@ import type { IAutoMoviePhysicalSupportWrench } from "./IAutoMoviePhysicalSuppor
  *
  * Duration is local film seconds and rate cached intervals/s; poses and
  * velocities retain the world-space SI meaning of PhysicsCache frames.
- * AutoMovieEnginePhysicalPlayback retains an owned archive byte copy and recursively
- * frozen metadata for its lifetime. Sampling allocates detached frames and
- * never advances or initializes a native solver. Archive decoding rejects
- * incompatible identity, protocol, corruption or allocation limits. This reader
- * contains no restart checkpoints; callers need the producer cache to resume
- * native simulation.
+ * AutoMovieEnginePhysicalPlayback retains an owned archive byte copy and
+ * recursively frozen metadata for its lifetime. Sampling allocates detached
+ * frames and never advances or initializes a native solver. Archive decoding
+ * rejects incompatible identity, protocol, corruption or allocation limits.
+ * This reader contains no restart checkpoints; callers need the producer cache
+ * to resume native simulation.
  */
 export interface IAutoMoviePhysicalPlayback {
   /** Exact sampled-input identity retained by the producer. */
@@ -52,6 +53,12 @@ export interface IAutoMoviePhysicalPlayback {
   readonly supportWrenches: readonly IAutoMoviePhysicalSupportWrench[];
 
   /**
+   * Borrowed frozen authored impulses the producer applied, the velocity breaks
+   * `at` reads as chords.
+   */
+  readonly impulses: readonly IAutoMoviePhysicalImpulseEvent[];
+
+  /**
    * Return the latest actual ownership event for body/bone at or before finite
    * local seconds in [0,duration]. Throws for invalid time or no preceding
    * event; does not reconstruct ownership from authored policy.
@@ -63,10 +70,12 @@ export interface IAutoMoviePhysicalPlayback {
   ): IAutoMoviePhysicalOwnershipEvent["kind"];
 
   /**
-   * Sample finite local seconds in [0,duration] in any order. Linearly
-   * interpolate positions and velocities and shortest-arc interpolate rotations
-   * between stored frames. Returns a detached mutable frame; out-of-domain time
-   * throws.
+   * Sample local seconds in [0,duration] in any order, as
+   * `IAutoMoviePhysicsCache.at` reads the producer's cache, bit for bit: a
+   * stored instant or a held run reads its record exactly, and between records
+   * a segment follows the cubic its stored velocities give, or its chord over a
+   * contact episode or after an impulse. Returns a detached mutable frame;
+   * out-of-domain time throws.
    */
   at(seconds: number): IAutoMoviePhysicalFrame;
 }
@@ -74,21 +83,25 @@ export interface IAutoMoviePhysicalPlayback {
 /** Binary archive metadata retained by a solver-free physical playback reader. */
 export namespace IAutoMoviePhysicalPlayback {
   /**
-   * Validated archive metadata accompanying a fixed-order sequence of binary
-   * segment records.
+   * Validated archive metadata accompanying the binary segment records.
    *
    * Format is the literal binary layout version; duration times integer rate
    * plus one gives the frame count, and segments lists unique [body,bone] keys
-   * in record order. `AutoMovieEnginePhysicalPlayback.encode` writes metadata from a complete
-   * cache; decodePhysicalPlayback validates and freezes it before a reader
-   * exposes its arrays and records. The header preserves actual
+   * in record order. Records are segment-major: each segment's records follow
+   * the previous segment's, one per frame in frame order, except the frames a
+   * `held` run omits. `AutoMovieEnginePhysicalPlayback.encode` writes metadata
+   * from a complete cache; decodePhysicalPlayback validates and freezes it
+   * before a reader exposes its arrays and records. The header preserves actual
    * ownership/contact/recovery history and requested support predictions
    * separately. It contains no native checkpoint bytes and cannot resume
    * simulation.
    */
   export interface IHeader {
-    /** Literal archive record layout version 1, admitted before record scanning. */
-    format: 1;
+    /**
+     * Literal archive record layout version 2, admitted before record scanning.
+     * Version 1 stored every record, frame-major, and no impulses.
+     */
+    format: 2;
 
     /**
      * Simulation/controller compatibility epoch that must match the current
@@ -131,5 +144,28 @@ export namespace IAutoMoviePhysicalPlayback {
 
     /** Virtual support predictions, not achieved native contact force. */
     supportWrenches: IAutoMoviePhysicalSupportWrench[];
+
+    /** The producer's authored impulses, in its order. */
+    impulses: IAutoMoviePhysicalImpulseEvent[];
+
+    /**
+     * Runs of frames whose record repeats the one before bit for bit, in
+     * segment order and then frame order, disjoint and not adjacent: frames
+     * `from + 1` through `to` of the segment read frame `from`'s record and are
+     * not stored.
+     */
+    held: IHeld[];
+  }
+
+  /** One run of `held` frames of {@link IHeader}. */
+  export interface IHeld {
+    /** Index of the segment in `segments`. */
+    segment: number;
+
+    /** The frame whose stored record the run repeats. */
+    from: number;
+
+    /** The run's last frame, after `from`. */
+    to: number;
   }
 }

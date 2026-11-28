@@ -4,14 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { differentiateRecoveryMapTangent } from "./differentiateRecoveryMapTangent";
-import {
-  type IRecoveryMapProjectionChart,
-  evaluateRecoveryMapProjectionChart,
-} from "./evaluateRecoveryMapProjectionChart";
-import {
-  type IRecoveryMapPointCoordinates,
-  transformRecoveryMapPoint,
-} from "./transformRecoveryMapPoint";
+import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
+import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
 /*
  * Differentiate the map's current-radius pinhole chart at current pixels. A
@@ -40,7 +34,7 @@ export function differentiateRecoveryMapProjection(
     }
   const count: number = tangent === null ? 6 : tangent.length === 0 ? 0 : 5;
   const width: number = count + 3;
-  const { rotated, camera: q }: IRecoveryMapPointCoordinates =
+  const { rotated, camera: q }: transformRecoveryMapPoint.ICoordinates =
     transformRecoveryMapPoint(pose, point);
   // The curvature terms divide by the depth twice; a depth whose inverse square
   // overflows has no representable second derivative.
@@ -52,7 +46,7 @@ export function differentiateRecoveryMapProjection(
     inverseDepth * inverseDepth === Infinity
   )
     return null;
-  const { pixel, gradient }: IRecoveryMapProjectionChart =
+  const { pixel, gradient }: evaluateRecoveryMapProjectionChart.IChart =
     evaluateRecoveryMapProjectionChart(q, intrinsic);
   const first: number[][] = Array.from({ length: 3 }, (): number[] =>
     new Array<number>(width).fill(0),

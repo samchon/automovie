@@ -5,9 +5,11 @@
  * row, a later write of a row winning, and completes. Completion selects, for
  * every row, the query's last write or, for a row the query did not write, the
  * fixed baseline (the identity without one), and says whether any selected
- * component differs from the selection before, signed zeros told apart. A query
- * that does not complete (its admission threw) leaves the last completed
- * selection as it is.
+ * component differs from the selection before, signed zeros told apart. It also
+ * marks each row whose selection changed, and the marks accumulate across
+ * completions until the reader that composes frames clears them, so that reader
+ * can recompose only the changed rows' subtrees. A query that does not complete
+ * (its admission threw) leaves the last completed selection as it is.
  * Parameter count: The rig's rooted bones.
  * Parameter baseline: The articulation a row no query writes is selected at, four
  * numbers a row (x, y, z, w); the identity for every row when absent.
@@ -22,12 +24,14 @@ export function preparePoseResolutionChanges(
   const stamps: Float64Array = new Float64Array(count);
   const staged: Float64Array = new Float64Array(4 * count);
   const selected: Float64Array = new Float64Array(4 * count);
+  const changed: Uint8Array = new Uint8Array(count);
   if (baseline !== undefined) selected.set(baseline);
   else
     for (let index: number = 0; index < count; ++index)
       selected[4 * index + 3] = 1;
   return {
     selected,
+    changed,
     begin: (): void => {
       ++generation;
     },
@@ -47,7 +51,7 @@ export function preparePoseResolutionChanges(
       staged[row + 3] = w;
     },
     complete: (): void => {
-      let changed: boolean = false;
+      let any: boolean = false;
       for (let index: number = 0; index < count; ++index) {
         const row: number = 4 * index;
         const written: boolean = stamps[index] === generation;
@@ -61,10 +65,11 @@ export function preparePoseResolutionChanges(
                 : 0;
           if (Object.is(selected[row + k], next)) continue;
           selected[row + k] = next;
-          changed = true;
+          changed[index] = 1;
+          any = true;
         }
       }
-      if (changed) ++version;
+      if (any) ++version;
     },
     version: (): number => version,
   };
@@ -85,6 +90,12 @@ export namespace preparePoseResolutionChanges {
     readonly selected: Float64Array;
 
     /*
+     * 1 for each row whose selection changed at a completion since the frame
+     * reader last cleared it, else 0. Only that reader writes it, to clear.
+     */
+    readonly changed: Uint8Array;
+
+    /*
      * Start a query's writes without changing the completed selection.
      */
     begin(): void;
@@ -102,8 +113,8 @@ export namespace preparePoseResolutionChanges {
     ): void;
 
     /*
-     * Select every row's last write of this query, or its baseline, and advance
-     * the version when any component changed.
+     * Select every row's last write of this query, or its baseline, mark each
+     * row whose selection changed, and advance the version when any did.
      */
     complete(): void;
 

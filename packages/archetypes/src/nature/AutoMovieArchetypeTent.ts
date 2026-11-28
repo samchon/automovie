@@ -15,16 +15,16 @@ export namespace AutoMovieArchetypeTent {
    * vestibule at each end. Not a backpacking or camping tent, whose doors no
    * maker read gives.
    *
-   * It stands on the ground at the origin, its ridge along `Z`, `+Y` up: its side
-   * walls a box as wide and as long as the frame, as high as a side wall; its
-   * roof two slabs from the walls' tops up to the ridge at the centre height; a
-   * vestibule at each end of the frame's end width, as high as the outer door,
-   * reaching out to the centre base length. The slabs' thickness is a
-   * construction detail no act reads. `frontDoor` and `backDoor` are the outer
-   * doors at the vestibules' ends, `+Z` and `-Z`; `frontInnerDoor` and
-   * `backInnerDoor` the inner doors at the frame's ends, each an aperture at its
-   * read width and height. Its mass is the specification's packed weight. It
-   * stands pegged on soil, which no measured pair covers, so it carries no
+   * It stands on the ground at the origin, its ridge along `Z`, `+Y` up: its
+   * side walls a box as wide and as long as the frame, as high as a side wall;
+   * its roof two slabs from the walls' tops up to the ridge at the centre
+   * height; a vestibule at each end of the frame's end width, as high as the
+   * outer door, reaching out to the centre base length. The slabs' thickness is
+   * a construction detail no act reads. `frontDoor` and `backDoor` are the
+   * outer doors at the vestibules' ends, `+Z` and `-Z`; `frontInnerDoor` and
+   * `backInnerDoor` the inner doors at the frame's ends, each an aperture at
+   * its read width and height. Its mass is the specification's packed weight.
+   * It stands pegged on soil, which no measured pair covers, so it carries no
    * friction.
    *
    * @param params The kind and any dimension the author fixes.
@@ -56,6 +56,7 @@ export namespace AutoMovieArchetypeTent {
       AutoMovieArchetypeTent.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name: "relief family tent",
       draw,

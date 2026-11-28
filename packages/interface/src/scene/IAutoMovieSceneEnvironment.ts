@@ -1,3 +1,4 @@
+import type { AutoMovieToneMapping } from "../cinematics/AutoMovieToneMapping";
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieSceneShadows } from "./IAutoMovieSceneShadows";
 
@@ -37,17 +38,17 @@ export interface IAutoMovieSceneEnvironment {
 
   /**
    * Beauty-pass tone mapping of the compiled-scene pass
-   * (`AutoMovieRenderScenePass.render`) and its render budget projection; structural
-   * passes always bypass it.
+   * (`AutoMovieRenderScenePass.render`) and its render budget projection;
+   * structural passes always bypass it.
    *
    * Authoritative over {@link IAutoMovieRenderSpec.toneMapping} for every scene
    * that declares an environment: the curve belongs with the exposure and image
    * lighting it is chosen against, and one render spec spans many scenes. On
    * the draw path the draw scene's `optics` owns the curve instead, because
    * that pass renders into a linear target and applies the film's response
-   * last.
+   * last. The curves are {@link AutoMovieToneMapping}'s.
    */
-  toneMapping: "none" | "acesFilmic";
+  toneMapping: AutoMovieToneMapping;
 
   /**
    * Renderer shadow-map policy for physical scene lights.

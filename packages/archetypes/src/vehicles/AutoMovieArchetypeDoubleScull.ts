@@ -52,6 +52,7 @@ export namespace AutoMovieArchetypeDoubleScull {
       id: params.id,
       name: "double scull",
       material: "composite",
+      acoustic: "plastic",
       draw,
     });
     shell(builder, dimensions.length, dimensions.beam);

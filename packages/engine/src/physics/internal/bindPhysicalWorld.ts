@@ -49,6 +49,8 @@ export function bindPhysicalWorld(
     surfaces: new Map(),
     released: new Set(),
     contactReleased: new Set(),
+    settled: new Map(),
+    still: new Map(),
     dynamic: new Map(),
     handoffs: new Map(),
     ownership: [],

@@ -65,7 +65,21 @@ export namespace AutoMovieArchetypeSphericalBall {
       d,
     }: ReturnType<
       typeof BallBuild.draw<AutoMovieArchetypeSphericalBall.Affordance>
-    > = BallBuild.draw(kind, params, seed, "composite");
+    > = BallBuild.draw(
+      kind,
+      params,
+      seed,
+      "composite",
+      // Resin, celluloid and solid-core balls ring; leather, felt and
+      // inflated ones are damped within a period.
+      kind === "pool" ||
+        kind === "bowling" ||
+        kind === "golf" ||
+        kind === "tableTennis" ||
+        kind === "fieldHockey"
+        ? "plastic"
+        : "soft",
+    );
     const diameter: number = d.diameter!;
 
     builder.ball(

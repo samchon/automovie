@@ -11,8 +11,8 @@ import { AutoMovieArchetypeSpringboardData } from "./internal/AutoMovieArchetype
 /** Constructs the springboard archetype from its recipe. */
 export namespace AutoMovieArchetypeSpringboard {
   /**
-   * A vault's springboard: a board the gymnast lands on with both feet out of the
-   * run-up hurdle and takes off from toward the vaulting table.
+   * A vault's springboard: a board the gymnast lands on with both feet out of
+   * the run-up hurdle and takes off from toward the vaulting table.
    *
    * The run goes along `+Z`; the board lies centred on the origin along `Z`.
    * `surface` is its top, `+Y` up, drawn level at the board's height (a first
@@ -45,6 +45,7 @@ export namespace AutoMovieArchetypeSpringboard {
       AutoMovieArchetypeSpringboard.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: "springboard",
       draw,

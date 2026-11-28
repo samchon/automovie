@@ -8,14 +8,17 @@
  * Both start with `__automovie` so they cannot collide with a page's own
  * globals.
  */
-export const AutoMovieRenderDrawGlobals: IAutoMovieRenderDrawGlobalNames = {
+export const AutoMovieRenderDrawGlobals: AutoMovieRenderDrawGlobals.INames = {
   props: "__automovieDrawProps",
   draw: "__automovieDraw",
 };
 
-export interface IAutoMovieRenderDrawGlobalNames {
-  /** Global holding the injected props. */
-  readonly props: "__automovieDrawProps";
-  /** Global holding the draw function. */
-  readonly draw: "__automovieDraw";
+/** Named shapes and data of `AutoMovieRenderDrawGlobals`. */
+export namespace AutoMovieRenderDrawGlobals {
+  export interface INames {
+    /** Global holding the injected props. */
+    readonly props: "__automovieDrawProps";
+    /** Global holding the draw function. */
+    readonly draw: "__automovieDraw";
+  }
 }

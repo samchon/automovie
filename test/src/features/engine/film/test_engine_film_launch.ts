@@ -52,7 +52,8 @@ function launch(
  *
  * 1. A direct shot at a downrange target compiles: the clip is the projectile
  *    node's flight, its last position sits on the target, and the solved launch
- *    speed matches the request.
+ *    speed matches the request. Its contact and hit events record the landing
+ *    velocity, the launch velocity after the flight's fall under gravity.
  * 2. With `onHit`, the emitted `react` targets the struck node, starts at
  *    `action.start + hitTime` (the computed contact, offset by the launch's own
  *    start), and carries the force/unbalance through.
@@ -121,6 +122,18 @@ export function test_engine_film_launch(): void {
     ),
   );
   TestValidator.predicate("a positive flight time", hit.hitTime > 0);
+  const landing: IAutoMovieVector3 = {
+    x: hit.velocity.x + AutoMovieEngineGravity.DOWN.x * hit.hitTime,
+    y: hit.velocity.y + AutoMovieEngineGravity.DOWN.y * hit.hitTime,
+    z: hit.velocity.z + AutoMovieEngineGravity.DOWN.z * hit.hitTime,
+  };
+  TestValidator.predicate(
+    "the contact and the hit record the landing velocity",
+    hit.events[0]!.velocity !== undefined &&
+      vclose(hit.events[0]!.velocity, landing, 1e-9) &&
+      hit.events[1]!.velocity !== undefined &&
+      vclose(hit.events[1]!.velocity, landing, 1e-9),
+  );
 
   // 2. the reaction is scheduled at the computed contact
   const react: IAutoMovieReactAction = hit.react!;

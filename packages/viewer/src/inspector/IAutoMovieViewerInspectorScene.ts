@@ -3,6 +3,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 import type { IAutoMovieRenderApplyInspectionProps } from "@automovie/render";
@@ -191,6 +192,14 @@ export namespace IAutoMovieViewerInspectorScene {
       trails: readonly IAutoMovieInspectionTrail[],
       seconds: number,
     ): void;
+
+    /**
+     * What lies under each point the drawn request picks, in the request's
+     * order, after every draw while paused, with the placed film second. An
+     * empty list clears a prior report once playing starts or the request picks
+     * no point.
+     */
+    picks?(picks: readonly IAutoMovieInspectionPick[], seconds: number): void;
 
     /**
      * Console evidence from the current mount's confirmed diagnostic

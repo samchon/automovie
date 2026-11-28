@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
    *
    * @param params The measured handle family, optional grip diameter in metres,
    *   and the model's scene id.
-   * @param seed Draws the handle family when omitted from params. Without a seed
-   *   the default is SR-1.
+   * @param seed Draws the handle family when omitted from params. Without a
+   *   seed the default is SR-1.
    * @returns The independent handle with `grip` and `cordSocket` affordances.
    * @throws {AutoMovieArchetypeRefusal} For an unknown handle family or a grip
    *   diameter outside the rope's measured band.
@@ -53,6 +53,7 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
     const builder: AutoMovieArchetypeBuilder<"grip" | "cordSocket", Dimension> =
       new AutoMovieArchetypeBuilder({
         material: "composite",
+        acoustic: "plastic",
         id: params.id,
         name: `skipping rope handle ${handle.name}`,
         draw,

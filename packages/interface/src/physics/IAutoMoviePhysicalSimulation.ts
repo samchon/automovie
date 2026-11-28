@@ -27,9 +27,12 @@ export interface IAutoMoviePhysicalSimulation {
   readonly cache: IAutoMoviePhysicsCache;
 
   /**
-   * Fixed output intervals recomputed by the run creating this instance,
-   * excluding reused intervals. Each counts once despite native substeps.
-   * Exact-identity reuse returns the previous instance and its original count.
+   * Fixed output intervals the solver recomputed in the run creating this
+   * instance, excluding reused intervals. Each counts once despite native
+   * substeps. An interval through which every body stays settled repeats the
+   * held poses without the solver and does not count
+   * (`IAutoMoviePhysicalSimulationInput.IInput.settleSeconds`). Exact-identity
+   * reuse returns the previous instance and its original count.
    */
   readonly recomputedSteps: number;
 

@@ -13,7 +13,8 @@ export namespace AutoMovieArchetypeUnevenBars {
   /**
    * Competition uneven bars at the chosen inner diagonal distance. The bars run
    * along X, with the higher bar toward +Z and the origin on the floor between
-   * them. `lowBar` and `highBar` mark the centres of their respective grip axes.
+   * them. `lowBar` and `highBar` mark the centres of their respective grip
+   * axes.
    *
    * @param params Fixed dimensions inside the admitted bands and its model id.
    * @param seed Draws unspecified dimensions inside their bands; absent selects
@@ -43,6 +44,7 @@ export namespace AutoMovieArchetypeUnevenBars {
       AutoMovieArchetypeUnevenBars.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: "uneven bars",
       draw,

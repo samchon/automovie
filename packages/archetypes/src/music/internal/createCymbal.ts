@@ -39,6 +39,7 @@ export function createCymbal(
       id: params.id,
       name: "mounted cymbal",
       material: "composite",
+      acoustic: "metal",
       draw: new AutoMovieArchetypeDrawSession<never>("cymbal", {}, undefined),
     });
 

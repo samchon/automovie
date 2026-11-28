@@ -1,4 +1,5 @@
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieBodyContact,
   IAutoMovieBodyDrag,
@@ -82,6 +83,13 @@ export interface IAutoMovieArchetypeProps<
    * assembly without one common material.
    */
   material: AutoMovieArchetypeMaterial.Kind | null;
+
+  /**
+   * The class the model sounds as when struck: its producer's declaration, or
+   * the class its homogeneous `material` sounds as. Absent for a body that is
+   * no struck solid, such as a pool's water.
+   */
+  acoustic?: AutoMovieAcousticMaterial;
 
   /**
    * Explicit authored or calibrated normal restitution, 0 to 1; null when no

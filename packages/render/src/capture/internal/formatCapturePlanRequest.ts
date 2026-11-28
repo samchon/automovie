@@ -73,6 +73,7 @@ export function formatCapturePlanRequest(
   if (request.sweep !== null) values.push(["sweep", request.sweep]);
   if (request.sweep !== null && request.margin !== absent.margin)
     values.push(["margin", String(request.margin)]);
+  if (request.stages !== undefined) values.push(["stages", request.stages]);
   if (request.budget.longest !== absent.budget.longest)
     values.push(["longest", String(request.budget.longest)]);
   if (request.budget.smallest !== absent.budget.smallest)

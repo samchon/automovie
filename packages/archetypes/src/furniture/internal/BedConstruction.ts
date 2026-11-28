@@ -229,6 +229,7 @@ function draw<Id extends AutoMovieArchetypeBed.Affordance>(
   };
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "soft",
     id: params.id,
     name:
       kind === "mattress"

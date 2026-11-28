@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieAcousticMaterial,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -295,13 +298,15 @@ export namespace BallBuild {
   };
 
   /*
-   * Draw the selected shape profile in the original ball seed namespace.
+   * Draw the selected shape profile in the original ball seed namespace. A
+   * composite ball declares the acoustic class it sounds as when struck.
    */
   export function draw<Id extends AutoMovieArchetypeBall.Affordance>(
     kind: AutoMovieArchetypeBall.Kind,
     params: Readonly<Omit<AutoMovieArchetypeBall.IParams, "kind">>,
     seed: number | undefined,
     material: DrawMaterial,
+    acoustic?: AutoMovieAcousticMaterial,
   ): IDrawResult<Id> {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBall.Dimension> =
       new AutoMovieArchetypeDrawSession("ball", UNITS, seed, params);
@@ -312,6 +317,7 @@ export namespace BallBuild {
       AutoMovieArchetypeBall.Dimension
     > = new AutoMovieArchetypeBuilder({
       material,
+      acoustic,
       id: params.id,
       name: kind === "puck" ? "puck" : `${kind} ball`,
       draw,

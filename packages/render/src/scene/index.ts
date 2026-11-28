@@ -43,8 +43,6 @@ export * from "./IAutoMovieRenderShadowRetirementHost";
 export * from "./IAutoMovieRenderShadowTextureHost";
 
 export * from "./AutoMovieRenderPlayer";
-export * from "./IAutoMovieRenderSpringConfig";
-export * from "./IAutoMovieRenderSpringAxisSettlement";
 
 export * from "./IAutoMovieRenderModeHandle";
 export * from "./AutoMovieRenderDepthNormalizationRange";

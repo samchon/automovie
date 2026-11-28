@@ -1,3 +1,5 @@
+import type { AutoMovieToneMapping } from "../cinematics/AutoMovieToneMapping";
+
 /**
  * Admitted raster, shadow and beauty-color configuration that changes render
  * cost and target identity.
@@ -19,7 +21,7 @@ export interface IAutoMovieRenderTargetSettings {
   shadowType: "none" | "pcf" | "pcfSoft" | "vsm";
 
   /** Beauty-pass tone-mapping curve. */
-  toneMapping: "none" | "acesFilmic";
+  toneMapping: AutoMovieToneMapping;
 
   /** Renderer exposure multiplier, finite and above zero. */
   exposure: number;

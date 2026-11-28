@@ -4,6 +4,7 @@ import type { IAutoMovieInspectionCamera } from "./IAutoMovieInspectionCamera";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionDroppedLabel } from "./IAutoMovieInspectionDroppedLabel";
 import type { IAutoMovieInspectionLegendEntry } from "./IAutoMovieInspectionLegendEntry";
+import type { IAutoMovieInspectionPick } from "./IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "./IAutoMovieInspectionTrail";
 import type { IAutoMovieRasterLabel } from "./IAutoMovieRasterLabel";
 import type { IAutoMovieSemanticMask } from "./IAutoMovieSemanticMask";
@@ -59,6 +60,13 @@ export interface IAutoMovieDrawResult {
    * subject.
    */
   diagnostics?: IAutoMovieInspectionDiagnostics;
+
+  /**
+   * What lies under each point the request picks, in the request's order, on
+   * the delivered scene at the call's second through the resolved camera.
+   * Absent when the request picks none.
+   */
+  readonly picks?: readonly IAutoMovieInspectionPick[];
 
   /**
    * Bounded segments sampled for the drawn trail selection, with source-backed

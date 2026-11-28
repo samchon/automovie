@@ -1,7 +1,10 @@
 import type {
   AutoMovieInspectionShade,
   IAutoMovieInspectionColorAssignment,
+  IAutoMovieInspectionGrid,
+  IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionRequest,
+  IAutoMovieInspectionUnderlay,
   IAutoMovieSectionPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -34,6 +37,9 @@ import { readInspectionVector } from "./readInspectionVector";
  * | `trail`         | Path patterns of the objects whose travel is drawn, separated by commas                                                                                                  | No trail           |
  * | `reach`         | Seconds a trail samples before and after the drawn second, positive                                                                                                      | 1                  |
  * | `ticks`         | Trail samples per second, positive                                                                                                                                       | 5                  |
+ * | `grid`          | `x0,z0,x1,z1`, a floor rectangle in metres, with optional `@step=` a positive spacing (1) and `@y=` the floor height (0); at most 1,000 steps along each axis           | No grid            |
+ * | `underlay`      | `name:x0,z0,x1,z1`, a supplied reference image from its top-left to its bottom-right floor corner, with optional `@y=` (0) and `@opacity=` in (0, 1] (0.5)              | No underlay        |
+ * | `pick`          | `u:v` points separated by commas, fractions of the picture from its top-left corner in [0, 1]                                                                           | No point           |
  *
  * A switch is on for the empty string, `1` or `true` and off for `0` or
  * `false`. Any other text, an unknown shade or a number out of range throws an
@@ -70,8 +76,23 @@ export function parseInspectionRequest(
     trail: list(read("trail")),
     reach: positive("reach", read("reach")) ?? REACH,
     ticks: positive("ticks", read("ticks")) ?? TICKS,
+    grid: grid(read("grid")),
+    underlay: underlay(read("underlay")),
+    pick: picks(read("pick")),
   };
 }
+
+/*
+ * Most grid steps along one axis: 1 km at 1 m or 100 m at 0.1 m, which keeps a
+ * mistyped rectangle or step from building millions of lines.
+ */
+const MAXIMUM_GRID_STEPS: number = 1_000;
+
+/*
+ * Opacity of an underlay when none is asked: half, so the floor and the marks
+ * on it stay readable through the reference.
+ */
+const UNDERLAY_OPACITY: number = 0.5;
 
 /*
  * Stroke width in output pixels when none is asked: three, which stays visible
@@ -167,6 +188,139 @@ function positive(key: string, text: string | null | undefined): number | null {
   if (value === null || value <= 0)
     throw new Error(`Inspection ${key} "${text}" is not a positive number`);
   return value;
+}
+
+/*
+ * The floor rectangle `x0,z0,x1,z1` and its `@key=value` options, or null when
+ * the text is not that form or names an option outside `keys`.
+ */
+function floor(text: string, keys: readonly string[]): IFloorText | null {
+  const [head, ...rest]: string[] = text.split("@");
+  const corners: (number | null)[] = head!
+    .split(",")
+    .map((item: string): number | null => readInspectionNumber(item));
+  if (
+    corners.length !== 4 ||
+    corners.some((value: number | null): boolean => value === null)
+  )
+    return null;
+  const [x0, z0, x1, z1]: number[] = corners as number[];
+  const options: Map<string, number> = new Map<string, number>();
+  for (const item of rest) {
+    const pair: RegExpExecArray | null = /^\s*([a-z]+)\s*=(.*)$/u.exec(item);
+    const value: number | null =
+      pair === null ? null : readInspectionNumber(pair[2]!);
+    if (
+      pair === null ||
+      value === null ||
+      !keys.includes(pair[1]!) ||
+      options.has(pair[1]!)
+    )
+      return null;
+    options.set(pair[1]!, value);
+  }
+  return { min: { x: x0!, z: z0! }, max: { x: x1!, z: z1! }, options };
+}
+
+/*
+ * The grid a text spells: `x0,z0,x1,z1` with optional `@step=` and `@y=`.
+ */
+function grid(
+  text: string | null | undefined,
+): IAutoMovieInspectionGrid | null {
+  if (text === null || text === undefined) return null;
+  const read: IFloorText | null = floor(text, ["step", "y"]);
+  const step: number = read?.options.get("step") ?? 1;
+  if (
+    read === null ||
+    read.min.x >= read.max.x ||
+    read.min.z >= read.max.z ||
+    step <= 0 ||
+    (read.max.x - read.min.x) / step > MAXIMUM_GRID_STEPS ||
+    (read.max.z - read.min.z) / step > MAXIMUM_GRID_STEPS
+  )
+    throw new Error(
+      `Inspection grid "${text}" is not x0,z0,x1,z1 in metres with x0 < x1 and z0 < z1, optional @step= a positive spacing of at most ${MAXIMUM_GRID_STEPS} steps along each axis and @y= the floor height`,
+    );
+  return {
+    min: read.min,
+    max: read.max,
+    y: read.options.get("y") ?? 0,
+    step,
+  };
+}
+
+/*
+ * The underlay a text spells: `name:x0,z0,x1,z1` with optional `@y=` and
+ * `@opacity=`.
+ */
+function underlay(
+  text: string | null | undefined,
+): IAutoMovieInspectionUnderlay | null {
+  if (text === null || text === undefined) return null;
+  const colon: number = text.indexOf(":");
+  const name: string = colon < 0 ? "" : text.slice(0, colon).trim();
+  const read: IFloorText | null =
+    colon < 0 ? null : floor(text.slice(colon + 1), ["y", "opacity"]);
+  const opacity: number = read?.options.get("opacity") ?? UNDERLAY_OPACITY;
+  if (
+    name === "" ||
+    read === null ||
+    read.min.x >= read.max.x ||
+    read.min.z >= read.max.z ||
+    opacity <= 0 ||
+    opacity > 1
+  )
+    throw new Error(
+      `Inspection underlay "${text}" is not name:x0,z0,x1,z1 in metres with x0 < x1 and z0 < z1, optional @y= the floor height and @opacity= in (0, 1]`,
+    );
+  return {
+    name,
+    min: read.min,
+    max: read.max,
+    y: read.options.get("y") ?? 0,
+    opacity,
+  };
+}
+
+/*
+ * The `u:v` points of a comma-separated text, each fraction in [0, 1].
+ */
+function picks(
+  text: string | null | undefined,
+): IAutoMovieInspectionPickPoint[] {
+  return list(text).map((item: string): IAutoMovieInspectionPickPoint => {
+    const halves: string[] = item.split(":");
+    const u: number | null =
+      halves.length === 2 ? readInspectionNumber(halves[0]!) : null;
+    const v: number | null =
+      halves.length === 2 ? readInspectionNumber(halves[1]!) : null;
+    if (u === null || v === null || u < 0 || u > 1 || v < 0 || v > 1)
+      throw new Error(
+        `Inspection pick "${item}" is not u:v with both fractions of the picture in [0, 1]`,
+      );
+    return { u, v };
+  });
+}
+
+/*
+ * A floor rectangle as written, with its options.
+ */
+interface IFloorText {
+  /*
+   * Corner with the first-written coordinates.
+   */
+  min: IAutoMovieInspectionGrid.IFloorPoint;
+
+  /*
+   * Corner with the last-written coordinates.
+   */
+  max: IAutoMovieInspectionGrid.IFloorPoint;
+
+  /*
+   * The `@key=value` options by key.
+   */
+  options: Map<string, number>;
 }
 
 /*

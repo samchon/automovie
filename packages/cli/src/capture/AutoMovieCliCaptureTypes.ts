@@ -59,6 +59,9 @@ export namespace AutoMovieCliCaptureTypes {
     /** The role and root path a drawn capture seals for comparison, or null. */
     worldRoot: IWorldRootQuery | null;
 
+    /** Reuse the proven stills of an interrupted drawn capture. */
+    resume: boolean;
+
     /**
      * A lookup of recorded native stills to print instead of capturing, or
      * null.

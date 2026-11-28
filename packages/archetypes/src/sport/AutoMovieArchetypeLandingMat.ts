@@ -13,8 +13,8 @@ export namespace AutoMovieArchetypeLandingMat {
   /**
    * A landing mat: the foam bed a high jumper or a pole vaulter comes down on.
    *
-   * The mat lies on the floor with the middle of its footprint at the origin, its
-   * length along `Z` (the direction of the jump) and its width along `X`.
+   * The mat lies on the floor with the middle of its footprint at the origin,
+   * its length along `Z` (the direction of the jump) and its width along `X`.
    * `surface` is its top, the place a landing lies on.
    *
    * @param params The kind, a pole vault mat's layout and any dimension the
@@ -23,9 +23,9 @@ export namespace AutoMovieArchetypeLandingMat {
    *   given and every dimension left free inside its band; absent, the first
    *   layout and the middle of each band.
    * @returns The mat.
-   * @throws {AutoMovieArchetypeRefusal} For a layout the rules do not give or one
-   *   named for a high jump mat, a fixed dimension outside its band, or one only
-   *   the other kind has.
+   * @throws {AutoMovieArchetypeRefusal} For a layout the rules do not give or
+   *   one named for a high jump mat, a fixed dimension outside its band, or one
+   *   only the other kind has.
    */
   export function create(
     params: AutoMovieArchetypeLandingMat.IParams,
@@ -63,6 +63,7 @@ export namespace AutoMovieArchetypeLandingMat {
       AutoMovieArchetypeLandingMat.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name:
         kind === "highJump" ? "high jump mat" : `pole vault mat ${layout.name}`,

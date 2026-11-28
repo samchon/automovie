@@ -141,6 +141,7 @@ export namespace AutoMovieRenderCapture {
    * | `passes`     | Shades separated by commas, instead of `shade`                                   | The inspection's `shade` |
    * | `sweep`      | A path pattern of the units drawn alone and with their neighbours                | No sweep                 |
    * | `margin`     | Metres between two units' boxes that still make them neighbours, with `sweep`    | 0                        |
+   * | `stages`     | `plain` or `color`: each selection drawn once per build-up stage                 | No stages                |
    * | `longest`    | The reader's longest edge in pixels                                              | 1568                     |
    * | `smallest`   | The smallest legible cell edge in pixels, at most `longest`                      | 200                      |
    * | `reduction`  | `area` or `nearest`                                                              | `area`                   |
@@ -173,21 +174,37 @@ export namespace AutoMovieRenderCapture {
    * what the subject offers, then list every cell, fixed by selection, time,
    * view and pass, and lay them out for the reader budget.
    *
-   * Cells are ordered by selection, then time, then view, then pass, so the
-   * views and passes of one instant sit together and every pass of a view
-   * shares its camera. A cell's name is its second written to the millisecond
-   * (`t002.000`), its view and pass, and for a swept selection its kind and
-   * unit, with every character other than letters, digits, `_` and `-` written
-   * `_`; a cell's caption names the frame, when the second lies on one, and the
-   * second to the millisecond, as the name writes it, then the label of the
-   * subject's named instant written the same to the millisecond, which the cell
-   * also carries as label, then whichever of view, pass and selection vary in
-   * the plan, so a caption fits its cell whatever the second's digits. Times
-   * come from `planCaptureFrames` and the sheet layout from
-   * `planCaptureLayout`, with a row's group being the views times the passes.
+   * Cells are ordered by stage when stages are drawn, then selection, then
+   * time, then view, then pass, so the views and passes of one instant sit
+   * together and every pass of a view shares its camera. A cell's name is its
+   * second written to the millisecond (`t002.000`), its view and pass, and for
+   * a swept selection its kind and unit, with every character other than
+   * letters, digits, `_` and `-` written `_`; a cell's caption names the frame,
+   * when the second lies on one, and the second to the millisecond, as the name
+   * writes it, then the label of the subject's named instant written the same
+   * to the millisecond, which the cell also carries as label, then whichever of
+   * view, pass and selection vary in the plan, so a caption fits its cell
+   * whatever the second's digits. Times come from `planCaptureFrames` and the
+   * sheet layout from `planCaptureLayout`, with a row's group being the views
+   * times the passes.
    *
    * Frames around cuts are planned like those around events, for a video file
    * whose cuts were detected before planning.
+   *
+   * With `stages`, every cell above is planned once per stage of the subject's
+   * build-up, stage first, as `AutoMovieEngineBuildup.resolve` answers it: the
+   * cell carries its stage, its name ends in `stage-` and the stage id, its
+   * caption ends in `stage` and the stage label, and its request adds every
+   * part absent at the stage to `hide`, so absent parts are neither drawn nor
+   * measured. Under `color` each present part that entered at a stage also
+   * takes that stage's `AutoMovieRenderInspectionPalette.stage` colour, before
+   * the request's own `color` entries so those still win; a part standing
+   * before the first stage keeps its shade. Stage colours apply in the beauty
+   * and clay passes only, where the caption then ends with the legend of every
+   * stage so far, as label and colour name: `stage frame - foundation blue /
+   * frame orange`. A part's pattern matches a drawable by its path or by one of
+   * its `identities`, so a model or part with a display name still matches the
+   * id a lineage names it by.
    *
    * It throws, before anything is drawn and naming what it refuses: a subject
    * without a name or with a raster that is not a positive whole number of
@@ -195,7 +212,11 @@ export namespace AutoMovieRenderCapture {
    * pattern that matches none of the subject's mark kinds; a sweep that matches
    * no drawn object; times outside the subject; and two cells that would take
    * one name. Every view text is read by `parseInspectionView`, which refuses
-   * malformed text; `film` and a fixed camera need no name.
+   * malformed text; `film` and a fixed camera need no name. With `stages` it
+   * also throws for a subject without a build-up or without stages, for
+   * build-up parts whose patterns match no drawable path, listing them, for
+   * `color` with more stages than the palette has stage colours, and for the
+   * build-up refusals of `AutoMovieEngineBuildup.resolve`.
    */
   export function plan(
     props: IAutoMovieCapturePlanProps,
@@ -332,6 +353,12 @@ export namespace AutoMovieRenderCapture {
    * their own exact clocks. With a `compare` round, `compareCaptureRounds`
    * follows at `match` and diffs those findings against the earlier record's.
    * The record comes last.
+   *
+   * With `resume`, each drawn still gets a sealed `<cell>.resume.json` entry
+   * naming the capture's identity. With `reuse` and a folder opened with
+   * `resume`, a cell whose entry and still prove the same capture is not drawn.
+   * Any other cell is drawn. The entries are removed before the record, so a
+   * resumed folder is byte-identical to an uninterrupted one.
    *
    * Files are touched in the order `AutoMovieRenderCaptureFolder` states: the
    * host opens the folder for the plan's round and compared round, which checks

@@ -1,4 +1,7 @@
-import type { IAutoMovieInteractionEvent } from "@automovie/interface";
+import type {
+  IAutoMovieInteractionEvent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { eventTimeKey } from "./eventTimeKey";
 
@@ -8,7 +11,9 @@ import { eventTimeKey } from "./eventTimeKey";
  *
  * Every event names the child as both `actor` and `object` and the parent as
  * `target`, carries no contact point or reaction, and records `actionIndex`,
- * the authored action's index, so a reader can trace it back. Its id is
+ * the authored action's index, so a reader can trace it back. The grab
+ * records the child's velocity as the hand takes it and the release its
+ * velocity as the hand lets go, when the caller measured them. Its id is
  * `<kind>:<child>:<parent>:<time>` with the time written by
  * eventTimeKey. Repeated participant pairs in one formatted time bin
  * collide, and participant ids containing colons can make the delimiter join
@@ -20,6 +25,8 @@ import { eventTimeKey } from "./eventTimeKey";
  * Parameter start: Shot-local second the child is grabbed and attached.
  * Parameter end: Shot-local second the child is detached and released.
  * Parameter actionIndex: Index of the authored `attachTo` action.
+ * Parameter velocities: The child's world velocity at the grab and at the
+ * release, each absent when unmeasured.
  * Returns: Four new events in grab, attach, detach, release order.
  */
 export function handoffEvents(
@@ -28,6 +35,7 @@ export function handoffEvents(
   start: number,
   end: number,
   actionIndex: number,
+  velocities: handoffEvents.IVelocities = {},
 ): IAutoMovieInteractionEvent[] {
   return HANDOFF_KINDS.map(
     ([kind, at]: readonly [
@@ -35,6 +43,12 @@ export function handoffEvents(
       "start" | "end",
     ]): IAutoMovieInteractionEvent => {
       const time: number = at === "start" ? start : end;
+      const velocity: IAutoMovieVector3 | undefined =
+        kind === "grab"
+          ? velocities.grab
+          : kind === "release"
+            ? velocities.release
+            : undefined;
       return {
         id: `${kind}:${child}:${parent}:${eventTimeKey(time)}`,
         kind,
@@ -46,9 +60,27 @@ export function handoffEvents(
         point: null,
         actionIndex,
         reaction: null,
+        ...(velocity === undefined ? {} : { velocity }),
       };
     },
   );
+}
+
+export namespace handoffEvents {
+  /*
+   * The carried child's measured world velocities at the two handoff ends.
+   */
+  export interface IVelocities {
+    /*
+     * Metres per second as the hand takes the child.
+     */
+    grab?: IAutoMovieVector3;
+
+    /*
+     * Metres per second as the hand lets the child go.
+     */
+    release?: IAutoMovieVector3;
+  }
 }
 
 /*

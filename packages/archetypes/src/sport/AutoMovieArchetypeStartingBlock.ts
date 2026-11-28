@@ -69,6 +69,7 @@ export namespace AutoMovieArchetypeStartingBlock {
       AutoMovieArchetypeStartingBlock.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `starting block ${model.name}`,
       draw,

@@ -257,6 +257,7 @@ export class AutoMovieRenderDrawSession {
       ...(result.droppedLabels === undefined
         ? {}
         : { droppedLabels: result.droppedLabels }),
+      ...(result.picks === undefined ? {} : { picks: result.picks }),
     };
   }
 

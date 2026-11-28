@@ -37,6 +37,7 @@ export function createIceSkate(
     "mass"
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "metal",
     id: params.id,
     name: "hockey skate",
     draw,

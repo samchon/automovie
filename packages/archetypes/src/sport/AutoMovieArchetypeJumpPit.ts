@@ -47,6 +47,7 @@ export namespace AutoMovieArchetypeJumpPit {
       AutoMovieArchetypeJumpPit.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name: "long jump pit",
       draw,

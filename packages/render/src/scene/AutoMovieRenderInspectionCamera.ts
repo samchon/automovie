@@ -21,6 +21,7 @@ import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScen
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
 import { measureCameraFrameEdgeSurface as measureFrameEdgeSurfaceImplementation } from "./inspection/internal/measureCameraFrameEdgeSurface";
+import { measureCameraNearSurface } from "./inspection/internal/measureCameraNearSurface";
 import { measureCameraOcclusionPixels } from "./inspection/internal/measureCameraOcclusionPixels";
 import { observeCameraInspection } from "./inspection/internal/observeCameraInspection";
 import { observePlacedCamera } from "./inspection/internal/observePlacedCamera";
@@ -113,8 +114,8 @@ export namespace AutoMovieRenderInspectionCamera {
     /** World surface point of that intrusion, metres. */
     point: IAutoMovieVector3;
     /**
-     * World point on the near plane at the same delivered pixel, metres,
-     * where the cut shows in the frame.
+     * World point on the near plane at the same delivered pixel, metres, where
+     * the cut shows in the frame.
      */
     cut: IAutoMovieVector3;
     /**
@@ -147,10 +148,7 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /** Named public input and result contracts for original-camera observation. */
-  /**
-   * The delivered camera and one source-resolved requirement, after
-   * placement.
-   */
+  /** The delivered camera and one source-resolved requirement, after placement. */
   export interface IObserveProps {
     /** Original displayed scene, before inspection overlays are installed. */
     scene: Scene;
@@ -165,10 +163,7 @@ export namespace AutoMovieRenderInspectionCamera {
     targetBounds?: IAutoMovieSubjectBox;
     /** Source-authored maximum pixel-occlusion ratio. */
     maxOcclusionRatio?: number;
-    /**
-     * Maximum total triangles admitted to the optional, nine-ray witness
-     * pass.
-     */
+    /** Maximum total triangles admitted to the optional, nine-ray witness pass. */
     triangleBudget?: number;
     /**
      * Matching exact pixel observations, when a capture or delivery audit
@@ -202,6 +197,106 @@ export namespace AutoMovieRenderInspectionCamera {
     sample: IAutoMovieRenderDrawScene.IPlacedSample;
     /** Source-owned requirements active at this sample's exact time. */
     targets: readonly IObservePlacedRequirement[];
+    /**
+     * Source-authored limit on near non-subject surfaces, which makes the
+     * frame's `camera-near-surface` check required and a breach an error.
+     * Absent, the check runs at 1 m and half the frame as a warning.
+     */
+    nearSurface?: INearSurfaceLimit;
+  }
+
+  /** A limit on how much of a frame near non-subject surfaces may cover. */
+  export interface INearSurfaceLimit {
+    /** Depth along the view axis below which a surface is near, metres. */
+    readonly distance: number;
+    /** Largest fraction of the frame near surfaces may cover, in [0, 1]. */
+    readonly maxCoverage: number;
+  }
+
+  /** A delivered frame and what its near-surface measure leaves out. */
+  export interface INearSurfaceProps {
+    /** Settled original scene, before inspection overlays are installed. */
+    scene: Scene;
+    /** Delivery camera with its crop, aspect and world transform current. */
+    camera: Camera;
+    /** Roots of the subjects whose surfaces never count as near. */
+    subjects: readonly Object3D[];
+    /** Depth along the view axis below which a surface is near, metres. */
+    distance: number;
+    /** Most triangles of near meshes the measure may read. */
+    triangleBudget: number;
+  }
+
+  /** The near-surface measure, or why it stopped. */
+  export type INearSurfaceResult = INearSurfaceMeasured | INearSurfaceStopped;
+
+  export interface INearSurfaceMeasured {
+    /** Every ray was cast. */
+    success: true;
+    /** The covered fraction and its nodes. */
+    value: INearSurface;
+  }
+
+  export interface INearSurfaceStopped {
+    /** The near triangles exceed the budget; a larger budget completes it. */
+    success: false;
+    /** How far the budget fell short. */
+    reason: string;
+  }
+
+  /** How much of a frame near non-subject surfaces cover, and which. */
+  export interface INearSurface {
+    /** Rays cast, each standing for an equal share of the frame. */
+    rays: number;
+    /** Fraction of the frame whose first opaque surface is near, in [0, 1]. */
+    fraction: number;
+    /** Triangles of near meshes read. */
+    triangles: number;
+    /**
+     * Paths of instanced or batched meshes and GPU-displaced materials whose
+     * world box reaches inside the distance, which the CPU cannot read and
+     * `fraction` therefore leaves out, in scene order.
+     */
+    skipped: string[];
+    /** Each near node, largest share first and then by path. */
+    nodes: INearSurfaceNode[];
+  }
+
+  /** One near node's share of a frame. */
+  export interface INearSurfaceNode {
+    /** Inspection path of the near mesh. */
+    path: string;
+    /** Fraction of the frame it covers, in [0, 1]. */
+    fraction: number;
+    /** Its smallest depth among the rays it took, metres. */
+    depth: number;
+    /** World point at that depth, metres. */
+    point: IAutoMovieVector3;
+  }
+
+  /**
+   * Measure how much of a delivered frame is covered by surfaces nearer than a
+   * distance that belong to no subject, such as a wall the camera faces at
+   * close range.
+   *
+   * A fixed grid of 24 x 24 rays passes through the centres of equal cells of
+   * the frame, each standing for 1/576 of its pixels. A ray is near when its
+   * first opaque drawn surface beyond the near plane, a face its material culls
+   * from the camera passed, lies at a depth along the view axis below
+   * `distance` and under no subject root; a subject in front of a wall takes
+   * its rays from the wall. The surfaces are the posed surfaces the frame
+   * draws, read as `AutoMovieRenderInspection.pick` reads them, from meshes
+   * whose world box reaches inside the distance. Instanced and batched meshes
+   * and GPU-displaced materials among those are listed in `skipped` rather than
+   * silently left out.
+   *
+   * @param props The frame, its subjects, the distance and the budget.
+   * @returns The near fraction and each near node, or the budget it exceeded.
+   */
+  export function measureNearSurface(
+    props: INearSurfaceProps,
+  ): INearSurfaceResult {
+    return measureCameraNearSurface(props);
   }
 
   /** Independent diagnostic rows emitted by placed camera observation. */
@@ -263,6 +358,14 @@ export namespace AutoMovieRenderInspectionCamera {
    * `camera-frame-edge` check: a cut by the frame edge is often the intended
    * composition, so it is a `frame-edge-cut` warning that never blocks
    * delivery.
+   *
+   * A sample with requirements also gets one `camera-near-surface` check keyed
+   * `frame`, measured by {@link measureNearSurface} with every required
+   * subject's root excluded. Without an authored `nearSurface` it runs at 1 m
+   * and half the frame as an optional row whose breach is the
+   * `camera-near-surface-dominates` warning; an authored limit makes the row
+   * required and a breach an error. Skipped meshes inside the distance leave
+   * the row unsupported and a breach a candidate.
    *
    * @param props The placed sample and the requirements active at its time.
    * @returns Findings and one coverage row per check and requirement.
@@ -349,8 +452,8 @@ export namespace AutoMovieRenderInspectionCamera {
     side: IAutoMovieRenderInspectionFrameEdgeSide;
     /**
      * How far the bounds beyond the near plane reach past this edge, in
-     * normalized device units; absent when only the part before the near
-     * plane crosses.
+     * normalized device units; absent when only the part before the near plane
+     * crosses.
      */
     extent?: number;
   }

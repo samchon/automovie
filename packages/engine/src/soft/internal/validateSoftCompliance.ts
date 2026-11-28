@@ -9,9 +9,9 @@ import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
 
 /*
  * Admit a domain's compliance and contact: every compliance not
- * negative, the thickness positive, the friction not
- * negative; and, when a cord asks for self-collision, a step that cannot carry
- * a segment past another unseen.
+ * negative, dihedral bending only on a sheet, the thickness positive, the
+ * friction not negative; and, when a cord asks for self-collision, a step that
+ * cannot carry a segment past another unseen.
  *
  * A cord's self-contact is found at the end of a step, so a segment that
  * travels farther than the cord's radius in one step can pass through another
@@ -42,6 +42,25 @@ export function validateSoftCompliance(
         false,
         Infinity,
       );
+  const dihedral: number | null = compliance?.dihedral ?? null;
+  if (dihedral !== null) {
+    numeric(
+      out,
+      `${root}.solver.compliance.dihedral`,
+      "dihedral compliance",
+      dihedral,
+      0,
+      false,
+      Infinity,
+    );
+    if (domain.lattice.columns < 2 || domain.lattice.rows < 2)
+      out.push(
+        "type",
+        `${root}.solver.compliance.dihedral`,
+        "dihedral bending needs a sheet of at least two columns and two rows; a cord bends through `bend`",
+        dihedral,
+      );
+  }
   const contact: IAutoMovieSoftContact | null = domain.contact ?? null;
   if (contact !== null) {
     numeric(

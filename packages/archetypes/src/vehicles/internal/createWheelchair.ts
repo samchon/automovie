@@ -91,6 +91,7 @@ export function createWheelchair(
     AutoMovieArchetypeWheelchair.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "metal",
     id: params.id,
     name: kind === "selfPropelled" ? "wheelchair" : "transport wheelchair",
     draw,

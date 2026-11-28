@@ -1,10 +1,12 @@
 import {
+  AutoMovieHumanoidBone,
   IAutoMovieSoftAnchor,
   type IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyDomain,
   type IAutoMovieSoftBodyObserver,
   IAutoMovieSoftBodyState,
   IAutoMovieSoftCollider,
+  IAutoMovieSoftSkin,
 } from "@automovie/interface";
 
 import { simulateSoftBodyCore } from "./simulateSoftBodyCore";
@@ -12,8 +14,9 @@ import { simulateSoftBodyCore } from "./simulateSoftBodyCore";
 /*
  * Replay cloth against a complete resolved moving boundary for every absolute
  * step from zero through the target. Static colliders remain active. Each
- * sample holds every authored moving anchor or releases it; an observer reads
- * every completed step. This public API currently reaches portable tests
+ * sample holds every authored moving anchor or releases it, and carries each
+ * skin bone once when the domain declares a skin; an observer reads every
+ * completed step. This public API currently reaches portable tests
  * through the wearable resolver; no production/viewer host wires that live
  * solver.
  */
@@ -46,6 +49,15 @@ export function simulateSoftBodyWithBoundaries(
       .map(
         (collider: IAutoMovieSoftCollider.IBodyCapsule): string => collider.id,
       ),
+  );
+  const skinBones: Set<AutoMovieHumanoidBone> = new Set(
+    (domain.skin?.particles ?? []).flatMap(
+      (entry: IAutoMovieSoftSkin.IParticle): AutoMovieHumanoidBone[] =>
+        entry.weights.map(
+          (weight: IAutoMovieSoftSkin.IWeight): AutoMovieHumanoidBone =>
+            weight.bone,
+        ),
+    ),
   );
   for (let index: number = 0; index < boundaries.length; ++index) {
     const boundary: IAutoMovieSoftBodyBoundarySample = boundaries[index]!;
@@ -108,6 +120,20 @@ export function simulateSoftBodyWithBoundaries(
       if (!capsules.has(id))
         throw new Error(
           `soft body "${domain.id}" moving boundary[${index}] is missing authored body capsule "${id}"`,
+        );
+    if (skinBones.size === 0) continue;
+    const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+    for (const bone of boundary.bones ?? []) {
+      if (bones.has(bone.bone))
+        throw new Error(
+          `soft body "${domain.id}" moving boundary[${index}] repeats skin bone "${bone.bone}"`,
+        );
+      bones.add(bone.bone);
+    }
+    for (const bone of skinBones)
+      if (!bones.has(bone))
+        throw new Error(
+          `soft body "${domain.id}" moving boundary[${index}] is missing skin bone "${bone}"`,
         );
   }
   return simulateSoftBodyCore(domain, step, state, boundaries, observer);

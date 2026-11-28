@@ -16,6 +16,13 @@ import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace"
  * so the recurrence and repeated forward solves read contiguous coefficients in
  * the original increasing-t order.
  *
+ * Each inner product runs only over the nonzero entries row i has so far, in
+ * the same increasing-t order. The reduced systems of the arm trajectories
+ * leave most of their band zero (83% of the terms of a gesture's factors), and
+ * subtracting a zero term leaves a nonzero or +0 sum exactly as it is, so the
+ * factor is the full recurrence's to the bit. Only a sum of -0 would turn +0,
+ * so an entry whose system value is -0 runs every term.
+ *
  * The inherited 1e-300 diagonal-radicand floor is unchanged. It does not
  * validate positive definiteness or certify finite numerical results; the
  * quadratic solver retains its existing factor and residual admission.
@@ -41,16 +48,25 @@ export function HumanQuadraticCholesky(
   dependent?: number,
 ): Work.IFactor {
   const { n, band, system: k, forward, forwardStart }: Work.IFactor = matrices;
+  // The places, in row i's forward row, of its nonzero entries so far.
+  const nonzero: Int32Array = new Int32Array(band);
   for (let i: number = 0; i < n; ++i) {
     const first: number = Math.max(0, i - band);
     const lower: number = forwardStart[i]!;
+    let count: number = 0;
     for (let j: number = first; j <= i; ++j) {
       const row: Float64Array = k[j]!;
       let v: number = row[i - j]!;
       const shared: number = j - first;
       const previous: number = forwardStart[j + 1]! - shared;
-      for (let a: number = 0; a < shared; ++a)
-        v -= forward[lower + a]! * forward[previous + a]!;
+      if (Object.is(v, -0))
+        for (let a: number = 0; a < shared; ++a)
+          v -= forward[lower + a]! * forward[previous + a]!;
+      else
+        for (let c: number = 0; c < count; ++c) {
+          const a: number = nonzero[c]!;
+          v -= forward[lower + a]! * forward[previous + a]!;
+        }
       if (i === j)
         row[0] =
           dependent !== undefined && v <= dependent * row[0]!
@@ -59,7 +75,8 @@ export function HumanQuadraticCholesky(
       else {
         const value: number = v / row[0]!;
         row[i - j] = value;
-        forward[lower + j - first] = value;
+        forward[lower + shared] = value;
+        if (value !== 0) nonzero[count++] = shared;
       }
     }
   }

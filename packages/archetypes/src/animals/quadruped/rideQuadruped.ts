@@ -34,6 +34,7 @@ import { QuadrupedRidePose } from "./QuadrupedRidePose";
 import { QuadrupedStridePlan } from "./QuadrupedStridePlan";
 import { QuadrupedSwingChord } from "./QuadrupedSwingChord";
 import { QuadrupedSwingGoal } from "./QuadrupedSwingGoal";
+import { QuadrupedTail } from "./QuadrupedTail";
 import type { QuadrupedTimedCues } from "./QuadrupedTimedCues";
 import { QuadrupedTimedRoute } from "./QuadrupedTimedRoute";
 import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
@@ -64,6 +65,9 @@ import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
  * beside the animal locks to. The tack rides the trunk, so `frame("seat",
  * seconds)` is the moving support a rider sits on and `frame("hitch", seconds)`
  * the one a cart is drawn from; the species' nodding parts turn with the head.
+ * A course's `tailFollow` swings the tail behind the hindquarters' displayed
+ * motion, the travel with the trunk's bob and the pelvis's turn
+ * (`QuadrupedTail.follow`).
  *
  * The gait of each stride is the one a course leg names, else the one `gait`
  * names, else the one the speed calls for at the species' change points
@@ -163,6 +167,29 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      * The instants the ride adds.
      */
     instants: readonly EquineFootwork.IInstant[];
+  }
+  /*
+   * What the body is asked for at one second, before any geometry is solved.
+   */
+  interface IDemand {
+    /*
+     * The displayed placement.
+     */
+    placement: IAutoMovieTransform;
+    /*
+     * The four footprint goals.
+     */
+    aims: Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, QuadrupedRidePose.IGoal>
+    >;
+    /*
+     * The neck's nod, degrees.
+     */
+    nod: number;
+    /*
+     * How far the trunk sinks below its neutral height, metres.
+     */
+    sink: number;
   }
 
   const source: AutoMovieArchetypeQuadruped.ISpecies =
@@ -394,13 +421,45 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       : QuadrupedPoleSwing.crossings(ground, animal.parts, shown);
 
     /*
+     * The hindquarters' displayed world frame at a second: the displayed
+     * placement moved by the hindquarters' motion from the neutral model, read
+     * without solving a limb (`QuadrupedRidePose.IPrepared.quarters`), so the
+     * trunk's bob and the pelvis's turn carry it as they carry the tail.
+     */
+    function quarters(seconds: number): IAutoMovieTransform {
+      const asked: IDemand = demand(plan.at(seconds), seconds);
+      let motion: AutoMovieArchetypeFrame.IMotion;
+      try {
+        motion = pose.quarters(asked.aims, asked.nod, -asked.sink);
+      } catch (error) {
+        throw refuseQuadrupedReach(species.archetype, seconds, error);
+      }
+      return AutoMovieArchetypeFrame.compose(asked.placement, {
+        translation: motion.translation,
+        rotation: motion.rotation,
+        scale: { ...AutoMovieArchetypeFrame.UNIT },
+      });
+    }
+    // The tail follows through behind the hindquarters' displayed frame when the course asks (`QuadrupedTail.follow`), prepared once at its first read, since its knots read the hindquarters through the whole ride; the preparation is a function of the ride alone, so reads in any order see the same tail. A jump's trial reads no tail.
+    let following:
+      | { tail: QuadrupedTail.Follow<Affordance, Dimension> | undefined }
+      | undefined;
+    function tail(): QuadrupedTail.Follow<Affordance, Dimension> | undefined {
+      if (course.tailFollow !== true || trial) return undefined;
+      following ??= {
+        tail: QuadrupedTail.follow(animal, species, quarters, plan.duration),
+      };
+      return following.tail;
+    }
+
+    /*
      * Read the course and derive the four current footprint demands before any
      * geometry sharing.
      */
-    const posed: Posed = (
+    function demand(
       state: AutoMovieArchetypeCourse.IState,
       seconds: number,
-    ): AutoMovieArchetypeRide.IPose<Affordance, Dimension> => {
+    ): IDemand {
       const phase: number = strides.phaseAt(seconds);
       const now: AutoMovieArchetypeQuadrupedGait.Gait = strides.strideOf(
         Math.floor(phase),
@@ -525,6 +584,17 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         leftHind: goals.get("leftHind")!,
         rightHind: goals.get("rightHind")!,
       };
+      return { placement, aims, nod, sink };
+    }
+
+    /*
+     * The pose at a second, its model posed only when read.
+     */
+    const posed: Posed = (
+      state: AutoMovieArchetypeCourse.IState,
+      seconds: number,
+    ): AutoMovieArchetypeRide.IPose<Affordance, Dimension> => {
+      const { placement, aims, nod, sink }: IDemand = demand(state, seconds);
       return {
         // The whole model is posed only when it is read: a contact's frame
         // reads its carrier's chain alone (`QuadrupedRidePose.IPrepared.frame`).
@@ -535,6 +605,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           } catch (error) {
             throw refuseQuadrupedReach(species.archetype, seconds, error);
           }
+          const follow:
+            | QuadrupedTail.Follow<Affordance, Dimension>
+            | undefined = tail();
+          if (follow !== undefined)
+            archetype = follow(archetype, placement, seconds);
           archetype = terrain.tail(archetype, placement);
           if (!trial) ground?.verify(archetype, placement);
           return archetype;

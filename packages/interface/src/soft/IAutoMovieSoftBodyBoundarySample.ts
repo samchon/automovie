@@ -1,3 +1,4 @@
+import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieSoftBodyResolvedAnchor } from "./IAutoMovieSoftBodyResolvedAnchor";
 import type { IAutoMovieSoftBodyResolvedCapsule } from "./IAutoMovieSoftBodyResolvedCapsule";
 
@@ -20,4 +21,11 @@ export interface IAutoMovieSoftBodyBoundarySample {
   released?: readonly number[];
   /** Resolved body capsules for this step. */
   capsules: readonly IAutoMovieSoftBodyResolvedCapsule[];
+
+  /**
+   * The skin actor's resolved bones at this step, holding every bone the
+   * domain's skin weights name; the sample at step 0 is the bind. Required when
+   * the domain declares a skin, ignored otherwise.
+   */
+  bones?: readonly IAutoMovieResolvedBone[];
 }

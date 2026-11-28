@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieProductionAcousticResponse } from "./IAutoMovieProductionAcousticResponse";
 import type { IAutoMovieShotEventContract } from "./IAutoMovieShotEventContract";
 
@@ -10,10 +11,16 @@ export interface IAutoMovieProductionSoundEvent {
   /** Compiled shot that owns the event. */
   shot: string;
 
-  /** Authoritative event-contract id. */
+  /**
+   * Authoritative event-contract id, or the `IAutoMovieFootfall` id of a
+   * footstep the shot's performance recorded.
+   */
   event: string;
 
-  /** Procedural sound family selected by the event contract. */
+  /**
+   * Procedural sound family selected by the event contract; `contact` for a
+   * footstep.
+   */
   kind: IAutoMovieShotEventContract["kind"];
 
   /** Exact film-global event frame. */
@@ -100,6 +107,16 @@ export interface IAutoMovieProductionSoundEvent {
    */
   acousticResponse?: IAutoMovieProductionAcousticResponse;
 
+  /**
+   * What struck what, and how hard, for a `contact` event: the quantities the
+   * mixer synthesizes its modal foley from.
+   *
+   * The planner sets it on every `contact` event and omits it on other kinds. A
+   * plan stored before this field existed omits it on contacts too, and the
+   * mixer then plays one `"soft"` participant of 0.3 m struck at 1 m/s.
+   */
+  contact?: IAutoMovieProductionSoundEvent.IContact;
+
   /** Stable unsigned 32-bit procedural seed. */
   seed: number;
 }
@@ -125,5 +142,61 @@ export namespace IAutoMovieProductionSoundEvent {
 
     /** Applied shot-boundary decision. */
     boundary: "inside-segment" | "carried-across-cut" | "trimmed-at-segment";
+  }
+
+  /** The `contact` of `IAutoMovieProductionSoundEvent`. */
+  export interface IContact {
+    /**
+     * The bodies in contact; each rings with its own material's modes at its
+     * own size. A contract event has one per subject in authored order. A
+     * footstep has the foot, then the surface under it.
+     */
+    participants: IContactParticipant[];
+
+    /**
+     * Closing speed in metres per second at the event time: the largest speed
+     * of one participant relative to another, or a lone participant's own
+     * speed.
+     *
+     * A participant's velocity is the one the shot recorded where it recorded
+     * one: the striking body's `velocity` on the nearest of the shot's
+     * interaction events inside the contract window that names it (a launch
+     * landing, a grab or a release). Otherwise it is the backward difference
+     * over the millisecond before the event of the subject's sampled
+     * translation or formation motion. When no participant has a recorded or
+     * sampled velocity, 1 m/s. A footstep's speed is the foot's touchdown speed
+     * against the still surface.
+     *
+     * Mixed amplitude is proportional to it, with 1 m/s as unit level.
+     */
+    impactSpeed: number;
+  }
+
+  /** One `participants` entry of `IAutoMovieProductionSoundEvent.IContact`. */
+  export interface IContactParticipant {
+    /**
+     * Event subject id: a scene node, formation or instance set. In a footstep,
+     * the performing node for the foot, and the surface id for the surface, or
+     * `ground` when no declared surface lies under the foot.
+     */
+    subject: string;
+
+    /**
+     * The subject model's `acoustic` class, or `"soft"` when the model omits it
+     * or is not among the compiled models. In a footstep, the performer model's
+     * `footwear` class for the foot and the surface's `acoustic` class for the
+     * surface, each `"soft"` when omitted.
+     */
+    material: AutoMovieAcousticMaterial;
+
+    /**
+     * Largest edge in metres of the model's rest-pose box, times the largest
+     * absolute scale component a scene node has at the event; 0.3 m when the
+     * model is absent or has no vertex. Rigid materials ring at a pitch
+     * inversely proportional to it. Both footstep participants are 0.3 m: a
+     * shoe is about that long, and a floor rings only over the patch a foot
+     * excites, never as one body of its whole footprint.
+     */
+    sizeMeters: number;
   }
 }

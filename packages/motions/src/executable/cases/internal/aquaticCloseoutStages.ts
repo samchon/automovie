@@ -1,14 +1,3 @@
-import {
-  AutoMovieArchetypeBicycle,
-  AutoMovieArchetypeCanoe,
-  AutoMovieArchetypeCyclingHelmet,
-  AutoMovieArchetypeDinghy,
-  AutoMovieArchetypeDoubleScull,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeKayak,
-  type AutoMovieArchetypeRide,
-  AutoMovieArchetypeTable,
-} from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -16,6 +5,7 @@ import type {
   IAutoMovieMotionHumanAquatic,
   IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
@@ -31,8 +21,11 @@ import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotio
 
 /*
  * The integrated aquatic closeout stagings of #3803, each one take through
- * the public chain and performance on stock archetypes, shared by the capture
- * cases and the closeout test so both read the same take:
+ * the public chain and performance, shared by the capture cases and the
+ * closeout test so both read the same take. The craft, bicycle, helmet and
+ * rack models and the bicycle's course come in a kit (`IKit`): no product
+ * package depends on `archetypes`, so a host that may, such as the test,
+ * supplies the stock archetypes:
  *
  * - `crew`: two rowers at the bow and stroke stations of one double scull
  *   gliding along +Z, the bow a tenth of a stroke ahead on the same film clock.
@@ -53,6 +46,120 @@ export namespace aquaticCloseoutStages {
   /** The bow rower's phase lead, a share of one stroke. */
   export const BOW_PHASE: number = 0.1;
 
+  /** A rack's top height, where the helmet rests, metres. */
+  export const RACK: number = 0.9;
+
+  /** The models and the bicycle course reader the stagings place. */
+  export interface IKit {
+    /** A double scull with bow and stroke stations. */
+    scull: IAutoMovieMotionHumanObject.IModel;
+
+    /** A canoe with a `floor`. */
+    canoe: IAutoMovieMotionHumanObject.IModel;
+
+    /** A kayak with a `seat`. */
+    kayak: IAutoMovieMotionHumanObject.IModel;
+
+    /** A dinghy with helm and crew decks, boom, rudder and sheet. */
+    dinghy: IAutoMovieMotionHumanObject.IModel;
+
+    /** A bicycle with a saddle, grips and pedals. */
+    bicycle: IAutoMovieMotionHumanObject.IModel;
+
+    /** A cycling helmet with its `hold` and `wear` sites. */
+    helmet: IAutoMovieMotionHumanObject.IModel;
+
+    /** A rack whose top holds the helmet at `RACK` metres. */
+    rack: IAutoMovieMotionHumanObject.IModel;
+
+    /**
+     * The bicycle ridden or wheeled along a course.
+     *
+     * @param course The course from its start.
+     * @returns Its reader on the course's own clock.
+     */
+    ride(course: ICourse): IRide;
+  }
+
+  /** A floor course of straight and turning legs, as a vehicle course reads. */
+  export interface ICourse {
+    /** The start on the floor and its heading, degrees. */
+    start: { x: number; z: number; heading: number };
+
+    /** The legs in order. */
+    legs: readonly Leg[];
+
+    /** Cruising speed, metres per second. */
+    cruise: number;
+
+    /** Acceleration, metres per second squared. */
+    acceleration: number;
+
+    /** Braking, metres per second squared. */
+    deceleration: number;
+
+    /** The speed at each leg's end, metres per second; 0 is a stop. */
+    speeds?: readonly number[];
+  }
+
+  /** One leg of a course. */
+  export type Leg = IStraight | ITurn;
+
+  /** A straight leg. */
+  export interface IStraight {
+    /** Discriminator. */
+    kind: "straight";
+
+    /** Its length, metres. */
+    length: number;
+
+    /** Seconds stopped at its end before the next leg. */
+    pause?: number;
+  }
+
+  /** A circular turn. */
+  export interface ITurn {
+    /** Discriminator. */
+    kind: "turn";
+
+    /** Its radius, metres. */
+    radius: number;
+
+    /** The heading change, degrees, positive to the left. */
+    angle: number;
+  }
+
+  /** A course's reader on its own clock, held at its ends outside it. */
+  export interface IRide {
+    /** The course's length, seconds. */
+    duration: number;
+
+    /**
+     * The bicycle at a course second.
+     *
+     * @param seconds Seconds from the course's start.
+     * @returns Its placement, articulation state and contact frames.
+     */
+    at(seconds: number): ISample;
+  }
+
+  /** The bicycle at one course second. */
+  export interface ISample {
+    /** Its world placement. */
+    placement: IAutoMovieTransform;
+
+    /** Its articulations' travels. */
+    state: Readonly<Partial<Record<string, number>>>;
+
+    /**
+     * A contact's world frame.
+     *
+     * @param id The affordance id.
+     * @returns Its frame.
+     */
+    contact(id: string): IAutoMovieTransform;
+  }
+
   /*
    * Two rowers on one double scull gliding at `GLIDE`: the shell's course is
    * one rigid track both stations read.
@@ -60,12 +167,11 @@ export namespace aquaticCloseoutStages {
   export function crew(
     body: IAutoMovieMotionHumanBody,
     seed: string,
+    kit: IKit,
   ): AutoMovieMotionHumanPerformance {
-    const shell: ReturnType<typeof AutoMovieArchetypeDoubleScull.create> =
-      AutoMovieArchetypeDoubleScull.create({ id: "scull" });
     const scull: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "scull",
-      shell,
+      kit.scull,
       { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
       (seconds: number): IAutoMovieRigidTransform => glide(seconds, GLIDE),
     );
@@ -76,7 +182,7 @@ export namespace aquaticCloseoutStages {
         (station: Station): IAutoMovieMotionHumanPerformer => ({
           subject: station,
           body,
-          at: seatFloor(shell.affordance(`${station}Seat`).frame.translation),
+          at: site(kit.scull, `${station}Seat`),
           yaw: 0,
           proficiency: { level: "trained" },
         }),
@@ -109,11 +215,9 @@ export namespace aquaticCloseoutStages {
   export function craft(
     body: IAutoMovieMotionHumanBody,
     seed: string,
+    kit: IKit,
   ): AutoMovieMotionHumanPerformance {
-    const canoe: ReturnType<typeof AutoMovieArchetypeCanoe.create> =
-      AutoMovieArchetypeCanoe.create({ id: "canoe" });
-    const kayak: ReturnType<typeof AutoMovieArchetypeKayak.create> =
-      AutoMovieArchetypeKayak.create({ id: "kayak" });
+    const kayakSeat: IAutoMovieVector3 = site(kit.kayak, "seat");
     return new AutoMovieMotionHumanPerformance({
       seed,
       laws: [AutoMovieMotionHumanSwim.aquatic],
@@ -121,14 +225,14 @@ export namespace aquaticCloseoutStages {
         {
           subject: "canoeist",
           body,
-          at: seatFloor(canoe.affordance("floor").frame.translation),
+          at: site(kit.canoe, "floor"),
           yaw: 0,
           proficiency: { level: "trained" },
         },
         {
           subject: "kayaker",
           body,
-          at: offsetFloor(kayak.affordance("seat").frame.translation, 3),
+          at: { ...kayakSeat, x: kayakSeat.x + 3 },
           yaw: 0,
           proficiency: { level: "trained" },
         },
@@ -136,13 +240,13 @@ export namespace aquaticCloseoutStages {
       props: [
         AutoMovieMotionHumanObject.prop(
           "canoe",
-          canoe,
+          kit.canoe,
           { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
           (seconds: number): IAutoMovieRigidTransform => glide(seconds, 1.5),
         ),
         AutoMovieMotionHumanObject.prop(
           "kayak",
-          kayak,
+          kit.kayak,
           { at: { x: 3, y: 0, z: 0 }, yaw: 0 },
           (seconds: number): IAutoMovieRigidTransform =>
             glide(seconds, 2, { x: 3, y: 0, z: 0 }),
@@ -173,9 +277,8 @@ export namespace aquaticCloseoutStages {
   export function sail(
     body: IAutoMovieMotionHumanBody,
     seed: string,
+    kit: IKit,
   ): AutoMovieMotionHumanPerformance {
-    const dinghy: ReturnType<typeof AutoMovieArchetypeDinghy.create> =
-      AutoMovieArchetypeDinghy.create({ id: "dinghy" });
     return new AutoMovieMotionHumanPerformance({
       seed,
       laws: [AutoMovieMotionHumanSwim.aquatic],
@@ -183,14 +286,14 @@ export namespace aquaticCloseoutStages {
         {
           subject: "helm",
           body,
-          at: seatFloor(dinghy.affordance("helmDeck").frame.translation),
+          at: site(kit.dinghy, "helmDeck"),
           yaw: 0,
           proficiency: { level: "trained" },
         },
         {
           subject: "crew",
           body,
-          at: seatFloor(dinghy.affordance("crewDeck").frame.translation),
+          at: site(kit.dinghy, "crewDeck"),
           yaw: 0,
           proficiency: { level: "trained" },
         },
@@ -198,7 +301,7 @@ export namespace aquaticCloseoutStages {
       props: [
         AutoMovieMotionHumanObject.prop(
           "dinghy",
-          dinghy,
+          kit.dinghy,
           { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
           (seconds: number): IAutoMovieRigidTransform => glide(seconds, 1.2),
         ),
@@ -312,15 +415,11 @@ export namespace aquaticCloseoutStages {
   export function triathlon(
     body: IAutoMovieMotionHumanBody,
     seed: string,
+    kit: IKit,
     stop: boolean = false,
   ): ITriathlon {
-    const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
-      AutoMovieArchetypeBicycle.create({}, 7);
     const rack: IAutoMovieVector3 = { x: 0, y: 0, z: 1.5 };
-    const wheeling: AutoMovieArchetypeRide.IRide<
-      AutoMovieArchetypeBicycle.Affordance,
-      AutoMovieArchetypeBicycle.Dimension
-    > = AutoMovieArchetypeBicycle.ride(bicycle, {
+    const wheeling: IRide = kit.ride({
       start: { x: rack.x, z: rack.z, heading: 0 },
       cruise: 1.4,
       acceleration: 0.8,
@@ -336,10 +435,7 @@ export namespace aquaticCloseoutStages {
     const parked: IAutoMovieTransform = wheeling.at(
       wheeling.duration,
     ).placement;
-    const riding: AutoMovieArchetypeRide.IRide<
-      AutoMovieArchetypeBicycle.Affordance,
-      AutoMovieArchetypeBicycle.Dimension
-    > = AutoMovieArchetypeBicycle.ride(bicycle, {
+    const riding: IRide = kit.ride({
       start: {
         x: parked.translation.x,
         z: parked.translation.z,
@@ -355,10 +451,7 @@ export namespace aquaticCloseoutStages {
       ],
     });
     const finish: IAutoMovieTransform = riding.at(riding.duration).placement;
-    const reracking: AutoMovieArchetypeRide.IRide<
-      AutoMovieArchetypeBicycle.Affordance,
-      AutoMovieArchetypeBicycle.Dimension
-    > = AutoMovieArchetypeBicycle.ride(bicycle, {
+    const reracking: IRide = kit.ride({
       start: {
         x: finish.translation.x,
         z: finish.translation.z,
@@ -382,10 +475,6 @@ export namespace aquaticCloseoutStages {
     const second: IAutoMovieVector3 = along(home, -0.2, 1.2);
     const lifted: IAutoMovieVector3 = { ...first, y: RACK };
     const racked: IAutoMovieVector3 = { ...second, y: RACK };
-    const shelf: ReturnType<typeof AutoMovieArchetypeTable.create> =
-      AutoMovieArchetypeTable.create({ kind: "workbench", height: RACK });
-    const helmet: ReturnType<typeof AutoMovieArchetypeCyclingHelmet.create> =
-      AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" });
 
     function take(
       guide: number,
@@ -393,54 +482,32 @@ export namespace aquaticCloseoutStages {
       back: number,
     ): AutoMovieMotionHumanPerformance {
       // Each course holds its start before it begins and its end after it.
-      function shown(
-        seconds: number,
-      ): [
-        AutoMovieArchetypeRide.IRide<
-          AutoMovieArchetypeBicycle.Affordance,
-          AutoMovieArchetypeBicycle.Dimension
-        >,
-        number,
-      ] {
+      function shown(seconds: number): ISample {
         return seconds < road
-          ? [wheeling, seconds - guide]
+          ? wheeling.at(seconds - guide)
           : seconds < back
-            ? [riding, seconds - road]
-            : [reracking, seconds - back];
+            ? riding.at(seconds - road)
+            : reracking.at(seconds - back);
       }
       const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
         "bike",
-        bicycle,
+        kit.bicycle,
         { at: rack, yaw: 0 },
         (seconds: number): IAutoMovieRigidTransform => {
-          const [ride, local] = shown(seconds);
-          const placement: IAutoMovieTransform = ride.at(local).placement;
+          const placement: IAutoMovieTransform = shown(seconds).placement;
           return {
             position: placement.translation,
             rotation: placement.rotation,
           };
         },
-        (id: string, seconds: number): IAutoMovieTransform => {
-          const [ride, local] = shown(seconds);
-          const sample: AutoMovieArchetypeRide.ISample<
-            AutoMovieArchetypeBicycle.Affordance,
-            AutoMovieArchetypeBicycle.Dimension
-          > = ride.at(local);
-          return AutoMovieArchetypeFrame.compose(
-            sample.placement,
-            sample.archetype.affordances.find(
-              (site: IAutoMovieAffordance): boolean => site.id === id,
-            )!.frame,
-          );
-        },
-        Object.keys(wheeling.at(0).archetype.state).map(
+        (id: string, seconds: number): IAutoMovieTransform =>
+          shown(seconds).contact(id),
+        Object.keys(wheeling.at(0).state).map(
           (articulation: string): IAutoMovieMotionHumanProp.ITrack => ({
             articulation,
             start: 0,
-            travel: (seconds: number): number => {
-              const [ride, local] = shown(seconds);
-              return travelOf(ride.at(local).archetype.state, articulation);
-            },
+            travel: (seconds: number): number =>
+              shown(seconds).state[articulation] ?? 0,
           }),
         ),
       );
@@ -463,17 +530,17 @@ export namespace aquaticCloseoutStages {
         ],
         props: [
           prop,
-          AutoMovieMotionHumanObject.prop("rackA", shelf, {
+          AutoMovieMotionHumanObject.prop("rackA", kit.rack, {
             at: first,
             yaw: 0,
             fixed: true,
           }),
-          AutoMovieMotionHumanObject.prop("rackB", shelf, {
+          AutoMovieMotionHumanObject.prop("rackB", kit.rack, {
             at: second,
             yaw: heading(home.rotation),
             fixed: true,
           }),
-          AutoMovieMotionHumanObject.prop("helmet", helmet, {
+          AutoMovieMotionHumanObject.prop("helmet", kit.helmet, {
             at: lifted,
             yaw: 0,
           }),
@@ -560,10 +627,47 @@ export namespace aquaticCloseoutStages {
       dismount,
     };
   }
-}
 
-/** A coarse rack's top height, where the helmet rests, metres. */
-const RACK: number = 0.9;
+  /** Every closeout take, each built once for one body. */
+  export interface ITakes {
+    /** The same-clock crew on one double scull. */
+    crew: AutoMovieMotionHumanPerformance;
+
+    /** The canoeist and the kayaker. */
+    craft: AutoMovieMotionHumanPerformance;
+
+    /** The helm and crew tacking one dinghy. */
+    sail: AutoMovieMotionHumanPerformance;
+
+    /** The duck dive. */
+    dive: AutoMovieMotionHumanPerformance;
+
+    /** The full triathlon. */
+    triathlon: ITriathlon;
+  }
+
+  /*
+   * Build every closeout take once, so a test's assertions and the capture
+   * cases' verdicts judge the same take objects.
+   * Parameter body: The performers' body.
+   * Parameter kit: The stock models and bicycle course reader.
+   * Parameter seed: The seed stem; each take adds its own name.
+   * Returns: The takes.
+   */
+  export function takes(
+    body: IAutoMovieMotionHumanBody,
+    kit: IKit,
+    seed: string,
+  ): ITakes {
+    return {
+      crew: crew(body, `${seed}-crew`, kit),
+      craft: craft(body, `${seed}-craft`, kit),
+      sail: sail(body, `${seed}-sail`, kit),
+      dive: dive(body, `${seed}-dive`),
+      triathlon: triathlon(body, `${seed}-triathlon`, kit),
+    };
+  }
+}
 
 type Station = IAutoMovieMotionHumanAquatic.Station;
 const STATIONS: readonly Station[] = ["bow", "stroke"];
@@ -584,14 +688,15 @@ function glide(
   };
 }
 
-// The floor point under a hull-local seat, with the hull at the origin.
-function seatFloor(seat: IAutoMovieVector3): IAutoMovieVector3 {
-  return { x: seat.x, y: seat.y, z: seat.z };
-}
-
-// The same, for a hull placed `x` metres across.
-function offsetFloor(seat: IAutoMovieVector3, x: number): IAutoMovieVector3 {
-  return { x: seat.x + x, y: seat.y, z: seat.z };
+// A model's named site in its own space: the stand point on a hull placed at
+// the origin.
+function site(
+  model: IAutoMovieMotionHumanObject.IModel,
+  id: string,
+): IAutoMovieVector3 {
+  return (model.affordances ?? []).find(
+    (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
+  )!.frame.translation;
 }
 
 // A rotation's heading about +Y, degrees: where it turns +Z.
@@ -624,12 +729,4 @@ function line(
 ): IAutoMovieMotionHumanBikeTransfer.ILine {
   const at: IAutoMovieVector3 = along(placement, forward, 0);
   return { x: at.x, z: at.z, heading: heading(placement.rotation) };
-}
-
-// An articulation's travel in a posed model's state.
-function travelOf(
-  state: Readonly<Partial<Record<string, number>>>,
-  articulation: string,
-): number {
-  return state[articulation] ?? 0;
 }

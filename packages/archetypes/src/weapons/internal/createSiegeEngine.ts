@@ -62,6 +62,7 @@ export function createSiegeEngine(
     AutoMovieArchetypeSiegeEngine.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "wood",
     id: params.id,
     name: kind,
     draw,

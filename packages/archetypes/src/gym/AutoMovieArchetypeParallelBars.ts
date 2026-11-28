@@ -86,6 +86,7 @@ export namespace AutoMovieArchetypeParallelBars {
       AutoMovieArchetypeParallelBars.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: kind === "dipStation" ? "metal" : "wood",
       id: params.id,
       name: kind === "dipStation" ? "dip station" : "parallel bars",
       draw,

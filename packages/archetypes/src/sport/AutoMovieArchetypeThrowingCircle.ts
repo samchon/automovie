@@ -81,6 +81,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
       AutoMovieArchetypeThrowingCircle.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "stone",
       id: params.id,
       name: `${event} throwing ${event === "javelin" ? "runway" : "circle"}`,
       draw,

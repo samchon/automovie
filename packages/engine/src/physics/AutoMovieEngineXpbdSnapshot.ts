@@ -15,15 +15,18 @@ import type { solveXpbdSupportCascade } from "./internal/solveXpbdSupportCascade
 
 /**
  * The complete state of an extended position-based dynamics world
- * (`AutoMovieEngineXpbdWorld`) as plain data: its settings and next handle, and every
- * body's pose, previous pose, velocities, mass properties, wrench and set
+ * (`AutoMovieEngineXpbdWorld`) as plain data: its settings and next handle, and
+ * every body's pose, previous pose, velocities, mass properties, wrench and set
  * kinematic pose, every collider's body, shape and material and every joint's
  * bodies, profile joint and motors, in creation order. Writing then reading
  * reproduces every float64 value and handle, so a restored world continues bit
  * for bit.
  */
 export namespace AutoMovieEngineXpbdSnapshot {
-  /** A world's complete state, as `AutoMovieEngineXpbdWorld.takeSnapshot` records it. */
+  /**
+   * A world's complete state, as `AutoMovieEngineXpbdWorld.takeSnapshot`
+   * records it.
+   */
   export interface IState {
     /** World gravity. */
     gravity: IAutoMovieVector3;
@@ -139,7 +142,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
             (body: AutoMovieEngineXpbdBody): number => body.handle + 1,
           ),
           ...world.colliders.map(
-            (collider: AutoMovieEngineXpbdCollider): number => collider.handle + 1,
+            (collider: AutoMovieEngineXpbdCollider): number =>
+              collider.handle + 1,
           ),
           ...world.joints.map(
             (joint: AutoMovieEngineXpbdJoint): number => joint.handle + 1,
@@ -264,14 +268,13 @@ export namespace AutoMovieEngineXpbdSnapshot {
         entry.joint,
       );
       for (const [axis, motor] of entry.motors) joint.motors.set(axis, motor);
-      world.joints.push(joint);
+      world.adoptJoint(joint);
     }
     const colliders: Map<number, AutoMovieEngineXpbdCollider> = new Map(
       world.colliders.map(
-        (collider: AutoMovieEngineXpbdCollider): [number, AutoMovieEngineXpbdCollider] => [
-          collider.handle,
-          collider,
-        ],
+        (
+          collider: AutoMovieEngineXpbdCollider,
+        ): [number, AutoMovieEngineXpbdCollider] => [collider.handle, collider],
       ),
     );
     world.adoptContacts(

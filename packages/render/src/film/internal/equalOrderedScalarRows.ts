@@ -1,4 +1,4 @@
-import { type OrderedScalar, equalOrderedScalars } from "./equalOrderedScalars";
+import { equalOrderedScalars } from "./equalOrderedScalars";
 
 /*
  * Compare two ordered lists of scalar rows by value, such as a downmix matrix
@@ -6,13 +6,14 @@ import { type OrderedScalar, equalOrderedScalars } from "./equalOrderedScalars";
  * by `equalOrderedScalars`.
  */
 export function equalOrderedScalarRows(
-  left: readonly (readonly OrderedScalar[])[],
-  right: readonly (readonly OrderedScalar[])[],
+  left: readonly (readonly equalOrderedScalars.Scalar[])[],
+  right: readonly (readonly equalOrderedScalars.Scalar[])[],
 ): boolean {
   return (
     left.length === right.length &&
-    left.every((row: readonly OrderedScalar[], at: number): boolean =>
-      equalOrderedScalars(row, right[at]!),
+    left.every(
+      (row: readonly equalOrderedScalars.Scalar[], at: number): boolean =>
+        equalOrderedScalars(row, right[at]!),
     )
   );
 }

@@ -17,12 +17,13 @@ export namespace AutoMovieArchetypeLoad {
   /**
    * Build a floor-standing rectangular load with its length along X.
    *
-   * Crate grip frames lie 0.03 metres below the top at each short end. Sack grip
-   * frames use half height. `top` describes the solid upper face.
+   * Crate grip frames lie 0.03 metres below the top at each short end. Sack
+   * grip frames use half height. `top` describes the solid upper face.
    *
    * @param params Kind, optional scene ID, finite dimensions and optional crate
    *   contents in kilograms. The ID defaults to `load`.
-   * @param seed Numeric seed for omitted dimensions. Omit it for band midpoints.
+   * @param seed Numeric seed for omitted dimensions. Omit it for band
+   *   midpoints.
    * @returns The load's geometry, local contacts and total modeled mass.
    * @throws {AutoMovieArchetypeRefusal} If a kind, fixed dimension or contents
    *   mass is inadmissible.
@@ -79,6 +80,7 @@ export namespace AutoMovieArchetypeLoad {
       AutoMovieArchetypeLoad.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: kind === "sack" ? "soft" : "wood",
       id: params.id,
       name: kind,
       draw,

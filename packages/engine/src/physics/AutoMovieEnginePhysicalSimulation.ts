@@ -61,6 +61,7 @@ import { samplePhysicalTarget as samplePhysicalTargetImplementation } from "./in
 import { samplePhysicalTracking } from "./internal/samplePhysicalTracking";
 import { samplePhysicalTrackingTarget } from "./internal/samplePhysicalTrackingTarget";
 import { seedPhysicalChainTarget as seedPhysicalChainTargetImplementation } from "./internal/seedPhysicalChainTarget";
+import { settlePhysicalBodies } from "./internal/settlePhysicalBodies";
 import { solvePhysicalCompliantContacts as solveCompliance } from "./internal/solvePhysicalCompliantContacts";
 import { trackPhysicalWorld } from "./internal/trackPhysicalWorld";
 import { yieldPhysicalSimulation } from "./internal/yieldPhysicalSimulation";
@@ -514,6 +515,7 @@ export class AutoMovieEnginePhysicalSimulation {
 
     if (owned.contactTolerance === undefined) owned.contactTolerance = 0.0001;
     if (owned.contactFrequency === undefined) owned.contactFrequency = 240;
+    if (owned.settleSeconds === undefined) owned.settleSeconds = 0.5;
     for (const body of owned.bodies) {
       if (body.maximumBindings === undefined) body.maximumBindings = 16;
       if (body.handoffSeconds === undefined) body.handoffSeconds = 0.2;
@@ -564,6 +566,18 @@ export class AutoMovieEnginePhysicalSimulation {
     }
     const cache: Cache = new Cache(identity, owned.rate, owned.duration);
     const count: number = Math.round(owned.duration * owned.rate);
+
+    // Every authored blow is known before the run, so a resumed run lists the
+    // same ones; the solver applies each at its step's first substep.
+    for (const impulse of owned.impulses)
+      if (
+        impulse.step <= count &&
+        AutoMovieEngineVector3.length(impulse.impulse) > 0
+      )
+        cache.impulses.push({
+          body: impulse.body,
+          seconds: (impulse.step - 1) / owned.rate,
+        });
     const diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
 
     // A refit later in the same step replaces that step's report.
@@ -680,6 +694,11 @@ export class AutoMovieEnginePhysicalSimulation {
         for (const id of previous!.cache.controllerCheckpoints.get(start)!
           .contactReleased ?? [])
           bound.contactReleased.add(id);
+      if (start > 0)
+        settlePhysicalBodies.restore(
+          bound,
+          previous!.cache.controllerCheckpoints.get(start)!,
+        );
       await yieldPhysicalSimulation(
         start,
         count,
@@ -735,13 +754,28 @@ export class AutoMovieEnginePhysicalSimulation {
           );
         for (const [key, until] of state.softened) softened.set(key, until);
       }
+      const settling: settlePhysicalBodies.IContext = {
+        world,
+        input: owned,
+        bound,
+        contacts: cache.contacts,
+        recovery: cache.recovery,
+      };
+      let solved: number = 0;
       for (let step: number = start + 1; step <= count; step++) {
         signal?.throwIfAborted();
         const seconds: number = step / owned.rate;
         const found: Set<string> = new Set();
+        let stepped: boolean = false;
         for (let substep: number = 1; substep <= owned.substeps!; substep++) {
           const tick: number = (step - 1) * owned.substeps! + substep;
           const instant: number = tick / (owned.rate * owned.substeps!);
+          settlePhysicalBodies.wake(settling, step, substep, instant);
+
+          // With every body settled after the wake check nothing can move
+          // this substep, so the solver rests and the held poses stand.
+          if (bound.settled.size === owned.bodies.length) continue;
+          stepped = true;
           trackPhysicalWorld(
             world,
             owned,
@@ -778,7 +812,8 @@ export class AutoMovieEnginePhysicalSimulation {
                   instant + body.complianceSeconds,
                 );
             }
-          world.step(filter);
+          // Settled bodies the predicted poses reach wake before detection.
+          world.step(filter, (): void => settlePhysicalBodies.reach(settling));
           assertPhysicalReturnPath(owned, bound, tick, "after");
           for (const body of owned.bodies)
             for (const segment of body.profile.segments) {
@@ -854,9 +889,14 @@ export class AutoMovieEnginePhysicalSimulation {
             }
           }
         }
+        if (stepped) solved++;
+        settlePhysicalBodies.hold(bound, active, found, seconds);
         for (const key of active.keys())
           if (!found.has(key)) active.delete(key);
-        cache.frames.push(readPhysicalFrame(bound, seconds));
+        settlePhysicalBodies.settle(settling, step, seconds);
+        cache.frames.push(
+          settlePhysicalBodies.frame(bound, readPhysicalFrame(bound, seconds)),
+        );
         if (snapshots.has(step))
           AutoMovieEnginePhysicalSimulation.captureCheckpoint({
             cache,
@@ -878,7 +918,7 @@ export class AutoMovieEnginePhysicalSimulation {
       return new AutoMovieEnginePhysicalSimulation(
         owned,
         cache,
-        plan.steps,
+        solved,
         diagnostics,
         fits,
       );

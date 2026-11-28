@@ -27,10 +27,11 @@ import type {
 
 import { applyInteriorAcousticResponse as applyInteriorAcousticResponseImplementation } from "./internal/applyInteriorAcousticResponse";
 import { assertProductionSoundRasterInput as assertProductionSoundRasterInputImplementation } from "./internal/assertProductionSoundRasterInput";
-import { dialogueEnvelopeJaw as dialogueEnvelopeJawImplementation } from "./internal/dialogueEnvelopeJaw";
+import { createLoudnessMeter as createLoudnessMeterImplementation } from "./internal/createLoudnessMeter";
 import { deriveInteriorAcousticResponse as deriveInteriorAcousticResponseImplementation } from "./internal/deriveInteriorAcousticResponse";
-import { deriveSoundPropagation as deriveSoundPropagationImplementation } from "./internal/deriveSoundPropagation";
 import { deriveProductionSoundPlan as deriveProductionSoundPlanImplementation } from "./internal/deriveProductionSoundPlan";
+import { deriveSoundPropagation as deriveSoundPropagationImplementation } from "./internal/deriveSoundPropagation";
+import { dialogueEnvelopeJaw as dialogueEnvelopeJawImplementation } from "./internal/dialogueEnvelopeJaw";
 import { joinDialogueVisemes as joinDialogueVisemesImplementation } from "./internal/joinDialogueVisemes";
 import { masterProductionSound as masterProductionSoundImplementation } from "./internal/masterProductionSound";
 import { measureLipSyncLag as measureLipSyncLagImplementation } from "./internal/measureLipSyncLag";
@@ -44,7 +45,6 @@ import { renderProductionSound as renderProductionSoundImplementation } from "./
 import { sampleDialogueExpression as sampleDialogueExpressionImplementation } from "./internal/sampleDialogueExpression";
 import { sampleDialogueMouth as sampleDialogueMouthImplementation } from "./internal/sampleDialogueMouth";
 import { sampleDialogueVisemeWeights as sampleDialogueVisemeWeightsImplementation } from "./internal/sampleDialogueVisemeWeights";
-import { createLoudnessMeter as createLoudnessMeterImplementation } from "./internal/createLoudnessMeter";
 
 /** Deterministic sound planning, synthesis, dialogue and analysis operations. */
 export namespace AutoMovieEngineSound {
@@ -116,7 +116,10 @@ export namespace AutoMovieEngineSound {
     return deriveSoundPropagationImplementation(props);
   }
 
-  /** Lowers production events and authored cues onto the film sound clock. */
+  /**
+   * Lowers production events, recorded footfalls and authored cues onto the
+   * film sound clock.
+   */
   export function deriveProductionSoundPlan(
     props: IAutoMovieDeriveProductionSoundPlan.IProps,
   ): IAutoMovieProductionSoundPlan {
@@ -160,7 +163,14 @@ export namespace AutoMovieEngineSound {
     return productionPhonemesToVisemesImplementation(props);
   }
 
-  /** Returns the deterministic tone assigned to one production sound event. */
+  /**
+   * Returns the deterministic tone assigned to one production sound event.
+   *
+   * Every kind but `contact` is a fixed tone the mixer shapes with its shared
+   * envelope. `contact` returns the default contact, one `"soft"` participant
+   * of 0.3 m struck at 1 m/s, whose modes already carry their own decay; the
+   * mixer plays each contact event's own planned `contact` quantities.
+   */
   export function soundEventTone(
     kind: IAutoMovieProductionSoundEvent["kind"],
     t: number,
@@ -225,8 +235,9 @@ export namespace AutoMovieEngineSound {
     return sampleDialogueVisemeWeightsImplementation(props);
   }
   /** Create a streaming ITU-R BS.1770-5 meter for mono or stereo PCM. */
-  export function createLoudnessMeter(channels: 1 | 2): IAutoMovieLoudnessMeter {
+  export function createLoudnessMeter(
+    channels: 1 | 2,
+  ): IAutoMovieLoudnessMeter {
     return createLoudnessMeterImplementation(channels);
   }
-
 }

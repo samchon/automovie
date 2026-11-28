@@ -14,21 +14,22 @@ export namespace AutoMovieArchetypeSkateboard {
   /**
    * A skateboard standing on its wheels, its nose toward `-Z`.
    *
-   * Its deck is one of the maker's two decks read, whole: the model given, or one
-   * drawn from the seed, as thick as seven of the supplier's maple veneers, the
-   * ply count the maker states. Each truck holds its axle the truck's read height
-   * under the deck at the deck's wheelbase, and each axle carries two wheels of
-   * the read diameter. `deck` is the deck's top and the stance anchors sit above
-   * the axles. Each wheel has its lowest local line marked. `tailStrike` marks
-   * the rear underside for comparing the board's pose to the ground.
+   * Its deck is one of the maker's two decks read, whole: the model given, or
+   * one drawn from the seed, as thick as seven of the supplier's maple veneers,
+   * the ply count the maker states. Each truck holds its axle the truck's read
+   * height under the deck at the deck's wheelbase, and each axle carries two
+   * wheels of the read diameter. `deck` is the deck's top and the stance
+   * anchors sit above the axles. Each wheel has its lowest local line marked.
+   * `tailStrike` marks the rear underside for comparing the board's pose to the
+   * ground.
    *
    * @param params The deck and any dimension the author fixes.
    * @param seed The seed that draws the deck when it is not given and every
-   *   dimension left free inside its band; absent, the first deck and the middle
-   *   of each band.
+   *   dimension left free inside its band; absent, the first deck and the
+   *   middle of each band.
    * @returns The skateboard.
-   * @throws {AutoMovieArchetypeRefusal} For a deck the maker's pages do not list,
-   *   or a fixed dimension outside its band.
+   * @throws {AutoMovieArchetypeRefusal} For a deck the maker's pages do not
+   *   list, or a fixed dimension outside its band.
    */
   export function create(
     params: AutoMovieArchetypeSkateboard.IParams = {},
@@ -60,6 +61,7 @@ export namespace AutoMovieArchetypeSkateboard {
       AutoMovieArchetypeSkateboard.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: `skateboard ${model.name}`,
       draw,

@@ -6,6 +6,7 @@ import type {
   IAutoMovieInspectionLabel,
   IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -16,6 +17,7 @@ import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemantic
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { listInspectionPaths } from "../../scene/inspection/internal/listInspectionPaths";
+import { readInspectionIdentities } from "../../scene/inspection/internal/readInspectionIdentities";
 import { encodeDrawPixels } from "./encodeDrawPixels";
 
 /*
@@ -79,6 +81,7 @@ export function readDrawResult(
     ...(props.diagnostics === undefined
       ? {}
       : { diagnostics: props.diagnostics }),
+    ...(props.picks === undefined ? {} : { picks: props.picks }),
     ...(props.motionTrails === undefined
       ? {}
       : { motionTrails: props.motionTrails }),
@@ -100,6 +103,7 @@ export function readDrawResult(
         ),
         ...handle.selected,
       ],
+      aliases: readInspectionIdentities(props.scene).aliases,
       request: call.request,
       view: call.view,
     }),
@@ -161,6 +165,11 @@ interface IReadDrawResultProps {
    * The diagnostics observed at the placement, if any.
    */
   diagnostics: IAutoMovieInspectionDiagnostics | undefined;
+
+  /*
+   * What lies under the request's picked points, if it picks any.
+   */
+  picks: readonly IAutoMovieInspectionPick[] | undefined;
 
   /*
    * The source-backed trails sampled for this placed picture, if any.

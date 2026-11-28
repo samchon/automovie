@@ -49,6 +49,7 @@ export namespace AutoMovieArchetypeCueTable {
       AutoMovieArchetypeCueTable.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: "pool table",
       draw,

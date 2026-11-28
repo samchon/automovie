@@ -1,4 +1,3 @@
-import type { IAutoMovieFilmBeautyLayer } from "@automovie/interface";
 import {
   type AutoMovieCameraFraming,
   type AutoMovieGuidePass,
@@ -50,6 +49,7 @@ import {
   type IAutoMovieEnginePerformShotGateContext,
   type IAutoMovieEvaluateCameraDepthPrecision,
   type IAutoMovieEvaluateStorySync,
+  type IAutoMovieFilmBeautyLayer,
   type IAutoMovieFilmOptics,
   type IAutoMovieFilmTimeline,
   type IAutoMovieForgePlan,
@@ -2111,8 +2111,9 @@ export namespace AutoMovieEngineFilm {
    * The shot-local interval one action occupies, `[start, end]` in seconds.
    *
    * An `"auto"` duration fills to the shot's end; a numeric one ends at `start
-   * + duration`, clipped to the shot's end. The action's timing is assumed
-   * already gated, so `start` lies inside the shot.
+   *
+   * - Duration`, clipped to the shot's end. The action's timing is assumed
+   *   already gated, so `start` lies inside the shot.
    *
    * @param action The gated action.
    * @param shotDuration The shot's length in seconds.
@@ -2360,14 +2361,15 @@ export namespace AutoMovieEngineFilm {
    * instant.
    *
    * The sample is the live shot at `playbackEntryTime(live, seconds)`, `offset
-   * + (seconds - start) * rate` with an omitted rate equal to 1. Inside the
-   * live entry's incoming transition, that is while `seconds - start` is less
-   * than the transition's duration, it also carries the previous entry's tail
-   * as `blend`, at that entry's own local time, with the transition's kind and
-   * its progress `alpha = (seconds - start) / duration`. The caller picks the
-   * live entry; a transition on the first entry is refused by
-   * `sequenceTimeline`, so the previous entry always exists when a blend is
-   * built.
+   *
+   * - (seconds - start) * rate`with an omitted rate equal to 1. Inside the live
+   *   entry's incoming transition, that is while`seconds - start`is less than
+   *   the transition's duration, it also carries the previous entry's tail
+   *   as`blend`, at that entry's own local time, with the transition's kind and
+   *   its progress `alpha = (seconds - start) / duration`. The caller picks the
+   *   live entry; a transition on the first entry is refused by
+   *   `sequenceTimeline`, so the previous entry always exists when a blend is
+   *   built.
    *
    * @param sequence The sequence the timeline was built from.
    * @param entries The timeline's entries, in sequence order.

@@ -14,10 +14,11 @@ export namespace AutoMovieArchetypeTap {
    * A single-lever mixer tap of a sink or a basin.
    *
    * It stands on the counter at the origin, its body rising along `+Y` and its
-   * spout reaching out along `+Z` over the basin, toward whoever uses it. `lever`
-   * is the lever's hub on the body's top, a knob turned about its upright axis,
-   * `+Y` up toward the hand that comes from above; `spout` the spout's mouth,
-   * facing down, where the water comes out and a hand or a glass is held under.
+   * spout reaching out along `+Z` over the basin, toward whoever uses it.
+   * `lever` is the lever's hub on the body's top, a knob turned about its
+   * upright axis, `+Y` up toward the hand that comes from above; `spout` the
+   * spout's mouth, facing down, where the water comes out and a hand or a glass
+   * is held under.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -47,6 +48,7 @@ export namespace AutoMovieArchetypeTap {
       AutoMovieArchetypeTap.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: "mixer tap",
       draw,

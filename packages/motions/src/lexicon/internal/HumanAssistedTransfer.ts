@@ -98,16 +98,20 @@ export const HumanAssistedTransfer: IAutoMovieMotionHumanAssistedTransfer.ILaw =
           kind: "bear",
           target: to.target,
         };
+        // The standing stances state the body's quiet stance in full.
+        // `getUp.POSES.stood` states no joints, so the support preference
+        // would fill its legs from the seated entry: the steps then swing
+        // from seated hips and set a foot down 39 degrees out, which the
+        // seated destination stance cannot hold without twisting that
+        // planted foot.
+        const stood: IAutoMovieMotionHumanLieDown.IPose = getUp.quiet(
+          context.body,
+        );
         phase("sourceSupported", [sourcePose, ...FEET]);
         phase("clasped", [sourcePose, ...FEET]);
-        phase("standingTogether", [...FEET], 0, getUp.POSES.stood);
-        phase(
-          "leadingFoot",
-          [to.feet[0]!, FEET[1]!],
-          to.turn,
-          getUp.POSES.stood,
-        );
-        phase("destinationFeet", [...to.feet], to.turn, getUp.POSES.stood);
+        phase("standingTogether", [...FEET], 0, stood);
+        phase("leadingFoot", [to.feet[0]!, FEET[1]!], to.turn, stood);
+        phase("destinationFeet", [...to.feet], to.turn, stood);
         phase(
           "destinationSupported",
           [destination, ...to.feet],

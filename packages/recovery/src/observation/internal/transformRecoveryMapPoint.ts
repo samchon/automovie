@@ -11,7 +11,7 @@ import type {
 export function transformRecoveryMapPoint(
   pose: IAutoMovieRecoveryMapPose,
   point: Readonly<AutoMovieVector3Tuple>,
-): IRecoveryMapPointCoordinates {
+): transformRecoveryMapPoint.ICoordinates {
   const rotated: AutoMovieVector3Tuple = AutoMovieEngineMatrix3.apply(
     pose.rotation,
     point,
@@ -26,7 +26,10 @@ export function transformRecoveryMapPoint(
   };
 }
 
-export interface IRecoveryMapPointCoordinates {
-  rotated: AutoMovieVector3Tuple;
-  camera: AutoMovieVector3Tuple;
+/** Named shapes and data of `transformRecoveryMapPoint`. */
+export namespace transformRecoveryMapPoint {
+  export interface ICoordinates {
+    rotated: AutoMovieVector3Tuple;
+    camera: AutoMovieVector3Tuple;
+  }
 }

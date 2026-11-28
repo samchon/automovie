@@ -16,9 +16,9 @@ export namespace AutoMovieArchetypeBench {
    *
    * It stands on the floor with the middle of its footprint at the origin, its
    * length along `Z`. `surface` is the top, lain on along its length; `seat` is
-   * the same top at its `+Z` end, sat on facing `+Z`; `edge` is the middle of the
-   * top's `+X` long side, which the upper back leans on across the bench (a hip
-   * thrust) with the body out along `+X`.
+   * the same top at its `+Z` end, sat on facing `+Z`; `edge` is the middle of
+   * the top's `+X` long side, which the upper back leans on across the bench (a
+   * hip thrust) with the body out along `+X`.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -54,6 +54,7 @@ export namespace AutoMovieArchetypeBench {
       AutoMovieArchetypeBench.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name: "weight bench",
       draw,

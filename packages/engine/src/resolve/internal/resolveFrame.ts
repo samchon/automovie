@@ -9,32 +9,24 @@ import type {
   IAutoMovieResolveOutput,
   IAutoMovieResolveViolation,
   IAutoMovieSampledChannel,
-  IAutoMovieSphere,
-  IAutoMovieSpringCollider,
-  IAutoMovieSpringState,
   IAutoMovieTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { applyChannelLimit } from "./applyChannelLimit";
 import { bindProfile } from "./bindProfile";
 import { channelKey } from "./channelKey";
 import { childrenIndex } from "./childrenIndex";
 import { composeScene } from "./composeScene";
-import { readWorld } from "./readWorld";
 import { resolveDrivers } from "./resolveDrivers";
 import { resolveWorldDrivers } from "./resolveWorldDrivers";
 import { sampleClip } from "./sampleClip";
 import { sampleClipSequence } from "./sampleClipSequence";
-import { stepSpring } from "./stepSpring";
 
 /*
  * Resolve a numerical frame by sampling, profile binding, value driving,
- * ordered clamping, matrix composition and world driving. Optional explicit
- * spring state advances afterward; otherwise springs remain deferred. Results
- * and state ownership are explicit, and a later failure is not rollback of
- * earlier world/state effects.
+ * ordered clamping, matrix composition and world driving. Results are a
+ * function of the inputs alone, and a later failure is not rollback of earlier
+ * world effects.
  */
 export function resolveFrame(
   input: IAutoMovieResolveInput,
@@ -117,8 +109,7 @@ export function resolveFrame(
   }
 
   // COMPOSE, then the WORLD-SPACE DRIVE pass (aim/parent/analytic + iterative
-  // IK) over the composed hierarchy; springs step afterward when state+dt are
-  // threaded, and defer otherwise.
+  // IK) over the composed hierarchy.
   const world: Map<string, number[]> = composeScene(input.nodes, overrides);
   const localById: Map<string, IAutoMovieTransform> = new Map<
     string,
@@ -126,69 +117,14 @@ export function resolveFrame(
   >();
   for (const node of input.nodes)
     localById.set(node.id, overrides.get(node.id) ?? node.transform);
-  const afterWorldPass: IAutoMovieDriver[] = resolveWorldDrivers(
+  const deferredDrivers: IAutoMovieDriver[] = resolveWorldDrivers(
     worldSpaceDrivers,
     world,
     localById,
     childrenIndex(input.nodes),
   );
 
-  // STEP springs (the one stateful driver) inside the frame when the caller
-  // provides the cross-frame state; colliders ride their nodes' world matrices.
-  let deferredDrivers: IAutoMovieDriver[] = afterWorldPass;
-  if (input.springs !== undefined) {
-    const spheres: IAutoMovieSphere[] = (input.springs.colliders ?? []).map(
-      (
-        c: IAutoMovieSpringCollider,
-      ): { center: IAutoMovieVector3; radius: number } => ({
-        center: AutoMovieEngineMatrix4.position(
-          readWorld(world, c.node, "spring collider"),
-        ),
-        radius: c.radius,
-      }),
-    );
-    deferredDrivers = [];
-    for (const d of afterWorldPass)
-      if (d.type === "spring") {
-        seedSprungPositions(d.chain, world, input.springs.state);
-        stepSpring(
-          d,
-          world,
-          input.springs.state,
-          input.springs.dt,
-          localById,
-          spheres,
-        );
-      } else deferredDrivers.push(d);
-  }
-
   return { world, weights, violations, deferredDrivers };
-}
-
-/*
- * Seed a spring chain's non-root joints from the state's post-spring positions
- * of the previous frame. A host loop carries its mutated world map across
- * steps; `resolveFrame` composes fresh from the animation every frame, so
- * without this the spring would restart from the animated pose each time and
- * never accumulate sag. Rotation/scale stay animated: spring only owns the
- * position, exactly like stepSpring's own write.
- */
-function seedSprungPositions(
-  chain: readonly string[],
-  world: Map<string, number[]>,
-  state: IAutoMovieSpringState,
-): void {
-  for (let i: number = 1; i < chain.length; ++i) {
-    const id: string = chain[i]!;
-    const carried: IAutoMovieVector3 | undefined = state.sprung.get(id);
-    if (carried === undefined) continue;
-    const m: number[] = readWorld(world, id, "spring chain");
-    const next: number[] = [...m];
-    next[12] = carried.x;
-    next[13] = carried.y;
-    next[14] = carried.z;
-    world.set(id, next);
-  }
 }
 
 /*

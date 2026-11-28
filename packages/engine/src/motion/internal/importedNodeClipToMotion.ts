@@ -3,11 +3,15 @@ import type {
   AutoMovieInterpolation,
   IAutoMovieImportedNodeBoneMapping,
   IAutoMovieImportedNodeMotionProps,
+  IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
+  IAutoMovieMotionKeyTolerance,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
+  IAutoMovieRestFrame,
   IAutoMovieSampledChannel,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
@@ -16,21 +20,35 @@ import type {
 
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { decomposeJointRotation } from "../../kinematics/internal/decomposeJointRotation";
+import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
 import { channelKey } from "../../resolve/internal/channelKey";
 import { sampleClip } from "../../resolve/internal/sampleClip";
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
+import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { getConstraint } from "../../rom/internal/getConstraint";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
+import { selectMotionKnots } from "./selectMotionKnots";
+import { windowSampleTimes } from "./windowSampleTimes";
 
 /*
  * Lower admitted imported node tracks into clinical keyframes at the sorted
  * union of source key times. Every mapped node needs a rotation track; only
- * hips translation is supported, all tracks share step or linear interpolation,
- * and unsupported/missing/duplicate content throws. Key orientations
- * are retained within clinical inversion tolerance; inter-key linear clinical
- * interpolation generally differs from quaternion slerp.
+ * hips translation is supported, all tracks share step, linear or cubic-spline
+ * interpolation, and unsupported/missing/duplicate content throws. Key
+ * orientations are retained within clinical inversion tolerance; inter-key
+ * linear clinical interpolation generally differs from quaternion slerp.
+ *
+ * A cubic-spline clip is read through the engine's own sampler, which is the
+ * glTF 2.0 cubic Hermite: each key interval scales its tangents, and a
+ * rotation is normalized after the component-wise cubic. A clinical keyframe
+ * eases linearly to the next, so the source keys alone cannot follow the
+ * cubic between them. The keyframes are therefore knots selected on a
+ * reference grid (`selectMotionKnots`): the source key times always, and any
+ * grid sample where the product's own clinical sampling of the neighbouring
+ * keyframes leaves the tolerance of the source.
  */
 export function importedNodeClipToMotion(
   props: IAutoMovieImportedNodeMotionProps,
@@ -80,8 +98,7 @@ export function importedNodeClipToMotion(
 
   const channelTracks: Map<string, (typeof props.clip.tracks)[number]> =
     new Map();
-  let interpolation: Exclude<AutoMovieInterpolation, "cubicspline"> | null =
-    null;
+  let interpolation: AutoMovieInterpolation | null = null;
   for (const track of props.clip.tracks) {
     if (track.channel.kind !== "node")
       throw new Error("imported humanoid motion supports only node channels");
@@ -104,10 +121,6 @@ export function importedNodeClipToMotion(
       throw new Error(
         `imported motion translation channel "${key}" must map to hips`,
       );
-    if (track.interpolation === "cubicspline")
-      throw new Error(
-        `imported motion channel "${key}" uses cubic-spline interpolation that a clinical pose keyframe cannot preserve`,
-      );
     if (interpolation !== null && track.interpolation !== interpolation)
       throw new Error(
         "imported motion channels use different interpolation laws that one clinical keyframe cannot preserve",
@@ -116,7 +129,7 @@ export function importedNodeClipToMotion(
   }
   if (interpolation === null)
     throw new Error("imported motion clip has no mapped channels");
-  const law: Exclude<AutoMovieInterpolation, "cubicspline"> = interpolation;
+  const law: AutoMovieInterpolation = interpolation;
 
   // Bone identities are already unique, so they alone define the stable order.
   const orderedMapping: IAutoMovieImportedNodeBoneMapping[] = [
@@ -163,17 +176,67 @@ export function importedNodeClipToMotion(
   const hasRootTranslation: boolean =
     hipsTranslationKey !== null && channelTracks.has(hipsTranslationKey);
 
-  return {
-    id: props.motionId,
-    skeleton: props.sourceSkeleton.id,
-    duration: props.clip.duration,
-    loop: props.clip.loop,
-    keyframes: keyTimes.map((time: number): IAutoMovieKeyframe => {
-      const sampled: Map<string, IAutoMovieSampledChannel> = sampleClip(
-        props.clip,
-        time,
-      );
-      return {
+  // A clinical keyframe cannot ease by a cubic, so a cubic-spline clip lowers
+  // to linearly eased keyframes and gains the knots its bound needs.
+  const easing: IAutoMovieKeyframe["easing"] =
+    law === "step" ? "step" : "linear";
+  function axes(bone: AutoMovieHumanoidBone): IAutoMovieJointAxes | undefined {
+    return (
+      sourceBones.get(bone)!.axes ??
+      props.sourceJointAxes?.[bone] ??
+      AutoMovieEngineHumanoidJointAxes[bone]
+    );
+  }
+  function frame(bone: AutoMovieHumanoidBone): IAutoMovieRestFrame | undefined {
+    return (
+      props.sourceRestFrames?.[bone] ?? AutoMovieEngineHumanoidRestFrame[bone]
+    );
+  }
+  function lower(time: number): ILowered {
+    const sampled: Map<string, IAutoMovieSampledChannel> = sampleClip(
+      props.clip,
+      time,
+    );
+    const rotations: IAutoMovieQuaternion[] = [];
+    const joints: IAutoMovieJointPose[] = orderedMapping.map(
+      (entry: IAutoMovieImportedNodeBoneMapping): IAutoMovieJointPose => {
+        const value: number[] = sampled.get(
+          channelKey({
+            kind: "node",
+            node: entry.node,
+            path: "rotation",
+          }),
+        )!.value;
+        const quaternion: IAutoMovieQuaternion = finiteUnitQuaternion(
+          value,
+          entry.node,
+          time,
+        );
+        rotations.push(quaternion);
+        const rest: IAutoMovieQuaternion = sourceBones.get(entry.bone)!.rest
+          .rotation;
+        const relative: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(rest),
+            quaternion,
+          );
+        const angles: IAutoMovieResolvedJointAngles = decomposeJointRotation(
+          relative,
+          axes(entry.bone),
+          frame(entry.bone),
+          {
+            bone: entry.bone,
+            constraint: getConstraint(
+              entry.bone,
+              sourceBones.get(entry.bone)!.constraint,
+            ),
+          },
+        );
+        return { bone: entry.bone, ...angles };
+      },
+    );
+    return {
+      keyframe: {
         time,
         pose: {
           skeleton: props.sourceSkeleton.id,
@@ -183,54 +246,145 @@ export function importedNodeClipToMotion(
                 sourceBones.get("hips")!.rest.translation,
               )
             : null,
-          joints: orderedMapping.map(
-            (entry: IAutoMovieImportedNodeBoneMapping): IAutoMovieJointPose => {
-              const value: number[] = sampled.get(
-                channelKey({
-                  kind: "node",
-                  node: entry.node,
-                  path: "rotation",
-                }),
-              )!.value;
-              const quaternion: IAutoMovieQuaternion = finiteUnitQuaternion(
-                value,
-                entry.node,
-                time,
-              );
-              const rest: IAutoMovieQuaternion = sourceBones.get(entry.bone)!
-                .rest.rotation;
-              const relative: IAutoMovieQuaternion =
-                AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineQuaternion.inverse(rest),
-                  quaternion,
-                );
-              const angles: IAutoMovieResolvedJointAngles =
-                decomposeJointRotation(
-                  relative,
-                  sourceBones.get(entry.bone)!.axes ??
-                    props.sourceJointAxes?.[entry.bone] ??
-                    AutoMovieEngineHumanoidJointAxes[entry.bone],
-                  props.sourceRestFrames?.[entry.bone] ??
-                    AutoMovieEngineHumanoidRestFrame[entry.bone],
-                  {
-                    bone: entry.bone,
-                    constraint: getConstraint(
-                      entry.bone,
-                      sourceBones.get(entry.bone)!.constraint,
-                    ),
-                  },
-                );
-              return { bone: entry.bone, ...angles };
-            },
-          ),
+          joints,
         },
         expression: null,
-        easing: law,
+        easing,
         bezier: null,
-      };
-    }),
+      },
+      rotations,
+    };
+  }
+
+  const motion: IAutoMovieMotion = {
+    id: props.motionId,
+    skeleton: props.sourceSkeleton.id,
+    duration: props.clip.duration,
+    loop: props.clip.loop,
+    keyframes: [],
     gaitCycle: null,
   };
+  if (law !== "cubicspline") {
+    motion.keyframes = keyTimes.map(
+      (time: number): IAutoMovieKeyframe => lower(time).keyframe,
+    );
+    return motion;
+  }
+
+  // The reference grid: every source key, a branch knot, and each key
+  // interval subdivided at the reference rate.
+  const rate: number = props.sampleRate ?? DEFAULT_SAMPLE_RATE;
+  const tolerance: IAutoMovieMotionKeyTolerance =
+    props.tolerance ?? DEFAULT_TOLERANCE;
+  const grid: number[] = [keyTimes[0]!];
+  const branches: number[] = [0];
+  for (let key: number = 1; key < keyTimes.length; ++key) {
+    const window: number[] = windowSampleTimes(
+      keyTimes[key - 1]!,
+      keyTimes[key]!,
+      rate,
+    );
+    for (let index: number = 1; index < window.length; ++index)
+      grid.push(window[index]!);
+    branches.push(grid.length - 1);
+  }
+  const candidates: ILowered[] = grid.map(lower);
+  const rests: IAutoMovieQuaternion[] = orderedMapping.map(
+    (entry: IAutoMovieImportedNodeBoneMapping): IAutoMovieQuaternion =>
+      sourceBones.get(entry.bone)!.rest.rotation,
+  );
+  const knots: number[] = selectMotionKnots(
+    grid.length,
+    branches,
+    (from: number, to: number): selectMotionKnots.ISegment => {
+      const segment: IAutoMovieMotion = {
+        ...motion,
+        keyframes: [candidates[from]!.keyframe, candidates[to]!.keyframe],
+      };
+      return (sample: number): number => {
+        const source: ILowered = candidates[sample]!;
+        const pose: IAutoMoviePose = AutoMovieEngineMotionSampling.samplePose(
+          segment,
+          grid[sample]!,
+        );
+        const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> =
+          new Map();
+        for (const joint of pose.joints) joints.set(joint.bone, joint);
+        // A zero error over a zero bound is NaN, which never exceeds; the
+        // comparison, unlike Math.max, leaves it out instead of spreading it.
+        let excess: number = 0;
+        orderedMapping.forEach(
+          (entry: IAutoMovieImportedNodeBoneMapping, index: number): void => {
+            const local: IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.multiply(
+                rests[index]!,
+                jointToQuaternion(
+                  joints.get(entry.bone)!,
+                  axes(entry.bone),
+                  frame(entry.bone),
+                ),
+              );
+            const ratio: number =
+              (AutoMovieEngineQuaternion.angle(
+                local,
+                source.rotations[index]!,
+              ) *
+                180) /
+              Math.PI /
+              tolerance.rotation;
+            if (ratio > excess) excess = ratio;
+          },
+        );
+        const root: IAutoMovieTransform | null = source.keyframe.pose.root;
+        if (root !== null) {
+          const at: IAutoMovieVector3 = pose.root!.translation;
+          const ratio: number =
+            Math.hypot(
+              at.x - root.translation.x,
+              at.y - root.translation.y,
+              at.z - root.translation.z,
+            ) / tolerance.translation;
+          if (ratio > excess) excess = ratio;
+        }
+        return excess;
+      };
+    },
+  );
+  motion.keyframes = knots.map(
+    (index: number): IAutoMovieKeyframe => candidates[index]!.keyframe,
+  );
+  return motion;
+}
+
+/*
+ * The reference rate of a cubic-spline clip's grid, samples per second.
+ */
+const DEFAULT_SAMPLE_RATE: number = 120;
+
+/*
+ * The default bound of a cubic-spline lowering: the resolution to which the
+ * engine resolves a joint's angle, and 0.1 mm, finer than every clearance and
+ * contact verdict, which read millimetres.
+ */
+const DEFAULT_TOLERANCE: IAutoMovieMotionKeyTolerance = {
+  rotation: AutoMovieEngineRomTolerance,
+  translation: 1e-4,
+};
+
+/*
+ * One source instant lowered.
+ */
+interface ILowered {
+  /*
+   * The clinical keyframe at that instant.
+   */
+  keyframe: IAutoMovieKeyframe;
+
+  /*
+   * Per mapped bone in canonical order, the source's local rotation the
+   * keyframe's joint was decomposed from.
+   */
+  rotations: IAutoMovieQuaternion[];
 }
 
 function rootTransform(

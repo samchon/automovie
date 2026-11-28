@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { SEAT_BANDS } from "./constants/SEAT_BANDS";
-import { SEAT_KINDS, SEAT_UNITS, createSeat } from "./internal/createSeat";
+import { createSeat } from "./internal/createSeat";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
 export namespace AutoMovieArchetypeSeat {
@@ -11,9 +11,9 @@ export namespace AutoMovieArchetypeSeat {
    * The origin is on the floor under the seat's centre. The `seat` frame is at
    * the top of the front edge and faces `+Z`. A bench or sofa has one shared
    * contact that defaults to two places. For zero-based place `k` of `n`, use
-   * `site("seat", (k + 0.5) / n)`. The sites run from the sitter's right to left.
-   * A stool's contact uses the square around its round seat. Its stable central
-   * site is `site("seat")`.
+   * `site("seat", (k + 0.5) / n)`. The sites run from the sitter's right to
+   * left. A stool's contact uses the square around its round seat. Its stable
+   * central site is `site("seat")`.
    *
    * @example
    *   const chair = AutoMovieArchetypeSeat.create({ kind: "dining" }, 31);
@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeSeat {
     | "sofa";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = SEAT_KINDS;
+  export const KINDS: readonly Kind[] = createSeat.KINDS;
 
   /**
    * The affordance ids:
@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeSeat {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SEAT_UNITS;
+  > = createSeat.UNITS;
 
   /** Selects a seat and any fixed dimensions for that kind. */
   export type IParams = ISingleParams | ISharedSeatParams;

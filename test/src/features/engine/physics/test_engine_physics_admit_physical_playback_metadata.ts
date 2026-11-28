@@ -179,7 +179,7 @@ export function test_engine_physics_admit_physical_playback_metadata(): void {
  */
 function header(): IAutoMoviePhysicalPlayback.IHeader {
   return {
-    format: 1,
+    format: 2,
     protocol: "unit",
     identity: "unit",
     duration: 1,
@@ -189,6 +189,8 @@ function header(): IAutoMoviePhysicalPlayback.IHeader {
     recovery: {},
     ownership: [{ body: "body", bone: "root", seconds: 0, kind: "dynamic" }],
     supportWrenches: [],
+    impulses: [],
+    held: [],
   };
 }
 

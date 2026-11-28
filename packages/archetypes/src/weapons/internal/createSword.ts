@@ -74,6 +74,7 @@ export function createSword(
     AutoMovieArchetypeSword.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "metal",
     id: params.id,
     name: SwordRecipe.NAMES[kind],
     draw,

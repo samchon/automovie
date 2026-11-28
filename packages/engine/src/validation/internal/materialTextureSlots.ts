@@ -5,7 +5,7 @@ import {
   type IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
 } from "@automovie/interface";
 
-import { normalizeMaterialTextureBinding } from "../../render/internal/materialTextureBinding";
+import { materialTextureBinding } from "../../render/internal/materialTextureBinding";
 
 /*
  * Enumerate present baseColor, metalRough, normal, detailNormal, occlusion,
@@ -25,7 +25,7 @@ export function materialTextureSlots(
     if (binding !== null && binding !== undefined)
       slots.push({
         path,
-        reference: normalizeMaterialTextureBinding(binding, colorSpace),
+        reference: materialTextureBinding.normalize(binding, colorSpace),
         colorSpace,
       });
   }

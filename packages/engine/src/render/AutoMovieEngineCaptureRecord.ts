@@ -406,7 +406,8 @@ function readCell(
 }
 
 /*
- * Check the full cell metadata retained for round comparison.
+ * Check the full cell metadata retained for round comparison, including the
+ * build-up stage a staged round pairs its cells by.
  */
 function isComparisonCell(
   value: unknown,
@@ -421,6 +422,7 @@ function isComparisonCell(
     !isCount(row.row) ||
     !isCount(row.column) ||
     !isNullableString(row.label) ||
+    (row.stage !== undefined && typeof row.stage !== "string") ||
     selection === null ||
     !isStrings(selection.parts) ||
     !(

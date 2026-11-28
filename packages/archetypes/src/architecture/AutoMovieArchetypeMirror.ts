@@ -20,14 +20,14 @@ export namespace AutoMovieArchetypeMirror {
    * face toward `+Z`, the bottom of its reflecting surface at the standard's
    * height. A standing mirror stands on the floor at the origin, its panel
    * upright facing `+Z` on two feet running front to back. `face` is the
-   * reflecting surface, a surface a person stands before and looks into, its `+Y`
-   * out of the glass.
+   * reflecting surface, a surface a person stands before and looks into, its
+   * `+Y` out of the glass.
    *
    * @param params The kind, a wall mirror's size and any dimension the author
    *   fixes.
-   * @param seed The seed that draws a wall mirror's size when it is not given and
-   *   every dimension left free inside its band; absent, the first size and the
-   *   middle of each band.
+   * @param seed The seed that draws a wall mirror's size when it is not given
+   *   and every dimension left free inside its band; absent, the first size and
+   *   the middle of each band.
    * @returns The mirror.
    * @throws {AutoMovieArchetypeRefusal} For a size Bobrick does not list or one
    *   named for a standing mirror, a fixed dimension outside its band, or one
@@ -65,6 +65,7 @@ export namespace AutoMovieArchetypeMirror {
       AutoMovieArchetypeMirror.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "glass",
       id: params.id,
       name:
         size.name === undefined

@@ -34,6 +34,7 @@ export function createTrafficCone(
       "composite",
       params,
       seed,
+      "plastic",
     );
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = d.height!;

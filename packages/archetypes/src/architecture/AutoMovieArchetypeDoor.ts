@@ -14,28 +14,28 @@ export namespace AutoMovieArchetypeDoor {
   /**
    * Creates a framed door with a moving leaf and matching hand contacts.
    *
-   * The default is a right-hinged leaf with a lever. Select `sliding` to produce
-   * a translating leaf with a pull bar on each face.
+   * The default is a right-hinged leaf with a lever. Select `sliding` to
+   * produce a translating leaf with a pull bar on each face.
    *
-   * The door stands in the `XY` plane with its threshold's middle at the origin.
-   * A hinged leaf opens toward `+Z`, the side it is pulled from, about the
-   * `hinge` on the side `hinge` names as seen from there; a sliding leaf runs
-   * toward that side. The leaf, its hardware and the hardware's affordances all
-   * move with the articulation, so a hand on the handle follows the leaf's arc.
-   * The two levers or knobs share one spindle, the `latch`, a `knob` articulation
-   * on the leaf: its travel presses both levers down or turns both knobs to draw
-   * the latch.
+   * The door stands in the `XY` plane with its threshold's middle at the
+   * origin. A hinged leaf opens toward `+Z`, the side it is pulled from, about
+   * the `hinge` on the side `hinge` names as seen from there; a sliding leaf
+   * runs toward that side. The leaf, its hardware and the hardware's
+   * affordances all move with the articulation, so a hand on the handle follows
+   * the leaf's arc. The two levers or knobs share one spindle, the `latch`, a
+   * `knob` articulation on the leaf: its travel presses both levers down or
+   * turns both knobs to draw the latch.
    *
-   * `pull` and `push` are where a hand takes the door from the `+Z` and the `-Z`
-   * side. The fixed `aperture` describes the clear opening, while the `push` and
-   * `pull` frames follow the moving hardware.
+   * `pull` and `push` are where a hand takes the door from the `+Z` and the
+   * `-Z` side. The fixed `aperture` describes the clear opening, while the
+   * `push` and `pull` frames follow the moving hardware.
    *
    * @param params The kind, the hinge side, the hardware, the leaf's standard
    *   sizes, a latch's backset, a lever's style and any dimension the author
    *   fixes.
    * @param seed The seed that draws each size and style not given and every
-   *   dimension left free inside its band; absent, the first of each list and the
-   *   middle of each band.
+   *   dimension left free inside its band; absent, the first of each list and
+   *   the middle of each band.
    * @returns The door.
    * @throws {AutoMovieArchetypeRefusal} For a size or style the standard or the
    *   maker does not list, a backset or lever named for hardware without one, a
@@ -105,6 +105,7 @@ export namespace AutoMovieArchetypeDoor {
       AutoMovieArchetypeDoor.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: kind === "sliding" ? "sliding door" : "hinged door",
       draw,

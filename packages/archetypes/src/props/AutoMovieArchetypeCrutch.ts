@@ -48,6 +48,7 @@ export namespace AutoMovieArchetypeCrutch {
       name: "forearm crutch",
       id: params.id,
       material: "composite",
+      acoustic: "metal",
       draw,
     });
     const v: typeof AutoMovieEngineVector3.create =

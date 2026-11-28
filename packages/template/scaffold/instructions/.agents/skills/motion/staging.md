@@ -12,6 +12,8 @@ Read each beat's action, dialogue and [record](../story/layers/notation.md#recor
 
 Stage movement between named zones and landmarks. Resolve coordinates in the set entity.
 
+Route a walk through a built set with `AutoMovieEngineBuiltRoute.plan` from `@automovie/engine`. Pass each walker's radius and height, the shot second it walks at and any staged obstacles, then pass its waypoints to the path walk or the crowd goal. Choose the gait from each leg. Fix a refusal at the set record or the blocking it names. Never hand-place points around it.
+
 Use [composition](compose/composition.md#choosing-movement) for each person's actions and reactions. Preserve authored pauses and anticipation.
 
 Give each person purposeful behavior, including off camera. Preserve authored stillness and return missing actions to their [story owner](../story/correction/repair.md#upstream-defects).

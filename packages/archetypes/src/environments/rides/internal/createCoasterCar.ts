@@ -49,6 +49,7 @@ export function createCoasterCar(id: string = "coaster-car"): IAutoMovieModel {
     id,
     name: "Scenic coaster car",
     origin: "generated",
+    acoustic: "metal",
     asset: null,
     skeleton: null,
     body: null,

@@ -1,4 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBuiltEnvironment, AutoMovieEngineMath, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineFilm, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+  AutoMovieEngineFilm,
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
@@ -110,7 +118,9 @@ export function assembleBuilding(
     }
   }
   return {
-    ...AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(assembly.environment),
+    ...AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
+      assembly.environment,
+    ),
     anchors: assembly.anchors,
     ...(assembly.props.length === 0 ? {} : { props: assembly.props }),
     ...(assembly.clips.length === 0 ? {} : { objectMotions: assembly.clips }),
@@ -192,10 +202,9 @@ function addWall(
   });
   for (const binding of wall.openings)
     addOpening(assembly, level, id, width, thickness, binding, local, context);
-  const cut: ReturnType<typeof AutoMovieEngineBuiltEnvironment.boundaryWallCut> = AutoMovieEngineBuiltEnvironment.boundaryWallCut(
-    assembly.environment,
-    id,
-  );
+  const cut: ReturnType<
+    typeof AutoMovieEngineBuiltEnvironment.boundaryWallCut
+  > = AutoMovieEngineBuiltEnvironment.boundaryWallCut(assembly.environment, id);
   const center: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     local,
     frame(AutoMovieEngineVector3.create(width / 2, level.height / 2, 0)),
@@ -261,7 +270,10 @@ function addOpening(
       `opening "${id}" does not fit its wall's width, clear height or end joints`,
     );
   const facing: IAutoMovieQuaternion = turn
-    ? AutoMovieEngineQuaternion.fromAxisAngle(AutoMovieEngineVector3.create(0, 1, 0), 180)
+    ? AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineVector3.create(0, 1, 0),
+        180,
+      )
     : AutoMovieEngineQuaternion.identity();
   const datum: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     local,
@@ -282,7 +294,10 @@ function addOpening(
       ["head", clearCenter, clearHeight],
     ] as const)
       assembly.anchors[`${leafKey}/clear/${edge}`] =
-        AutoMovieArchetypeFrame.compose(world, frame(AutoMovieEngineVector3.create(x, y, 0)));
+        AutoMovieArchetypeFrame.compose(
+          world,
+          frame(AutoMovieEngineVector3.create(x, y, 0)),
+        );
   assembly.environment.openings.push({
     id: leafKey,
     kind: opening.kind,
@@ -333,7 +348,8 @@ function addOpening(
 
 /*
  * Let the opening's own clear footprint bridge the wall's depth at sill
- * elevation.
+ * elevation, and join an indoor room pair through it by a passage connector.
+ * Both open at `availableFrom` when it is given.
  */
 function addThreshold(
   assembly: IAssembly,
@@ -362,14 +378,20 @@ function addThreshold(
         thickness,
       ).map(
         (point: IAutoMoviePlanarPoint): IAutoMovieVector3 =>
-          AutoMovieEngineFilm.placeTransformedPoint(world, AutoMovieEngineVector3.create(point.x, 0, point.y)),
+          AutoMovieEngineFilm.placeTransformedPoint(
+            world,
+            AutoMovieEngineVector3.create(point.x, 0, point.y),
+          ),
       ),
       height: { kind: "constant", value: world.translation.y },
       ...(availableFrom === undefined ? {} : { availableFrom }),
     },
   });
   assembly.environment.walkable.push(id);
-  if (toRoom !== null && availableFrom === undefined) {
+  // A swinging door's passage opens with its threshold, when the leaf clears
+  // the doorway, so a route planned before then finds it closed rather than
+  // finding no way through at all.
+  if (toRoom !== null) {
     const connector: IAutoMovieBuiltConnector = {
       id: opening,
       kind: "passage",
@@ -378,11 +400,15 @@ function addThreshold(
       bidirectional: true,
       route: [-thickness / 2, thickness / 2].map(
         (z: number): IAutoMovieVector3 =>
-          AutoMovieEngineFilm.placeTransformedPoint(world, AutoMovieEngineVector3.create(center, 0, z)),
+          AutoMovieEngineFilm.placeTransformedPoint(
+            world,
+            AutoMovieEngineVector3.create(center, 0, z),
+          ),
       ),
       width,
       clearHeight: clearance,
       elements: [],
+      ...(availableFrom === undefined ? {} : { availableFrom }),
     };
     assembly.environment.connectors.push(connector);
   }
@@ -494,7 +520,10 @@ function rectangle(
 function horizontalPlate(y: number): IAutoMovieTransform {
   return frame(
     AutoMovieEngineVector3.create(0, y, 0),
-    AutoMovieEngineQuaternion.fromAxisAngle(AutoMovieEngineVector3.create(1, 0, 0), 90),
+    AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineVector3.create(1, 0, 0),
+      90,
+    ),
   );
 }
 
@@ -505,5 +534,9 @@ function frame(
   translation: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity(),
 ): IAutoMovieTransform {
-  return { translation, rotation, scale: AutoMovieEngineVector3.create(1, 1, 1) };
+  return {
+    translation,
+    rotation,
+    scale: AutoMovieEngineVector3.create(1, 1, 1),
+  };
 }

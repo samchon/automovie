@@ -8,14 +8,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanTouch } from "@automovie/motions";
-import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
+import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SCENES } from "../src/scenes/SCENES";
 import { SceneTake } from "../src/scenes/SceneTake";
 import type { IScene } from "../src/scenes/structures/IScene";
+import type { checkSceneTakes } from "./checkSceneTakes";
 
 const { AutoMovieMotionHumanTouchEffector, touchEffectors } =
   AutoMovieMotionHumanTouch;
@@ -40,67 +42,83 @@ const PLANTED: number = 0.005;
 
 /**
  * Verify that the staged low five meets and the next two celebration beats
- * remain reachable on the two published body combinations. Master's Victory
- * Lap celebrates with a fist bump; this scene keeps the original low five.
+ * remain reachable on the two published body combinations. Master's Victory Lap
+ * celebrates with a fist bump; this scene keeps the original low five.
  *
  * Scenarios:
+ *
  * 1. Both palms arrive together at no more than the 10-mm site bound.
  * 2. The runner-up begins the thumbs-up after the meeting and its raised hand
  *    stays over two planted feet. The third athlete reaches the firm press.
  * 3. A runner-up moved 1.2 m away refuses the low five.
+ *
+ * Scenarios 1 and 2 read each body combination's take as its job plays it; the
+ * probe plays scenario 3.
  */
-export function checkVictoryLap(): void {
-  const scene: IScene = SCENES.find(
-    (item: IScene): boolean => item.id === "victory-lap-low-five",
-  )!;
-  for (const take of [scene.takes[0]!, scene.takes[2]!]) {
-    const built: PlaygroundPerformance.IBuilt = PlaygroundPerformance.build(
-      SceneTake.apply(scene.composition!, take),
-    );
-    const winner: IArrival = arrival(built, "w1");
-    const runnerUp: IArrival = arrival(built, "w2");
-    assert(Math.abs(winner.time - runnerUp.time) <= 1e-7, take.label);
-    assert(AutoMovieEngineVector3.distance(winner.point, runnerUp.point) <= MEET, take.label);
+export namespace checkVictoryLap {
+  /** The played takes scenarios 1 and 2 read: the two published bodies. */
+  export const READERS: readonly checkSceneTakes.IReader[] = [
+    { scene: "victory-lap-low-five", takes: [0, 2], read },
+  ];
 
-    const thumbs: IAutoMovieMotionHumanSegment = built.performance
-      .segments("w2")
-      .find(
-        (segment: IAutoMovieMotionHumanSegment): boolean =>
-          segment.name === "thumbsUp",
-      )!;
-    assert(thumbs.start > runnerUp.time, take.label);
-    const pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      built.performance.bones(
-        "w2",
-        (cue(thumbs, "strokeStart") + cue(thumbs, "strokeEnd")) / 2,
-      );
-    const home: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      built.performance.bones("w2", built.performance.duration);
-    assert(
-      pose.get("rightHand")!.worldPosition.y >
-        home.get("rightHand")!.worldPosition.y + RAISED,
-      take.label,
+  /** Scenario 3. */
+  export function probe(): void {
+    const scene: IScene = SCENES.find(
+      (item: IScene): boolean => item.id === "victory-lap-low-five",
+    )!;
+    const impossible: IPlaygroundComposition = SceneTake.apply(
+      scene.composition!,
+      scene.takes[0]!,
     );
-    for (const side of ["left", "right"] as const)
-      assert(
-        HumanFoot.sockets(thumbs.context.body, pose, side).some(
-          (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-            Math.abs(socket.point.y) <= PLANTED,
-        ),
-        take.label,
-      );
-    assert.equal(built.performance.segments("w3").at(-1)!.name, "firmPress");
-    built.performance.bones("w3", built.performance.duration);
+    impossible.performers.find(
+      (person: IPlaygroundComposition.IPerformer): boolean =>
+        person.subject === "w2",
+    )!.x += 1.2;
+    assert.throws(() => PlaygroundPerformance.build(impossible), /lowFive/);
   }
-  const impossible: IPlaygroundComposition = SceneTake.apply(
-    scene.composition!,
-    scene.takes[0]!,
+}
+
+/** The low five and the next two beats on one played take. */
+function read(played: checkSceneTakes.IPlayed): void {
+  const label: string = played.take.label;
+  const performance: AutoMovieMotionHumanPerformance = played.performance;
+  const winner: IArrival = arrival(performance, "w1");
+  const runnerUp: IArrival = arrival(performance, "w2");
+  assert(Math.abs(winner.time - runnerUp.time) <= 1e-7, label);
+  assert(
+    AutoMovieEngineVector3.distance(winner.point, runnerUp.point) <= MEET,
+    label,
   );
-  impossible.performers.find(
-    (person: IPlaygroundComposition.IPerformer): boolean =>
-      person.subject === "w2",
-  )!.x += 1.2;
-  assert.throws(() => PlaygroundPerformance.build(impossible), /lowFive/);
+
+  const thumbs: IAutoMovieMotionHumanSegment = performance
+    .segments("w2")
+    .find(
+      (segment: IAutoMovieMotionHumanSegment): boolean =>
+        segment.name === "thumbsUp",
+    )!;
+  assert(thumbs.start > runnerUp.time, label);
+  const pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    performance.bones(
+      "w2",
+      (cue(thumbs, "strokeStart") + cue(thumbs, "strokeEnd")) / 2,
+    );
+  const home: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    performance.bones("w2", performance.duration);
+  assert(
+    pose.get("rightHand")!.worldPosition.y >
+      home.get("rightHand")!.worldPosition.y + RAISED,
+    label,
+  );
+  for (const side of ["left", "right"] as const)
+    assert(
+      HumanFoot.sockets(thumbs.context.body, pose, side).some(
+        (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
+          Math.abs(socket.point.y) <= PLANTED,
+      ),
+      label,
+    );
+  assert.equal(performance.segments("w3").at(-1)!.name, "firmPress");
+  performance.bones("w3", performance.duration);
 }
 
 /** The film second of a segment's named event. */
@@ -116,10 +134,10 @@ function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
 
 /** Read one athlete's displayed right palm at the low five's meeting. */
 function arrival(
-  built: PlaygroundPerformance.IBuilt,
+  performance: AutoMovieMotionHumanPerformance,
   subject: string,
 ): IArrival {
-  const lowFive: IAutoMovieMotionHumanSegment = built.performance
+  const lowFive: IAutoMovieMotionHumanSegment = performance
     .segments(subject)
     .find(
       (segment: IAutoMovieMotionHumanSegment): boolean =>
@@ -130,7 +148,7 @@ function arrival(
     time,
     point: AutoMovieMotionHumanTouchEffector.point(
       lowFive.context.body,
-      built.performance.bones(subject, time),
+      performance.bones(subject, time),
       "right",
       touchEffectors.TABLE.palm,
     ),

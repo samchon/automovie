@@ -12,14 +12,15 @@ import { AutoMovieArchetypeExerciseBikeData } from "./internal/AutoMovieArchetyp
 /** Constructs the exercise bike archetype from its recipe. */
 export namespace AutoMovieArchetypeExerciseBike {
   /**
-   * A stationary exercise bike (an indoor cycle): a frame on a floor base with a
-   * saddle, a handlebar, a crank and two pedals.
+   * A stationary exercise bike (an indoor cycle): a frame on a floor base with
+   * a saddle, a handlebar, a crank and two pedals.
    *
-   * It stands with its bottom bracket over the origin and its front toward `+Z`,
-   * the rider facing `+Z`. The `crank` turns both arms, the left one (`+X`)
-   * straight up at rest and a positive travel pedalling forward; each pedal rides
-   * it and stays level. The rider sits astride the `saddle`, behind and above the
-   * bracket, and holds `leftGrip` and `rightGrip` at the handlebar's ends.
+   * It stands with its bottom bracket over the origin and its front toward
+   * `+Z`, the rider facing `+Z`. The `crank` turns both arms, the left one
+   * (`+X`) straight up at rest and a positive travel pedalling forward; each
+   * pedal rides it and stays level. The rider sits astride the `saddle`, behind
+   * and above the bracket, and holds `leftGrip` and `rightGrip` at the
+   * handlebar's ends.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -48,6 +49,7 @@ export namespace AutoMovieArchetypeExerciseBike {
       AutoMovieArchetypeExerciseBike.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: "exercise bike",
       draw,

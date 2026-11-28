@@ -50,6 +50,7 @@ export namespace AutoMovieArchetypeKayak {
       draw.dimensions(AutoMovieArchetypeKayak.BANDS);
     const builder: Build = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       name: "sit-inside kayak",
       id: params.id,
       draw,

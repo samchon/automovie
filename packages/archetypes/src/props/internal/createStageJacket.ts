@@ -53,6 +53,7 @@ export function createStageJacket(
     id: params.id,
     name: "short-sleeve stage jacket",
     material: "composite",
+    acoustic: "soft",
     draw,
   });
   const cloth: AutoMovieArchetypeBuilder.IOptions = { color: "#437b89" };

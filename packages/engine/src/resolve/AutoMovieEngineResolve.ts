@@ -19,9 +19,6 @@ import {
   type IAutoMovieSampledChannel,
   type IAutoMovieSceneToNodes,
   type IAutoMovieShotLightingInput,
-  type IAutoMovieSphere,
-  type IAutoMovieSpringDriver,
-  type IAutoMovieSpringState,
   type IAutoMovieTransform,
   type IAutoMovieValueDriver,
   type IAutoMovieVector3,
@@ -36,7 +33,6 @@ import { channelIsRotation as channelIsRotationImplementation } from "./internal
 import { channelKey as channelKeyImplementation } from "./internal/channelKey";
 import { childrenIndex as childrenIndexImplementation } from "./internal/childrenIndex";
 import { composeScene as composeSceneImplementation } from "./internal/composeScene";
-import { createSpringState as createSpringStateImplementation } from "./internal/createSpringState";
 import { evaluateDrivenCurve as evaluateDrivenCurveImplementation } from "./internal/evaluateDrivenCurve";
 import { formatLightPointer as formatLightPointerImplementation } from "./internal/formatLightPointer";
 import { isLightProperty as isLightPropertyImplementation } from "./internal/isLightProperty";
@@ -54,7 +50,6 @@ import { resolveFrame as resolveFrameImplementation } from "./internal/resolveFr
 import { resolveShotLighting as resolveShotLightingImplementation } from "./internal/resolveShotLighting";
 import { resolveWorldDrivers as resolveWorldDriversImplementation } from "./internal/resolveWorldDrivers";
 import { sceneToNodes as sceneToNodesImplementation } from "./internal/sceneToNodes";
-import { stepSpring as stepSpringImplementation } from "./internal/stepSpring";
 import { validateInfluence as validateInfluenceImplementation } from "./internal/validateInfluence";
 
 /** Public operations for Auto Movie Engine Resolve. */
@@ -97,17 +92,6 @@ export namespace AutoMovieEngineResolve {
   }
 
   /**
-   * Create an empty mutable spring state for one sequence of frame reads.
-   *
-   * Keep the returned state with its caller. It stores previous joint
-   * positions, moving-centre history and the joints updated by the spring
-   * pass.
-   */
-  export function createSpringState(): IAutoMovieSpringState {
-    return createSpringStateImplementation();
-  }
-
-  /**
    * Create rest-pose nodes for an admitted skeleton, under one synthetic
    * identity group.
    *
@@ -143,9 +127,8 @@ export namespace AutoMovieEngineResolve {
    *
    * Sample track values, bind profile references, evaluate value drivers and
    * apply channel limits before composing world matrices. Profile limits and
-   * drivers precede direct inputs. World drivers then update matrices, and
-   * springs advance only with supplied state. A later failure can follow
-   * earlier state writes.
+   * drivers precede direct inputs. World drivers then update matrices. A later
+   * failure can follow earlier matrix writes.
    */
   export function resolveFrame(
     input: IAutoMovieResolveInput,
@@ -172,9 +155,9 @@ export namespace AutoMovieEngineResolve {
    * world matrices.
    *
    * Producer order determines which updates later drivers read. Changed
-   * descendants are recomposed in the supplied child index. Springs and
-   * unsupported descriptors remain deferred. Aim and IK expect admitted
-   * nondegenerate geometry and use solver tolerances.
+   * descendants are recomposed in the supplied child index. Unsupported
+   * descriptors remain deferred. Aim and IK expect admitted nondegenerate
+   * geometry and use solver tolerances.
    */
   export function resolveWorldDrivers(
     drivers: IAutoMovieDriver[],
@@ -205,28 +188,6 @@ export namespace AutoMovieEngineResolve {
     props: IAutoMovieSceneToNodes.IProps,
   ): IAutoMovieNode[] {
     return sceneToNodesImplementation(props);
-  }
-
-  /**
-   * Advance a spring chain by one supplied time step using caller-owned world
-   * matrices and history.
-   *
-   * The root stays pinned. Later joints use Verlet inertia, gravity, stiffness
-   * and length projection, followed by any sphere collision projection. Joint
-   * rotations and scales remain in the world matrices. A collision can stretch
-   * a link after its length was projected.
-   *
-   * History follows the declared moving centre and ordered chain.
-   */
-  export function stepSpring(
-    d: IAutoMovieSpringDriver,
-    world: Map<string, number[]>,
-    state: IAutoMovieSpringState,
-    dt: number,
-    localById: Map<string, IAutoMovieTransform>,
-    colliders?: readonly IAutoMovieSphere[],
-  ): void {
-    stepSpringImplementation(d, world, state, dt, localById, colliders);
   }
 
   /**

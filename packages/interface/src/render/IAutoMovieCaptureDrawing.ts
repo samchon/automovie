@@ -1,6 +1,7 @@
 import type { IAutoMovieCaptureResolution } from "./IAutoMovieCaptureResolution";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionDroppedLabel } from "./IAutoMovieInspectionDroppedLabel";
+import type { IAutoMovieInspectionPick } from "./IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "./IAutoMovieInspectionTrail";
 import type { IAutoMovieRasterImage } from "./IAutoMovieRasterImage";
 import type { IAutoMovieRasterLabel } from "./IAutoMovieRasterLabel";
@@ -69,4 +70,10 @@ export interface IAutoMovieCaptureDrawing {
    * supplied. Capture retains their exact clocks and spatial units.
    */
   readonly motionTrails?: readonly IAutoMovieInspectionTrail[];
+
+  /**
+   * What lies under each point the cell's request picks, when the host supplies
+   * it.
+   */
+  readonly picks?: readonly IAutoMovieInspectionPick[];
 }

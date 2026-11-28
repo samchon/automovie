@@ -22,6 +22,9 @@ import { TestValidator } from "@nestia/e2e";
  * 1. Seeks at 0, 0.1, 0.25, 0.4 and 0.5 (on and between frames) equal the cache's,
  *    in time order.
  * 2. The same seeks reversed equal them too.
+ * 3. With first/limb at rest from frame 0 and second/trunk from frame 1, the
+ *    archive names those held runs, stores each held record once (nine of the
+ *    twelve), and the same seeks still equal the cache's.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies playback of every body and segment field at frame ticks and between them, independent of seek order.
  * @evidence contracts/development/testing.md#behavioral-verification Encodes and decodes a typed two-body cache whose reused bone names carry distinct per-frame values, then seeks in both directions.
@@ -87,4 +90,54 @@ export async function test_engine_physics_physical_playback(): Promise<void> {
       JSON.stringify(seconds.map((t: number) => reader.at(t))),
       JSON.stringify(seconds.map((t: number) => cache.at(t))),
     );
+
+  // 3. first/limb rests from frame 0 and second/trunk from frame 1.
+  for (const [body, bone, from] of [
+    ["first", "limb", 0],
+    ["second", "trunk", 1],
+  ] as const) {
+    const rest: IAutoMoviePhysicalSegmentState = {
+      ...cache.frames[from]!.bodies[body]![bone]!,
+      velocity: { x: 0, y: 0, z: 0 },
+      angularVelocity: { x: 0, y: 0, z: 0 },
+    };
+    for (let frame: number = from; frame <= duration * rate; frame++)
+      cache.frames[frame]!.bodies[body]![bone] = structuredClone(rest);
+  }
+  const archive: Uint8Array<ArrayBuffer> =
+    await AutoMovieEnginePhysicalPlayback.encode(cache, bytes);
+  const budget: AutoMovieEnginePhysicalPlayback.IDecodeBudget = {
+    maximumBytes: bytes,
+    maximumFrames: duration * rate + 1,
+    maximumSegments: bodies.length * bones.length,
+  };
+  const decoded: Awaited<
+    ReturnType<typeof AutoMovieEnginePhysicalPlayback.decodeResult>
+  > = await AutoMovieEnginePhysicalPlayback.decodeResult(
+    archive,
+    cache.identity,
+    budget,
+  );
+  const resting: IAutoMoviePhysicalPlayback =
+    await AutoMovieEnginePhysicalPlayback.decode(
+      archive,
+      cache.identity,
+      budget,
+    );
+  TestValidator.equals(
+    "held records are stored once and read as the cache reads them",
+    {
+      held: decoded.header.held,
+      records: (archive.length - decoded.offset - 32) / (13 * 8),
+      reads: JSON.stringify(seeks.map((t: number) => resting.at(t))),
+    },
+    {
+      held: [
+        { segment: 1, from: 0, to: 2 },
+        { segment: 2, from: 1, to: 2 },
+      ],
+      records: 3 * bodies.length * bones.length - 3,
+      reads: JSON.stringify(seeks.map((t: number) => cache.at(t))),
+    },
+  );
 }

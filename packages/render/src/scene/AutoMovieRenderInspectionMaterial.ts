@@ -15,6 +15,12 @@ export namespace AutoMovieRenderInspectionMaterial {
     mesh: THREE.Mesh;
     /** Path matched by request colour patterns. */
     path: string;
+    /**
+     * The mesh's stable identity path, which colour patterns also match: its
+     * path read with the model and part ids that display names replaced. Absent
+     * when it equals `path`.
+     */
+    identity?: string;
   }
   /** Request colour assignments and their drawn meshes. */
   export interface IColorObjectsProps {

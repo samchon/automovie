@@ -21,9 +21,9 @@ import { AutoMovieMotionHumanAuditPartner } from "../../packages/motions/src/aud
 import { HumanHand } from "../../packages/motions/src/posture/internal/HumanHand";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
-import { SceneTake } from "../src/scenes/SceneTake";
 import { SCENES_DAILY } from "../src/scenes/data/SCENES_DAILY";
 import type { IScene } from "../src/scenes/structures/IScene";
+import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** The face contact allowance in metres from the kiss law. */
 const FACE: number = 0.005;
@@ -67,49 +67,48 @@ const PAIRS: readonly (readonly [string, string])[] = [
  * 4. No two friends pass into each other, and every segment boundary is
  *    continuous.
  * 5. Val moved 0.7 m away makes Tia's cheek kiss refuse on its region.
+ *
+ * Scenarios 1 to 4 read each of the four takes as its job plays it; the probe
+ * checks the scene's four takes and plays scenario 5.
  */
-export function checkFarewellScene(): void {
-  const scene: IScene | undefined = SCENES_DAILY.find(
-    (candidate: IScene): boolean => candidate.id === "farewell",
-  );
-  assert(scene?.composition);
-  const composition: IPlaygroundComposition = scene.composition;
-  assert.equal(scene.refusedUntil, undefined);
-  assert.equal(scene.takes.length, 4);
-  const failures: string[] = [];
-  for (const take of scene.takes) {
-    try {
-      checkTake(
-        PlaygroundPerformance.build(SceneTake.apply(composition, take))
-          .performance,
-        composition,
-      );
-    } catch (error: unknown) {
-      failures.push(
-        take.label +
-          ": " +
-          (error instanceof Error ? error.message : String(error)),
-      );
-    }
-  }
+export namespace checkFarewellScene {
+  /** The played takes scenarios 1 to 4 read: all four authored takes. */
+  export const READERS: readonly checkSceneTakes.IReader[] = [
+    {
+      scene: "farewell",
+      takes: [0, 1, 2, 3],
+      read: (played: checkSceneTakes.IPlayed): void =>
+        checkTake(played.performance, played.scene.composition!),
+    },
+  ];
 
-  const distant: IPlaygroundComposition = structuredClone(composition);
-  const val: IPlaygroundComposition.IPerformer | undefined =
-    distant.performers.find(
-      (person: IPlaygroundComposition.IPerformer): boolean =>
-        person.subject === "val",
+  /** The scene's four playing takes, and scenario 5. */
+  export function probe(): void {
+    const scene: IScene | undefined = SCENES_DAILY.find(
+      (candidate: IScene): boolean => candidate.id === "farewell",
     );
-  assert(val);
-  val.z += 0.7;
-  assert.throws(
-    () => PlaygroundPerformance.build(distant),
-    (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.performer === "tia" &&
-      error.act === "cheekKiss" &&
-      error.axis === "region",
-  );
-  assert.deepEqual(failures, []);
+    assert(scene?.composition);
+    const composition: IPlaygroundComposition = scene.composition;
+    assert.equal(scene.refusedUntil, undefined);
+    assert.equal(scene.takes.length, 4);
+
+    const distant: IPlaygroundComposition = structuredClone(composition);
+    const val: IPlaygroundComposition.IPerformer | undefined =
+      distant.performers.find(
+        (person: IPlaygroundComposition.IPerformer): boolean =>
+          person.subject === "val",
+      );
+    assert(val);
+    val.z += 0.7;
+    assert.throws(
+      () => PlaygroundPerformance.build(distant),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.performer === "tia" &&
+        error.act === "cheekKiss" &&
+        error.axis === "region",
+    );
+  }
 }
 
 /** Check one take's kisses, hand meetings, clearances and continuity. */

@@ -131,8 +131,11 @@ export namespace AutoMovieRenderInspectionGeometry {
     sliver: number | null;
     /** Whether an inspection kind is requested. */
     asks: (kind: string) => boolean;
-    /** Whether a path is hidden. */
-    hidden: (path: string) => boolean;
+    /**
+     * Whether a drawn mesh at a path is hidden, given the mesh so its stable
+     * identity can decide as well as its path.
+     */
+    hidden: (path: string, mesh: THREE.Mesh) => boolean;
   }
   /** Meshes found in the drawing and measurements retained by the request. */
   export interface IMeasureMeshesResult {

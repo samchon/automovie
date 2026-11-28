@@ -37,6 +37,7 @@ export function createFireHydrant(
       "composite",
       params,
       seed,
+      "metal",
     );
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = d.height!;

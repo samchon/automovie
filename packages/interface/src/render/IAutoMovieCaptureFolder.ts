@@ -40,6 +40,12 @@ export interface IAutoMovieCaptureFolder
   close(
     record: Omit<IAutoMovieCaptureCompleteRecord, "files" | "state">,
   ): Promise<IAutoMovieCaptureCompleteRecord>;
+
+  /**
+   * Delete one claimed file and forget it as written; an absent file is not an
+   * error. Reject unclaimed names.
+   */
+  remove(name: string): Promise<void>;
 }
 
 export namespace IAutoMovieCaptureFolder {

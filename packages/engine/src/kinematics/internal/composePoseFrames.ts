@@ -13,8 +13,10 @@ import type {
  * A bone's local rotation is its rest rotation times its articulation; its
  * world rotation is its parent's world rotation times that; and its world
  * position is its parent's world position plus the parent-rotated rest offset.
- * A bone with no parent stands under the given root. The rows are parent first,
- * so a parent's frame is complete when its child reads it. Scale is not read.
+ * A bone with no parent stands under the given root. The rows are in depth-first
+ * pre-order, which is parent first, so a parent's frame is complete when its
+ * child reads it, and a bone's subtree is the contiguous rows its span names
+ * (`ITables.spans`). Scale is not read.
  * Nothing is admitted or normalized: the articulations and the root are what an
  * admission wrote, and a component that is not a number propagates as
  * arithmetic gives it.
@@ -132,7 +134,11 @@ export function composePoseFrames(
  */
 export namespace composePoseFrames {
   /*
-   * One rooted rig as numeric rows, parent first.
+   * One rooted rig as numeric rows in depth-first pre-order: every bone is
+   * followed by its whole subtree before its next sibling, so the rows are
+   * parent first and each subtree is one contiguous interval (the nested set
+   * of Godot's `Skeleton3D::_update_bone_nested_set`, scene/3d/skeleton_3d.cpp,
+   * MIT).
    */
   export interface ITables {
     /*
@@ -149,6 +155,12 @@ export namespace composePoseFrames {
      * Each bone's parent row, -1 for a bone without one.
      */
     parents: Int32Array;
+
+    /*
+     * Each bone's subtree span: the bone at row r and its descendants are
+     * exactly the rows [r, r + spans[r]).
+     */
+    spans: Int32Array;
 
     /*
      * Each bone's rest rotation in its parent's frame, four numbers a bone (x,
@@ -199,6 +211,11 @@ export namespace composePoseFrames {
     parent: number;
 
     /*
+     * The count of rows of this bone's subtree, itself included.
+     */
+    span: number;
+
+    /*
      * The rest translation in the parent's frame, metres.
      */
     translation: IAutoMovieVector3;
@@ -210,7 +227,7 @@ export namespace composePoseFrames {
   }
 
   /*
-   * A rig's tables, built from its parent-first nodes.
+   * A rig's tables, built from its nodes in depth-first pre-order.
    */
   export function tables(nodes: readonly INode[]): ITables {
     const count: number = nodes.length;
@@ -218,12 +235,14 @@ export namespace composePoseFrames {
       count,
       names: nodes.map((node: INode): AutoMovieHumanoidBone => node.name),
       parents: new Int32Array(count),
+      spans: new Int32Array(count),
       rests: new Float64Array(4 * count),
       offsets: new Float64Array(3 * count),
     };
     for (let index: number = 0; index < count; ++index) {
       const node: INode = nodes[index]!;
       built.parents[index] = node.parent;
+      built.spans[index] = node.span;
       built.rests[4 * index] = node.rotation.x;
       built.rests[4 * index + 1] = node.rotation.y;
       built.rests[4 * index + 2] = node.rotation.z;

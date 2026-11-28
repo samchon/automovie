@@ -19,6 +19,7 @@ import { loadProductionModule } from "../../production/internal/loadProductionMo
 import { readRevisionImplementation } from "../../production/internal/readRevisionImplementation";
 import { AutoMovieCliCaptureHost } from "../AutoMovieCliCaptureHost";
 import type { AutoMovieCliCaptureTypes } from "../AutoMovieCliCaptureTypes";
+import { digestCaptureSource } from "./digestCaptureSource";
 import { readCaptureHostOptions } from "./readCaptureHostOptions";
 import { readRetainedFrames } from "./readRetainedFrames";
 import { readVideoPresentation } from "./readVideoPresentation";
@@ -37,7 +38,10 @@ import { sealWorldRoot } from "./sealWorldRoot";
  * `AutoMovieCliCaptureHost`, its module called with the JSON of `--props` when
  * given; with `--file` the file is probed by FFmpeg and captured by
  * `runVideoCapture`, its subject named by `subject` or the file's
- * name. Both write into `--out`, or `media/capture/<subject>`.
+ * name. Both write into `--out`, or `media/capture/<subject>`. A drawn capture
+ * in a git checkout journals its stills under the source `digestCaptureSource`
+ * gives, and with `--resume` reuses those an interrupted run proved and prints
+ * how many.
  *
  * It prints the folder and how many cells were drawn, the backend, every sheet,
  * every cell not drawn with its cause, each unmatched or changed comparison
@@ -117,6 +121,7 @@ export async function captureProduction(
   let backend: string;
   let folder: string;
   let sealed: sealWorldRoot.IWritten | undefined;
+  let reused: number = 0;
   const module: string | null = options.module;
   if (options.file !== null) {
     // A video file: probe it, then capture its own frames.
@@ -199,8 +204,31 @@ export async function captureProduction(
             options.worldRoot,
           );
     try {
+      // Every drawn capture journals its stills, so one interrupted without
+      // --resume can still be resumed; only a provable source journals.
+      const source: string | null = await digestCaptureSource({
+        root,
+        module,
+        props: options.props,
+        backend: host.backend,
+      });
+      if (options.resume && source === null)
+        throw new Error(
+          "Capture --resume needs the production in a git checkout, which proves the source each still was drawn from",
+        );
       record = await host.capture({
         request,
+        ...(source === null
+          ? {}
+          : {
+              resume: {
+                source,
+                reuse: options.resume,
+                reused: (): void => {
+                  reused++;
+                },
+              },
+            }),
         props:
           options.props === null
             ? null
@@ -239,6 +267,9 @@ export async function captureProduction(
   const lines: string[] = [
     `capture ${record.subject.name}: ${record.rows.length - failed.length} of ${record.rows.length} cells drawn into ${folder}`,
     `backend ${backend}`,
+    ...(options.resume
+      ? [`resumed ${reused} of ${record.rows.length} cells`]
+      : []),
     ...(sealed === undefined
       ? []
       : [`world root manifest ${sealed.file} sha256 ${sealed.sha256}`]),

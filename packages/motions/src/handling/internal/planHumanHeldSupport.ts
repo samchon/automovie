@@ -245,39 +245,47 @@ export function planHumanHeldSupport(
         posed,
         other,
       )(reached);
-      const separation: number = Math.min(
-        ...support.flatMap((a: heldSupportGrip.IMaterial): number[] =>
-          holding.map((b: heldSupportGrip.IMaterial): number =>
-            AutoMovieEnginePhysics.physicalShapePairDistance(
-              a.pose,
-              a.shape,
-              b.pose,
-              b.shape,
-            ),
-          ),
-        ),
-      );
-      const toolGap: number = Math.min(
-        ...support.flatMap((a: heldSupportGrip.IMaterial): number[] =>
-          used.colliders.map((b): number =>
+      // The reserve is the lesser of the grip's separation from the holding
+      // hand and its tool gap's margin. A candidate whose reserve falls below
+      // the bar (none, or the selected reserve) is refused whatever the other
+      // term reads, so the cheaper tool gap is read first and the separation
+      // stops at the first pair below the bar.
+      const bar: number = selected === undefined ? 0 : selected.reserve;
+      let toolGap: number = Infinity;
+      for (const a of support)
+        for (const b of used.colliders)
+          toolGap = Math.min(
+            toolGap,
             AutoMovieEnginePhysics.physicalShapePairDistance(
               a.pose,
               a.shape,
               b.frame,
               b.shape,
             ),
-          ),
-        ),
-      );
-      const reserve: number = Math.min(
-        separation,
-        AutoMovieMotionHumanAuditSkin.BUILT - Math.abs(toolGap),
-      );
+          );
+      let reserve: number =
+        AutoMovieMotionHumanAuditSkin.BUILT - Math.abs(toolGap);
+      if (reserve < bar) continue;
+      for (const a of support) {
+        for (const b of holding) {
+          reserve = Math.min(
+            reserve,
+            AutoMovieEnginePhysics.physicalShapePairDistance(
+              a.pose,
+              a.shape,
+              b.pose,
+              b.shape,
+            ),
+          );
+          if (reserve < bar) break;
+        }
+        if (reserve < bar) break;
+      }
       if (
-        reserve < 0 ||
+        reserve < bar ||
         (selected !== undefined &&
-          (reserve < selected.reserve ||
-            (reserve === selected.reserve && miss >= selected.miss)))
+          reserve === selected.reserve &&
+          miss >= selected.miss)
       )
         continue;
 

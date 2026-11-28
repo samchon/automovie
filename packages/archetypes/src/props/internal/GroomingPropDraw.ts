@@ -277,6 +277,7 @@ export namespace GroomingPropDraw {
     const builder: AutoMovieArchetypeBuilder<Id, Dimension> =
       new AutoMovieArchetypeBuilder({
         material: "composite",
+        acoustic: kind === "tissue" ? "soft" : "plastic",
         id: params.id,
         name: NAMES[kind],
         draw,

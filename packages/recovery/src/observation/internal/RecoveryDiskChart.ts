@@ -5,14 +5,8 @@ import type {
   IAutoMovieRecoveryDiskChart,
 } from "@automovie/interface";
 
-import {
-  type IRecoveryMeasuredChartFace,
-  measureRecoveryChartFace,
-} from "../../geometry/internal/measureRecoveryChartFace";
-import {
-  type IRecoveryChartIncidence,
-  prepareRecoveryChartIncidence,
-} from "../../geometry/internal/prepareRecoveryChartIncidence";
+import { measureRecoveryChartFace } from "../../geometry/internal/measureRecoveryChartFace";
+import { prepareRecoveryChartIncidence } from "../../geometry/internal/prepareRecoveryChartIncidence";
 import { prepareRecoveryDiskBoundary } from "../../geometry/internal/prepareRecoveryDiskBoundary";
 
 /*
@@ -88,7 +82,7 @@ export function RecoveryDiskChart(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangle: readonly [number, number, number],
   ): [number, number, number] {
-    const { normal: n, length }: IRecoveryMeasuredChartFace =
+    const { normal: n, length }: measureRecoveryChartFace.IMeasured =
       measureRecoveryChartFace(
         vertices,
         triangle,
@@ -99,7 +93,7 @@ export function RecoveryDiskChart(
     return [n[0] / length, n[1] / length, n[2] / length];
   }
   const normals: Readonly<AutoMovieVector3Tuple>[] = [];
-  const { edges, links }: IRecoveryChartIncidence =
+  const { edges, links }: prepareRecoveryChartIncidence.IIncidence =
     prepareRecoveryChartIncidence({
       vertices: input.verticesMm,
       triangles: input.triangles,
@@ -111,7 +105,7 @@ export function RecoveryDiskChart(
       onFace: (
         _face: number,
         _triangle: readonly [number, number, number],
-        { normal: direction, length }: IRecoveryMeasuredChartFace,
+        { normal: direction, length }: measureRecoveryChartFace.IMeasured,
       ): void => {
         normals.push([
           direction[0] / length,

@@ -65,6 +65,7 @@ export function StageTokenConstruction(
           : kind === "stone"
             ? "stone"
             : "composite",
+    acoustic: "metal",
     id: params.id,
     name: NAMES[kind],
     draw,

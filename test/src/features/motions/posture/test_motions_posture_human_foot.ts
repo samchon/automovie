@@ -54,6 +54,9 @@ const ROUNDING: number = 1e-9;
  *    height; the prepared readers agree with the direct ones.
  * 7. Standing, every base point is within `BEARING` of the lowest, and the left
  *    foot's base alone is the leading part of both feet's.
+ * 8. A body's outline and sole reader are made once per side: a second read
+ *    returns the same outline and reader, the right foot has its own, and each
+ *    sole read still returns new points.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines rig foot rotations, sole anchors and bearing geometry, including prepared placement reads.
  * @evidence contracts/development/testing.md#behavioral-verification Tests heading, pitch, roll, ball pivot, edge, heel-off and bearing points on a posed rig with authored sockets.
@@ -221,5 +224,18 @@ export async function test_motions_posture_human_foot(): Promise<void> {
         (p: IAutoMovieVector3): boolean =>
           p.y - floor <= HumanFoot.BEARING + ROUNDING,
       ),
+  );
+
+  // 8. Made once per body and side.
+  const reader: ReturnType<typeof HumanFoot.prepareSole> =
+    HumanFoot.prepareSole(body, "left");
+  TestValidator.predicate(
+    "the outline and the sole reader are made once per side",
+    HumanFoot.outline(body, "left") === HumanFoot.outline(body, "left") &&
+      HumanFoot.outline(body, "right") !== HumanFoot.outline(body, "left") &&
+      HumanFoot.prepareSole(body, "left") === reader &&
+      HumanFoot.prepareSole(body, "right") !== reader &&
+      reader(rocked) !== reader(rocked) &&
+      HumanFoot.sole(body, "left", rocked) !== sole,
   );
 }

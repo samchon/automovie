@@ -1,5 +1,3 @@
-import type { AutoMovieEngineFilmTypes } from "../AutoMovieEngineFilmTypes";
-
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieActionCall,
@@ -14,13 +12,16 @@ import type {
   IAutoMovieSceneNode,
   IAutoMovieSkeleton,
   IAutoMovieStagedSet,
+  IAutoMovieTrack,
   IAutoMovieTransform,
+  IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import type { AutoMovieEngineFilmTypes } from "../AutoMovieEngineFilmTypes";
 import { bakedTransformFromClipsAt } from "./bakedTransformFromClipsAt";
 import { compileAttach } from "./compileAttach";
 import { handoffEvents } from "./handoffEvents";
@@ -57,7 +58,8 @@ import { handoffEvents } from "./handoffEvents";
 export function coupleObjects(
   props: AutoMovieEngineFilmTypes.ICoupleObjectsProps,
 ): IAutoMovieCoupleObjects.IResult {
-  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const claimed: Set<string> = new Set(
     props.attachments.flatMap((job: IAutoMovieAttachJob): string[] =>
       childrenOf(job.action),
@@ -264,9 +266,6 @@ function bakeAttachFollows(
       job.action.duration === "auto"
         ? context.duration
         : Math.min(job.action.start + job.action.duration, context.duration);
-    events.push(
-      ...handoffEvents(child, parent, job.action.start, end, job.index),
-    );
     // The action scan admitted only a staged, rigged parent.
     const baked: IAutoMovieClip = compilePreparedAttach(context, {
       child,
@@ -279,9 +278,20 @@ function bakeAttachFollows(
       start: job.action.start,
       duration: end - job.action.start,
       shotDuration: context.duration,
-      jointAxes: context.jointAxes?.(parent) ?? AutoMovieEngineHumanoidJointAxes,
+      jointAxes:
+        context.jointAxes?.(parent) ?? AutoMovieEngineHumanoidJointAxes,
       restFrames: context.restFrames?.(parent),
     });
+    events.push(
+      ...handoffEvents(
+        child,
+        parent,
+        job.action.start,
+        end,
+        job.index,
+        handoffVelocities(baked),
+      ),
+    );
     context.keep(
       child,
       occurrence === 0
@@ -337,10 +347,51 @@ function bakeMountFollow(
       start: 0,
       duration: context.duration,
       shotDuration: context.duration,
-      jointAxes: context.jointAxes?.(parent) ?? AutoMovieEngineHumanoidJointAxes,
+      jointAxes:
+        context.jointAxes?.(parent) ?? AutoMovieEngineHumanoidJointAxes,
       restFrames: context.restFrames?.(parent),
     }),
   );
+}
+
+/*
+ * The child's velocity at both ends of one baked follow: the first and last key
+ * steps of its translation track.
+ *
+ * compileAttach keys the follow linearly, so each step's displacement over its
+ * span is exactly the clip's velocity inside it. The first step is the hand's
+ * motion as it takes the child, which stood still until then; the last is the
+ * motion the child leaves the hand with. compileAttach always emits both ends,
+ * but a follow of zero duration keys them at one second and has no velocity.
+ */
+function handoffVelocities(baked: IAutoMovieClip): handoffEvents.IVelocities {
+  const track: IAutoMovieTrack = baked.tracks.find(
+    (candidate: IAutoMovieTrack): boolean =>
+      candidate.channel.kind === "node" &&
+      candidate.channel.path === "translation",
+  )!;
+  const last: number = track.times.length - 1;
+  if (track.times[last] === track.times[0]) return {};
+  return {
+    grab: keyStepVelocity(track, 0),
+    release: keyStepVelocity(track, last - 1),
+  };
+}
+
+/*
+ * The velocity of a linear vector track between key `index` and the next.
+ */
+function keyStepVelocity(
+  track: IAutoMovieTrack,
+  index: number,
+): IAutoMovieVector3 {
+  const seconds: number = track.times[index + 1]! - track.times[index]!;
+  const at: number = index * 3;
+  return {
+    x: (track.values[at + 3]! - track.values[at]!) / seconds,
+    y: (track.values[at + 4]! - track.values[at + 1]!) / seconds,
+    z: (track.values[at + 5]! - track.values[at + 2]!) / seconds,
+  };
 }
 
 /*

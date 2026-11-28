@@ -19,8 +19,8 @@ export namespace AutoMovieArchetypeGate {
    *
    * @param params Required gate kind, optional lane selection and scene ID, and
    *   applicable dimensions. The default ID is `gate`.
-   * @param seed Numeric seed for omitted settings. Omission uses lane `457` for a
-   *   turnstile or `615` for a speed gate and the band midpoints.
+   * @param seed Numeric seed for omitted settings. Omission uses lane `457` for
+   *   a turnstile or `615` for a speed gate and the band midpoints.
    * @returns The static barrier, nominal aperture and cabinet top surface.
    * @throws {AutoMovieArchetypeRefusal} If a kind, lane or fixed value is
    *   inadmissible.
@@ -57,6 +57,7 @@ export namespace AutoMovieArchetypeGate {
       AutoMovieArchetypeGate.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `${kind === "turnstile" ? "turnstile" : "speed gate"} ${model.name} mm`,
       draw,

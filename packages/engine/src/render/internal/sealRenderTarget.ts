@@ -136,6 +136,6 @@ interface ISealRenderTargetSettings {
   height: number;
   pixelRatio: number;
   shadows: boolean;
-  toneMapping: "none" | "acesFilmic";
+  toneMapping: IAutoMovieRenderTargetSettings["toneMapping"];
   exposure: number;
 }

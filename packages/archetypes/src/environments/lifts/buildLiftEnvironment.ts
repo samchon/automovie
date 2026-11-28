@@ -477,6 +477,7 @@ function isolated(
     id,
     name: null,
     origin: "generated",
+    acoustic: "metal",
     parts,
     skeleton: null,
     body: null,

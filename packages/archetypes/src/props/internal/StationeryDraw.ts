@@ -267,6 +267,7 @@ export namespace StationeryDraw {
     const builder: AutoMovieArchetypeBuilder<Id, Dimension> =
       new AutoMovieArchetypeBuilder({
         material: kind === "paper" || kind === "map" ? "paper" : "composite",
+        acoustic: kind === "paper" || kind === "map" ? "soft" : "plastic",
         id: params.id,
         name: NAMES[kind],
         draw,

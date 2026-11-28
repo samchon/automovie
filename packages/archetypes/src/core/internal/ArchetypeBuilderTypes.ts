@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieAcousticMaterial,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrawSession } from "../AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeFriction } from "../AutoMovieArchetypeFriction";
@@ -34,6 +37,14 @@ export namespace ArchetypeBuilderTypes {
      * received from an untyped caller rather than inferring them.
      */
     material: AutoMovieArchetypeMaterial.Kind;
+
+    /*
+     * The class the model sounds as when struck. A homogeneous material
+     * already gives it (AutoMovieArchetypeMaterial.ACOUSTIC); a `composite`
+     * producer declares the class of what a contact strikes, its heaviest or
+     * outermost rigid member, since no single material speaks for the whole.
+     */
+    acoustic?: AutoMovieAcousticMaterial;
   }
 
   /*

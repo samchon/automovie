@@ -422,18 +422,9 @@ function normalizeBalance(
 ): IAutoMovieMotionHumanBodyFitTypes.Balance | undefined {
   if (balance === undefined || balance === false) return undefined;
   if (balance === true) return { type: "feet" };
-  switch (balance.type) {
-    case undefined:
-      return { type: "parts", parts: balance.parts };
-    case "feet":
-      if (balance.parts !== undefined)
-        throw new Error("A feet balance cannot also select bearing parts");
-      return balance;
-    case "parts":
-      return balance;
-    default:
-      throw new Error("A body fit balance needs feet or named bearing parts");
-  }
+  if (balance.type === undefined)
+    return { type: "parts", parts: balance.parts };
+  return balance;
 }
 
 /*

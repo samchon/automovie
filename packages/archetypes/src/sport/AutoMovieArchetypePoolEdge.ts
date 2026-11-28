@@ -123,6 +123,7 @@ export namespace AutoMovieArchetypePoolEdge {
       AutoMovieArchetypePoolEdge.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "stone",
       id: params.id,
       name: kind === "deckEdge" ? "pool edge" : "starting platform",
       draw,

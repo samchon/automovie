@@ -13,8 +13,6 @@ import { Group, type Object3D, PointLight } from "three";
 
 import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
 import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
-import { BakedTake } from "../src/baked/BakedTake";
-import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../src/playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../src/scenes/SCENES";
@@ -26,12 +24,16 @@ import { scenePracticalLight } from "../src/scenes/package/scenePracticalLight";
 import type { IScene } from "../src/scenes/structures/IScene";
 import { TakeCompute } from "../src/takes/package/TakeCompute";
 import type { ITake } from "../src/takes/structures/ITake";
+import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** How deep the palm may press into the hip's skin, metres. */
 const PRESS: number = 0.005;
 
 /** The track's position resolution the light cue is read within, metres. */
 const RESOLUTION: number = 0.0005;
+
+/** Fall and Rise's two published body combinations, by their take places. */
+const BODIES: readonly number[] = [0, 2];
 
 /**
  * Check the site-rate observations for authored office and recovery actions.
@@ -44,65 +46,65 @@ const RESOLUTION: number = 0.0005;
  *    on both feet planted on the floor.
  * 3. Eve's palm holds her hip between the rise and the wipe.
  * 4. The original 1.2 m/s push still refuses on the stagger's speed.
+ *
+ * Scenarios 1 to 3 read the office's first take and the two Fall and Rise takes
+ * as their jobs play them; the probe plays scenario 4.
  */
-export function checkEverydayScenes(): void {
-  checkOffice();
-  const fall: IScene = SCENES.find(
-    (scene: IScene): boolean => scene.id === "fall-and-rise",
-  )!;
-  for (const choice of [fall.takes[0]!, fall.takes[2]!]) {
-    const composition: IPlaygroundComposition = SceneTake.apply(
-      fall.composition!,
-      choice,
-    );
-    const { performance }: PlaygroundPerformance.IBuilt =
-      PlaygroundPerformance.build(composition);
-    checkRecovery(performance, choice.label);
-    checkHipHold(performance, choice.label);
+export namespace checkEverydayScenes {
+  /** The played takes scenarios 1 to 3 read. */
+  export const READERS: readonly checkSceneTakes.IReader[] = [
+    { scene: "office", takes: [0], read: checkOffice },
+    { scene: "fall-and-rise", takes: BODIES, read: checkFall },
+  ];
 
-    composition.performers
-      .find(
-        (person: IPlaygroundComposition.IPerformer): boolean =>
-          person.subject === "dee",
-      )!
-      .actions.find(
-        (action: IPlaygroundComposition.IAction): boolean =>
-          action.name === "stagger",
-      )!.params = { speed: 1.2 };
-    const refused: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-      composition,
-      SCENE_FPS,
-    );
-    assert(
-      !("track" in refused) &&
-        refused.act === "stagger" &&
-        refused.axis === "speed",
-      choice.label + " refuses the 1.2 m/s push",
-    );
+  /** Scenario 4 on both body combinations. */
+  export function probe(): void {
+    const fall: IScene = SCENES.find(
+      (scene: IScene): boolean => scene.id === "fall-and-rise",
+    )!;
+    for (const index of BODIES) {
+      const choice: IScene.ITake = fall.takes[index]!;
+      const composition: IPlaygroundComposition = SceneTake.apply(
+        fall.composition!,
+        choice,
+      );
+      composition.performers
+        .find(
+          (person: IPlaygroundComposition.IPerformer): boolean =>
+            person.subject === "dee",
+        )!
+        .actions.find(
+          (action: IPlaygroundComposition.IAction): boolean =>
+            action.name === "stagger",
+        )!.params = { speed: 1.2 };
+      const refused: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
+        composition,
+        SCENE_FPS,
+      );
+      assert(
+        !("track" in refused) &&
+          refused.act === "stagger" &&
+          refused.axis === "speed",
+        choice.label + " refuses the 1.2 m/s push",
+      );
+    }
   }
+}
+
+/** Dee's recovery and Eve's hip hold on one Fall and Rise take. */
+function checkFall(played: checkSceneTakes.IPlayed): void {
+  checkRecovery(played.performance, played.take.label);
+  checkHipHold(played.performance, played.take.label);
 }
 
 /**
  * The office rocker's travel and the lamp it switches, read from the baked
  * track.
  */
-function checkOffice(): void {
-  const office: IScene = SCENES.find(
-    (scene: IScene): boolean => scene.id === "office",
-  )!;
-  const composition: IPlaygroundComposition = SceneTake.apply(
-    office.composition!,
-    office.takes[0]!,
-  );
-  const response: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-    composition,
-    SCENE_FPS,
-  );
-  assert(
-    "track" in response,
-    "message" in response ? response.message : undefined,
-  );
-  const take: ITake = BakedTake.decode(BakedTake.encode(response));
+function checkOffice(played: checkSceneTakes.IPlayed): void {
+  const office: IScene = played.scene;
+  const composition: IPlaygroundComposition = played.composition;
+  const take: ITake = played.baked;
   const pressed: number = take.timeline.tracks
     .find(
       (track: IPlaygroundTimeline.ITrack): boolean => track.subject === "eli",

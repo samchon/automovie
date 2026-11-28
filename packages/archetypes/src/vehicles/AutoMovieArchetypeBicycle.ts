@@ -64,6 +64,7 @@ export namespace AutoMovieArchetypeBicycle {
       AutoMovieArchetypeBicycle.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: "bicycle",
       draw,

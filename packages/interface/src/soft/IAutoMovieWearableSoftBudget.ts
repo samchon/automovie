@@ -16,6 +16,15 @@ export interface IAutoMovieWearableSoftBudget {
   /** Moving body-capsule count per step. */
   capsulesPerStep: number;
 
-  /** Total moving boundary records consumed for the seek. */
+  /**
+   * Resolved skin bones per step: the distinct bones the skin weights name,
+   * zero without a skin.
+   */
+  bonesPerStep: number;
+
+  /**
+   * Total moving boundary records consumed for the seek: the anchors, capsules
+   * and skin bones of every step.
+   */
   boundaryRecords: number;
 }

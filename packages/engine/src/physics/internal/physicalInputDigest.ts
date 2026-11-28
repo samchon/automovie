@@ -47,6 +47,7 @@ export function physicalInputDigest(
         substeps: input.substeps ?? 16,
         contactTolerance: input.contactTolerance ?? 0.0001,
         contactFrequency: input.contactFrequency ?? 240,
+        settleSeconds: input.settleSeconds ?? 0.5,
         bodies,
       },
     }),

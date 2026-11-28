@@ -56,10 +56,8 @@ import { assignMinimumCost as assignMinimumCostImplementation } from "./internal
 import { bracketedBisection as bracketedBisectionImplementation } from "./internal/bracketedBisection";
 import { bracketedCrossing as bracketedCrossingImplementation } from "./internal/bracketedCrossing";
 import { bracketedMinimum as bracketedMinimumImplementation } from "./internal/bracketedMinimum";
-import {
-  bracketedRoot as bracketedRootImplementation,
-  bracketedRootSearch as bracketedRootSearchImplementation,
-} from "./internal/bracketedRoot";
+import { bracketedRoot as bracketedRootImplementation } from "./internal/bracketedRoot";
+import { bracketedRootSearch as bracketedRootSearchImplementation } from "./internal/bracketedRootSearch";
 import { clampUnitInterval as clampUnitIntervalImplementation } from "./internal/clampUnitInterval";
 import { closestPointOnSegmentXZ as closestPointOnSegmentXZImplementation } from "./internal/closestPointOnSegmentXZ";
 import { closestPointsBetweenSegments as closestPointsBetweenSegmentsImplementation } from "./internal/closestPointsBetweenSegments";

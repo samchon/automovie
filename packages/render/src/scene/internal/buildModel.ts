@@ -16,6 +16,7 @@ import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import { AutoMovieRenderWearShading } from "../AutoMovieRenderWearShading";
 import type { IAutoMovieRenderModelObject } from "../IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderTextureResolver } from "../IAutoMovieRenderTextureResolver";
+import { INSPECTION_IDENTITY_KEY } from "../inspection/internal/INSPECTION_IDENTITY_KEY";
 import { applyTransform } from "./applyTransform";
 import { buildGeometry } from "./buildGeometry";
 import { constructOwnedResources } from "./constructOwnedResources";
@@ -88,6 +89,10 @@ export function buildModel(
     ): IAutoMovieRenderModelObject => {
       const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
       group.name = model.name ?? model.id;
+      // The display name hides the stable id from the inspection path, so the
+      // id rides along for patterns that address the model by identity.
+      if (group.name !== model.id)
+        group.userData[INSPECTION_IDENTITY_KEY] = model.id;
 
       const bones: Map<
         AutoMovieHumanoidBone,
@@ -249,6 +254,8 @@ export function buildModel(
           : new THREE.Mesh(geo, mat);
         mesh.visible = mat.visible;
         mesh.name = part.name ?? part.id;
+        if (mesh.name !== part.id)
+          mesh.userData[INSPECTION_IDENTITY_KEY] = part.id;
         parts.set(part.id, mesh);
         // Three's Mesh constructor ran updateMorphTargets(), so the dictionary
         // already names each target; applyPose writes the driven ones.

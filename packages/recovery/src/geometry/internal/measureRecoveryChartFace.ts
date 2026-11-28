@@ -11,7 +11,7 @@ export function measureRecoveryChartFace(
   fail: (reason: string) => never,
   invalidArea: string,
   invalidAddress: string = "triangle addresses are invalid",
-): IRecoveryMeasuredChartFace {
+): measureRecoveryChartFace.IMeasured {
   if (new Set(triangle).size !== 3) fail(invalidAddress);
   for (const id of triangle)
     if (id < 0 || id >= vertices.length) fail(invalidAddress);
@@ -28,8 +28,11 @@ export function measureRecoveryChartFace(
   return { normal, length, areaMm2 };
 }
 
-export interface IRecoveryMeasuredChartFace {
-  normal: AutoMovieVector3Tuple;
-  length: number;
-  areaMm2: number;
+/** Named shapes and data of `measureRecoveryChartFace`. */
+export namespace measureRecoveryChartFace {
+  export interface IMeasured {
+    normal: AutoMovieVector3Tuple;
+    length: number;
+    areaMm2: number;
+  }
 }

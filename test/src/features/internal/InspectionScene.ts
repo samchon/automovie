@@ -1,16 +1,18 @@
+import type { LineMaterial } from "#three-addon/lines/LineMaterial";
+import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import type {
   IAutoMovieInspectionRequest,
   IAutoMovieMark,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
-import type { LineMaterial } from "#three-addon/lines/LineMaterial";
-import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
 
 import { nclose } from "./nclose";
 
 /**
- * Scenes, requests and marks the inspection tests build, and the readings they take of what an inspection added to a scene: its line and point objects, their world-space vertices and their colours.
+ * Scenes, requests and marks the inspection tests build, and the readings they
+ * take of what an inspection added to a scene: its line and point objects,
+ * their world-space vertices and their colours.
  */
 export namespace InspectionScene {
   /** A named two-metre square in the XY plane centred at `x`, facing +Z. */
@@ -55,11 +57,17 @@ export namespace InspectionScene {
       trail: [],
       reach: 1,
       ticks: 5,
+      grid: null,
+      underlay: null,
+      pick: [],
       ...changes,
     };
   }
 
-  /** An unflagged, unanchored mark of a kind whose label is the kind and whose colour is given. */
+  /**
+   * An unflagged, unanchored mark of a kind whose label is the kind and whose
+   * colour is given.
+   */
   export function mark(
     path: string,
     kind: string,
@@ -98,7 +106,10 @@ export namespace InspectionScene {
     return found;
   }
 
-  /** The world-space ends of every segment of a line object, each as `[x0, y0, z0, x1, y1, z1]`. */
+  /**
+   * The world-space ends of every segment of a line object, each as `[x0, y0,
+   * z0, x1, y1, z1]`.
+   */
   export function segments(line: LineSegments2): number[][] {
     line.updateMatrixWorld(true);
     const start: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
@@ -128,7 +139,10 @@ export namespace InspectionScene {
     );
   }
 
-  /** The world-space position and sRGB hex colour of every point of a points object. */
+  /**
+   * The world-space position and sRGB hex colour of every point of a points
+   * object.
+   */
   export function points(
     dots: THREE.Points,
   ): { at: number[]; color: number }[] {

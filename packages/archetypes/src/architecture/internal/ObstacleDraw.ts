@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieAcousticMaterial } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -39,6 +40,7 @@ export namespace ObstacleDraw {
    * Parameter params: The scene identifier, dimension overrides and optional
    * crosstie sizes.
    * Parameter seed: The seed for unresolved dimensions and choices.
+   * Parameter acoustic: Its acoustic class, which a composite declares.
    * Returns: The dimensions and the builder awaiting the selected geometry.
    * For a model or dimension the given
    * profile cannot admit.
@@ -49,6 +51,7 @@ export namespace ObstacleDraw {
     material: AutoMovieArchetypeMaterial.Kind,
     params: Omit<AutoMovieArchetypeObstacle.IParams, "kind">,
     seed?: number,
+    acoustic?: AutoMovieAcousticMaterial,
   ): IObstacle<Id> {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeObstacle.Dimension> =
       new AutoMovieArchetypeDrawSession(
@@ -77,6 +80,7 @@ export namespace ObstacleDraw {
       AutoMovieArchetypeObstacle.Dimension
     > = new AutoMovieArchetypeBuilder({
       material,
+      acoustic,
       id: params.id,
       name,
       draw,

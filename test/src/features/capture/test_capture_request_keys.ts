@@ -31,6 +31,7 @@ const SAMPLES: Readonly<Record<string, readonly [string, string][]>> = {
     ["sweep", "hero/*"],
     ["margin", "0.1"],
   ],
+  stages: [["stages", "color"]],
   longest: [["longest", "2576"]],
   smallest: [["smallest", "256"]],
   reduction: [["reduction", "nearest"]],
@@ -54,6 +55,9 @@ const SAMPLES: Readonly<Record<string, readonly [string, string][]>> = {
   trail: [["trail", "hero/*Hand"]],
   reach: [["reach", "0.5"]],
   ticks: [["ticks", "10"]],
+  grid: [["grid", "-2,-3,4,5@step=0.5"]],
+  underlay: [["underlay", "plan:0,0,8,6@opacity=0.4"]],
+  pick: [["pick", "0.5:0.5,0.25:0.75"]],
 };
 
 /**

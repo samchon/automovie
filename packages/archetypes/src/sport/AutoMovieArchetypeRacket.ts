@@ -98,6 +98,7 @@ export namespace AutoMovieArchetypeRacket {
       AutoMovieArchetypeRacket.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: kind === "tableTennis" ? "wood" : "plastic",
       id: params.id,
       name: AutoMovieArchetypeRacket.NAMES[kind],
       draw,

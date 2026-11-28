@@ -211,6 +211,7 @@ export namespace SmokingPropDraw {
     const builder: AutoMovieArchetypeBuilder<Id, Dimension> =
       new AutoMovieArchetypeBuilder({
         material: "composite",
+        acoustic: "soft",
         id: params.id,
         name: model.name === undefined ? kind : ` ${model.name}`,
         draw,

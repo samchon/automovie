@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 
@@ -66,5 +67,16 @@ export namespace QuadrupedRidePoseGoals {
       preferredRoot: number,
       id: string,
     ) => IAutoMovieTransform | undefined;
+
+    /*
+     * The hindquarters' rigid motion from the neutral model at the pose
+     * `sample` would reach, model space, read from the root and the pelvis's
+     * turn alone, without solving the limbs or emitting the model.
+     */
+    quarters: (
+      goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IGoal>>,
+      nod: number,
+      preferredRoot: number,
+    ) => AutoMovieArchetypeFrame.IMotion;
   }
 }

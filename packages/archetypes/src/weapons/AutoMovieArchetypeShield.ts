@@ -18,15 +18,16 @@ export namespace AutoMovieArchetypeShield {
    * The board stands on its centre with its face toward `+Z`. The centre-grip
    * variants place the grip behind the boss. The virtual foam variant uses a
    * lateral grip and a rear loop with a separate forearm socket, using the
-   * distinction photographed in The Met's Highland Targe (1996.83) and documented
-   * by the Pitt Rivers Museum under enarmes. Its lateral rim marks sit on the
-   * board's profile. `slung` goes on the model axis at the rearmost depth, with
-   * `+Y` toward the wearer and `+X` across the shield.
+   * distinction photographed in The Met's Highland Targe (1996.83) and
+   * documented by the Pitt Rivers Museum under enarmes. Its lateral rim marks
+   * sit on the board's profile. `slung` goes on the model axis at the rearmost
+   * depth, with `+Y` toward the wearer and `+X` across the shield.
    *
-   * @param params The kind, a buckler's model and any dimension the author fixes.
-   * @param seed The seed that picks the model left free and draws every dimension
-   *   left free inside its band; absent, the first model and the middle of each
-   *   band.
+   * @param params The kind, a buckler's model and any dimension the author
+   *   fixes.
+   * @param seed The seed that picks the model left free and draws every
+   *   dimension left free inside its band; absent, the first model and the
+   *   middle of each band.
    * @returns The shield.
    * @throws {AutoMovieArchetypeRefusal} For a model not of the kind, a fixed
    *   dimension outside its band, or one the model gives.
@@ -71,6 +72,7 @@ export namespace AutoMovieArchetypeShield {
             ? "round shield"
             : "strapped stage shield",
       material: kind === "strapped" ? "foam" : "composite",
+      acoustic: kind === "strapped" ? "soft" : "wood",
       draw,
     });
     const v: typeof AutoMovieEngineVector3.create =

@@ -101,17 +101,20 @@ export interface IFilmProduction {
    * lying wholly before the near or past the far plane, being cut by the near
    * plane and, as a warning that never blocks delivery, being cut by a side of
    * the frame, with an actor framed by its current pose. `maxOcclusionRatio`
-   * adds a pixel-occlusion limit that only the delivery render measures.
+   * adds a pixel-occlusion limit that only the delivery render measures. While
+   * any subject is required, the frame also warns when surfaces nearer than 1 m
+   * that belong to no required subject cover more than half of it, such as a
+   * wall the camera faces at close range. Return `nearSurface` to author that
+   * limit for the sample instead: its `distance` in metres and its largest
+   * `maxCoverage` fraction then make the check required and a breach an error.
    *
-   * @evidence contracts/development/common.md#meaningful-documentation States which placement the subjects describe, how omission allows off-screen action, and what each returned subject is checked against.
+   * @evidence contracts/development/common.md#meaningful-documentation States which placement the subjects describe, how omission allows off-screen action, what each returned subject is checked against and what an authored near-surface limit changes.
    * @evidenceExclude contracts/development/implementation.md#principled-implementation The film owns the requirement producer; this signature has no algorithm. The signature returns producer-owned requirements without providing a fallback.
    * @evidenceExclude contracts/development/implementation.md#efficient-algorithms The film owns the requirement producer; this signature has no body. The signature chooses no traversal or allocation strategy. The film owns any reuse of its requirements. The signature acquires no resources; the film and the inspection own their lifetimes.
    */
   inspectionCamera?: (
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
-  ) => Parameters<
-    typeof AutoMovieRenderInspectionCamera.observePlaced
-  >[0]["targets"];
+  ) => IFilmProduction.IInspectionCamera;
 
   /**
    * The film's human performance and the entity path of each performer, so a
@@ -345,6 +348,19 @@ export interface IFilmProduction {
 }
 
 export namespace IFilmProduction {
+  /** The camera requirements of one placed sample. */
+  export interface IInspectionCamera {
+    /** Subjects the delivery camera must show at the sample's time. */
+    readonly targets: AutoMovieRenderInspectionCamera.IObservePlacedProps["targets"];
+
+    /**
+     * Authored limit on near surfaces that belong to no required subject: a
+     * `distance` in metres and a `maxCoverage` fraction of the frame. Absent,
+     * the frame is checked at 1 m and half the frame as a warning.
+     */
+    readonly nearSurface?: AutoMovieRenderInspectionCamera.INearSurfaceLimit;
+  }
+
   /** One baked path walk whose route and baseline inspection trails read. */
   export interface IPathWalk {
     /** Stable route identity within its played occurrence. */

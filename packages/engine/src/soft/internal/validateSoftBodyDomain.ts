@@ -19,6 +19,7 @@ import { validateSoftIdentity as identity } from "./validateSoftIdentity";
 import { validateSoftInteger as integer } from "./validateSoftInteger";
 import { validateSoftNumeric as numeric } from "./validateSoftNumeric";
 import { validateSoftRestCoincidence as coincident } from "./validateSoftRestCoincidence";
+import { validateSoftSkin } from "./validateSoftSkin";
 import { validateSoftVector as vector } from "./validateSoftVector";
 
 /*
@@ -198,6 +199,7 @@ export function validateSoftBodyDomain(
     );
 
   validateSoftAnchors(out, root, domain, count);
+  validateSoftSkin(out, root, domain, count);
 
   bounded(
     out,

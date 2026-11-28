@@ -135,6 +135,7 @@ export namespace AutoMovieArchetypeDiscus {
       AutoMovieArchetypeDiscus.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `${kind}'s discus`,
       draw,

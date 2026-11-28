@@ -89,6 +89,12 @@ export function createDrinkware(
           : kind === "waterBottle"
             ? "plastic"
             : "glass",
+    acoustic:
+      kind === "mug" || kind === "cup"
+        ? "stone"
+        : kind === "waterBottle"
+          ? "plastic"
+          : "glass",
     id: params.id,
     name: NAMES[kind],
     draw,

@@ -87,6 +87,7 @@ export namespace AutoMovieArchetypeHurdle {
       AutoMovieArchetypeHurdle.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: "hurdle",
       draw,

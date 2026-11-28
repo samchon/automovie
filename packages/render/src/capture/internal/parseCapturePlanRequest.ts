@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCaptureStages,
   AutoMovieInspectionShade,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureRequestSource,
@@ -34,6 +35,7 @@ import { AutoMovieRenderCapturePlanKeys } from "../AutoMovieRenderCapturePlanKey
  * | `passes`     | Shades separated by commas, instead of `shade`                                   | The inspection's `shade` |
  * | `sweep`      | A path pattern of the units drawn alone and with their neighbours                | No sweep                 |
  * | `margin`     | Metres between two units' boxes that still make them neighbours, with `sweep`    | 0                        |
+ * | `stages`     | `plain` or `color`: each selection drawn once per build-up stage                 | No stages                |
  * | `longest`    | The reader's longest edge in pixels                                              | 1568                     |
  * | `smallest`   | The smallest legible cell edge in pixels, at most `longest`                      | 200                      |
  * | `reduction`  | `area` or `nearest`                                                              | `area`                   |
@@ -142,6 +144,13 @@ export function parseCapturePlanRequest(
   if (given.has("margin") && sweep === null)
     throw new Error("Capture margin applies only with sweep");
 
+  // Build-up stages.
+  const staging: string | null = read("stages");
+  const stages: AutoMovieCaptureStages | null =
+    staging === null || staging === "plain" || staging === "color"
+      ? staging
+      : refuse("stages", staging, "plain or color");
+
   // The reader budget.
   const longest: number = whole("longest", read("longest"), 1) ?? LONGEST;
   const smallest: number = whole("smallest", read("smallest"), 1) ?? SMALLEST;
@@ -177,6 +186,7 @@ export function parseCapturePlanRequest(
     passes,
     sweep: sweep === null ? null : sweep.trim(),
     margin: bounded("margin", read("margin"), 0, Infinity) ?? 0,
+    ...(stages === null ? {} : { stages }),
     budget: { longest, smallest, reduction },
     round,
     compare,

@@ -29,6 +29,12 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `color` | `pattern=rrggbb` overrides for matching objects and mark kinds |
 | `trail`, `reach`, `ticks` | A path pattern, seconds on each side and samples per second |
 | `sweep`, `margin` | Each matched unit alone and with neighbours within the margin in metres |
+| `grid` | A metre grid on the floor rectangle `x0,z0,x1,z1`, with optional `@step=` and `@y=`, drawn as the `grid`, `grid/axis` and `grid/origin` mark kinds |
+| `underlay` | A reference image the subject supplies, as `name:x0,z0,x1,z1` from its top-left to its bottom-right floor corner, with optional `@y=` and `@opacity=` |
+| `pick` | `u:v` points of the still, from its top-left corner, whose ordered surface hits the capture record lists |
+
+`--grid=-4,-3,6,5 --marks=grid,grid/** --label=grid` draws every metre from x = -4 to 6 and z = -3 to 5 on the floor, each line labelled by its coordinate. Neither the grid nor the underlay is ever part of a delivered frame.
+| `stages` | Each stage of the subject's build-up, with absent parts hidden; `color` also shades parts by the stage they entered |
 
 ## Still sheets and comparison
 

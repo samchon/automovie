@@ -2,7 +2,7 @@ export * from "./subject";
 export * from "./analysis";
 export * from "./anthropometry";
 export * from "./architecture";
-
+export * from "./buildup";
 
 export * from "./model";
 export * from "./composition";

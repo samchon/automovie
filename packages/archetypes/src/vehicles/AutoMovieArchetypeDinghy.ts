@@ -47,6 +47,7 @@ export namespace AutoMovieArchetypeDinghy {
       draw.dimensions(AutoMovieArchetypeDinghy.BANDS);
     const builder: Build = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       name: "two-person sailing dinghy",
       id: params.id,
       draw,

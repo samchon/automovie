@@ -1,13 +1,14 @@
+import type { AutoMovieCaptureStages } from "./AutoMovieCaptureStages";
 import type { AutoMovieInspectionShade } from "./AutoMovieInspectionShade";
-import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 import type { IAutoMovieCaptureSampling } from "./IAutoMovieCaptureSampling";
+import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest";
 
 /**
- * Everything one capture asks for, as `parseCapturePlanRequest` reads
- * it from named text values and `formatCapturePlanRequest` writes it
- * back: the subject, its times, views, passes and selections, the reader
- * budget, the round, and the inspection of every still.
+ * Everything one capture asks for, as `parseCapturePlanRequest` reads it from
+ * named text values and `formatCapturePlanRequest` writes it back: the subject,
+ * its times, views, passes and selections, the reader budget, the round, and
+ * the inspection of every still.
  *
  * It names no subject's content. Which views, times and mark kinds the subject
  * actually offers is checked by `planCapture` against an
@@ -27,7 +28,10 @@ export interface IAutoMovieCapturePlanRequest {
    */
   events: number[];
 
-  /** One played source event, replacing the ordinary time sampling when supplied. */
+  /**
+   * One played source event, replacing the ordinary time sampling when
+   * supplied.
+   */
   cue?: IAutoMovieCapturePlanRequest.ICue;
 
   /**
@@ -67,6 +71,12 @@ export interface IAutoMovieCapturePlanRequest {
    * a sweep, zero or more.
    */
   margin: number;
+
+  /**
+   * Whether every selection is drawn once per stage of the subject's build-up,
+   * and how; absent draws no stages.
+   */
+  stages?: AutoMovieCaptureStages;
 
   /** The reader the sheets are laid out for. */
   budget: IAutoMovieCaptureBudget;

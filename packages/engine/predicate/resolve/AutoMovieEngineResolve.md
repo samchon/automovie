@@ -26,20 +26,6 @@ Index the nodes by ID and resolve parents on demand. Each world matrix is the pa
 
 Indexing and memoized resolution visit each node and parent link once, retaining one matrix per node and recursion up to the parent depth.
 
-# src/resolve/AutoMovieEngineResolve.ts#AutoMovieEngineResolve.createSpringState
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the independent state and the categories it retains.
-
-## @evidence contracts/development/implementation.md#principled-implementation
-
-Three newly allocated maps keep spring history separate between callers. Their empty starting state lets the first step supply positions from its current input.
-
-## @evidence contracts/development/implementation.md#efficient-algorithms
-
-The constructor allocates only three empty maps. The caller retains and disposes of the state.
-
 # src/resolve/AutoMovieEngineResolve.ts#AutoMovieEngineResolve.lowerSkeletonNodes
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -72,15 +58,15 @@ Partition once, index producers and dependencies, then evaluate each reachable v
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Names pipeline order, profile precedence, world/state ownership and deferred springs.
+Names pipeline order, profile precedence, world ownership and partial failure.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The channel pass produces sampled values and local overrides before any world composition. The world pass uses full matrices, then the explicit spring state advances or descriptors remain deferred. Producer order determines applicable limits and drivers.
+The channel pass produces sampled values and local overrides before any world composition. The world pass uses full matrices, and unsupported descriptors remain deferred. Producer order determines applicable limits and drivers.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-Sample only the requested clock. Shared maps index nodes, channels and child relationships for the frame. Spring history belongs to the caller and advances only when passed in.
+Sample only the requested clock. Shared maps index nodes, channels and child relationships for the frame. No state survives the call.
 
 # src/resolve/AutoMovieEngineResolve.ts#AutoMovieEngineResolve.resolveShotLighting
 
@@ -123,20 +109,6 @@ Walk staged placements and select the registered lowering route. Every placement
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 One pass reads placements and registry entries, adding nodes in proportion to the emitted subtrees and scene cameras/lights.
-
-# src/resolve/AutoMovieEngineResolve.ts#AutoMovieEngineResolve.stepSpring
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names step/state ownership, fixed root, order of projections and the retained fields.
-
-## @evidence contracts/development/implementation.md#principled-implementation
-
-The solver transports history by the moving centre displacement, projects predicted translations by link constraints, then projects against spheres. Matrix translation slots are updated without changing the rotation/scale slots.
-
-## @evidence contracts/development/implementation.md#efficient-algorithms
-
-One pass visits non-root joints. Each checks the supplied colliders and updates its own history. Chain-centre history is retained only in the supplied state.
 
 # src/resolve/AutoMovieEngineResolve.ts#AutoMovieEngineResolve.applyChannelLimit
 
@@ -342,7 +314,7 @@ Names the bound references, deduplication and order, pointer scope and error.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-Read node limits first, then the known reference fields of each driver, including chain, goal, pole and centre where applicable. A seen set appends each node key once.
+Read node limits first, then the known reference fields of each driver, including chain, goal and pole where applicable. A seen set appends each node key once.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

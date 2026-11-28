@@ -263,6 +263,7 @@ export namespace HandheldDevice {
     return {
       builder: new AutoMovieArchetypeBuilder<Id, Dimension>({
         material: "composite",
+        acoustic: "plastic",
         id: params.id,
         name,
         draw,

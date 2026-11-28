@@ -101,6 +101,9 @@ export function admitPhysicalPlaybackMetadata(
           throw new Error("Inconsistent physical playback allocation residual");
     wrenchTimes.set(entry.body, entry.seconds);
   }
+  for (const impulse of header.impulses)
+    if (!bodies.has(impulse.body) || !time(impulse.seconds))
+      throw new Error("Malformed physical playback impulse");
   for (const receipt of header.contacts) {
     if (
       ids.has(receipt.id) ||

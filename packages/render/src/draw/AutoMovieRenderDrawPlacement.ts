@@ -123,6 +123,7 @@ export class AutoMovieRenderDrawPlacement {
         request,
         renderer: this.renderer,
         markKinds: this.scene.markKinds,
+        references: this.scene.references,
         place: (): Promise<IAutoMovieMark[]> =>
           this.place(request, seconds, onPlaced, onTrails),
       });

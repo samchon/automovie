@@ -53,7 +53,10 @@ export function HumanPerformanceSoft(
  * as `HumanPerformanceRead.grips` lists them) binds the particle nearest the
  * hand's grip socket when the grip closes, read from the solve as it stands
  * then, to that socket for the window, and releases it after, so the particle
- * falls with the velocity the hand gave it. On a cord attached at both ends to
+ * falls with the velocity the hand gave it. While it holds, a grip's particle is
+ * a root of the domain's declared tethers (the span cord declares them), so the
+ * cloth next to the hand cannot stretch past its rest. On a cord attached at
+ * both ends to
  * a model span, only the interior particles are available to the grip. Two
  * hands on one particle (a handover's shared window) bind it to the hand that
  * closed last, as a rigid prop rides the last grip. The engine solves the whole

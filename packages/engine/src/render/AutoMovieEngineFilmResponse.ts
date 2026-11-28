@@ -101,10 +101,12 @@ export namespace AutoMovieEngineFilmResponse {
    * Steps, in the final pass's order without its spatial glare step:
    *
    * 1. Exposure and white balance by {@link filmResponseMatrix};
-   * 2. The tone curve: `"none"` passes the value on, and `"acesFilmic"` is the
-   *    renderer's fit of the ACES reference rendering and output transforms,
-   *    `saturate(Out · RRTAndODT(In · c / 0.6))` with its input and output
-   *    matrices and rational fit written out below;
+   * 2. The tone curve, three.js's own shader function at unit exposure, since step
+   *    1 already carries the exposure: `"none"` passes the value on,
+   *    `"acesFilmic"` is `ACESFilmicToneMapping`, `saturate(Out ·
+   *    RRTAndODTFit(In · c / 0.6))`, `"agx"` is `AgXToneMapping`, the AgX log
+   *    sigmoid in Rec. 2020 primaries, and `"neutral"` is `NeutralToneMapping`,
+   *    Khronos PBR Neutral, which keeps the hue of its input;
    * 3. Clamping to [0, 1], since the 8-bit output stores nothing outside it and
    *    the encoding is undefined below zero;
    * 4. The sRGB output encoding of IEC 61966-2-1: `12.92 c` up to 0.0031308, else

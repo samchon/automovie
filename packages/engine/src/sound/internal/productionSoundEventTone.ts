@@ -1,7 +1,15 @@
 import { IAutoMovieProductionSoundEvent } from "@automovie/interface";
 
+import { productionContactVoice } from "./productionContactVoice";
+
 /*
- * Evaluate only the selected semantic event's fixed procedural tone.
+ * Evaluate only the selected semantic event's procedural tone.
+ *
+ * Every kind but `contact` is a fixed tone the mixer shapes with its shared
+ * envelope. A contact is modal synthesis whose modes carry their own decay
+ * (`productionContactVoice`); this evaluates the default contact, one soft
+ * participant at the reference size and speed, with no band limit. The mixer
+ * plays each contact event's own planned quantities instead.
  */
 export function productionSoundEventTone(
   kind: IAutoMovieProductionSoundEvent["kind"],
@@ -11,7 +19,11 @@ export function productionSoundEventTone(
 ): number {
   switch (kind) {
     case "contact":
-      return Math.sin(2 * Math.PI * 115 * t) + noise * 0.45;
+      return productionContactVoice.tone(
+        productionContactVoice(undefined, Infinity),
+        t,
+        noise,
+      );
     case "arrival":
       return Math.sin(2 * Math.PI * (58 + 42 * normalized) * t);
     case "break":

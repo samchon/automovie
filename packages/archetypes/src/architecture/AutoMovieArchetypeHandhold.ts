@@ -115,6 +115,7 @@ export namespace AutoMovieArchetypeHandhold {
       AutoMovieArchetypeHandhold.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: kind === "pole" ? "steel" : "composite",
+      acoustic: kind === "pole" ? "metal" : "plastic",
       id: params.id,
       name:
         strap.name === undefined ? "grab pole" : `hanging strap ${strap.name}`,

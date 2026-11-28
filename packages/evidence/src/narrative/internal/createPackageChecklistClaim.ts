@@ -8,10 +8,7 @@ import { PRODUCTION_CONTRACTS } from "../../internal/PRODUCTION_CONTRACTS";
 import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
-import {
-  type IWorkContractAddress,
-  workContractAddress,
-} from "./workContractAddress";
+import { workContractAddress } from "./workContractAddress";
 
 /*
  * Creates one work-local contract claim.
@@ -30,11 +27,12 @@ export function createPackageChecklistClaim(
   const documents: string[] = Array.isArray(props.document)
     ? props.document
     : [props.document];
-  const addresses: IWorkContractAddress[] = documents.map(
-    (document: string): IWorkContractAddress => workContractAddress(document),
+  const addresses: workContractAddress.IAddress[] = documents.map(
+    (document: string): workContractAddress.IAddress =>
+      workContractAddress(document),
   );
   const canonicalDocuments: string[] = addresses.map(
-    (address: IWorkContractAddress): string => address.path,
+    (address: workContractAddress.IAddress): string => address.path,
   );
   if (canonicalDocuments.length === 0)
     throw new Error("A package contract requires at least one work document.");
@@ -42,8 +40,9 @@ export function createPackageChecklistClaim(
     throw new Error(
       "A package contract cannot select the same work document twice.",
     );
-  const foreign: IWorkContractAddress | undefined = addresses.find(
-    (address: IWorkContractAddress): boolean => address.family === undefined,
+  const foreign: workContractAddress.IAddress | undefined = addresses.find(
+    (address: workContractAddress.IAddress): boolean =>
+      address.family === undefined,
   );
   if (foreign !== undefined)
     throw new Error(

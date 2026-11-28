@@ -23,10 +23,11 @@ import { planCaptureLayout } from "./planCaptureLayout";
  * difference image for every changed pair, and lay every pair on comparison
  * sheets.
  *
- * Under `cell`, two cells pair when their selection, exact clock, view and pass
- * agree; when both state a resolved camera and the cameras differ, the cells
- * stay unmatched, because a view that fits itself to its subject can resolve to
- * another camera. Under `time`, cells pair by exact second, clock role, pass and selection. A
+ * Under `cell`, two cells pair when their selection, build-up stage, exact
+ * clock, view and pass agree; when both state a resolved camera and the cameras
+ * differ, the cells stay unmatched, because a view that fits itself to its
+ * subject can resolve to another camera. Under `time`, cells pair by exact
+ * second, clock role, pass, selection and stage. A
  * unique pair may have different views, as when an encoded file is compared
  * with its drawn source. Where a key repeats, only unique equal views pair.
  * Surplus, incompatible or ambiguous rows are reported as unmatched. A pair
@@ -305,6 +306,7 @@ function pairRows(
         row.selection.kind === "whole"
           ? row.selection.parts
           : row.selection.unit,
+        row.stage ?? null,
         match === "cell" ? row.view : null,
       ]),
   );

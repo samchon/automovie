@@ -175,8 +175,8 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
     "one force per anchored hand and other grip",
     forces.map((f) => [f.subject, f.at, f.from, f.to]),
     [
-      ["actor", "palmLeft", 0, state.duration],
-      ["other", "palmRight", 0, state.duration],
+      ["actor", { type: "region", region: "palmLeft" }, 0, state.duration],
+      ["other", { type: "region", region: "palmRight" }, 0, state.duration],
     ],
   );
   const gripped = HumanPerformanceSoft.sustained({
@@ -187,8 +187,8 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
     "grips bear the cloth over their windows",
     gripped.map((f) => [f.subject, f.at, f.from, f.to]),
     [
-      ["actor", "palmLeft", 0, 1],
-      ["other", "palmRight", 1, 2],
+      ["actor", { type: "region", region: "palmLeft" }, 0, 1],
+      ["other", { type: "region", region: "palmRight" }, 1, 2],
     ],
   );
   TestValidator.predicate(

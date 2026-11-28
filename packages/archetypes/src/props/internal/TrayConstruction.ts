@@ -172,6 +172,7 @@ function draw<Id extends AutoMovieArchetypeTray.Affordance>(
   };
   const builder: Builder<Id | "inside"> = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "plastic",
     id: params.id,
     name: kind,
     draw: session,

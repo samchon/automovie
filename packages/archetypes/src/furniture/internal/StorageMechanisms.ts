@@ -130,6 +130,7 @@ function draw<Id extends AutoMovieArchetypeStorage.Affordance>(
   };
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: kind === "filingCabinet" || kind === "locker" ? "metal" : "wood",
     id: params.id,
     name: NAMES[kind],
     draw: session,

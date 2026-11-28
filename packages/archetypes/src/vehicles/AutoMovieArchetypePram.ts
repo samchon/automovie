@@ -48,6 +48,7 @@ export namespace AutoMovieArchetypePram {
       AutoMovieArchetypePram.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: "pram",
       draw,

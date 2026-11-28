@@ -36,6 +36,7 @@ export function createViolinBow(
     id: params.id,
     name: "violin bow",
     material: "composite",
+    acoustic: "wood",
     draw: new AutoMovieArchetypeDrawSession<never>("violin bow", {}, undefined),
   });
   builder.rod(

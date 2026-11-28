@@ -174,6 +174,7 @@ export namespace StickBuild {
       AutoMovieArchetypeStick.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: kind === "lacrosse" ? "metal" : "wood",
       id: params.id,
       name: NAMES[kind],
       draw,

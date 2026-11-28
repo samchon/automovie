@@ -38,7 +38,8 @@ import { eventTimeKey } from "./eventTimeKey";
  * argument are shot-local seconds, so the hit lands at `action.start +
  * hitTime`. The events are a `contact` always, a `hit` when a node is struck,
  * and a `fall` when the react unbalances it; their `actionIndex` is null for
- * the caller to stamp.
+ * the caller to stamp. The `contact` and the `hit` record the projectile's
+ * landing velocity, the speed its impact is heard and felt at.
  *
  * Returns null when the target is out of range at that speed. Throws
  * `RangeError` when `onHit` has no `targetNode`, because no actor can perform
@@ -106,7 +107,9 @@ export function compileLaunch(
       targetAt !== undefined ? landing.position : props.target;
     const incoming: IAutoMovieVector3 =
       AutoMovieEngineVector3.length(landing.velocity) < STILL_SPEED
-        ? AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(aimRef, props.origin))
+        ? AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(aimRef, props.origin),
+          )
         : AutoMovieEngineVector3.normalize(landing.velocity);
     react = {
       verb: "react",
@@ -134,6 +137,7 @@ export function compileLaunch(
       point: landing.position,
       actionIndex: null,
       reaction: null,
+      velocity: landing.velocity,
     },
   ];
   if (targetNode !== null) {
@@ -148,6 +152,7 @@ export function compileLaunch(
       point: landing.position,
       actionIndex: null,
       reaction: react === null ? null : targetNode,
+      velocity: landing.velocity,
     });
     if (react?.unbalance === true)
       events.push({

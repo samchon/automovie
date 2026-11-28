@@ -226,6 +226,7 @@ export namespace KeyboardHardware {
     const builder: AutoMovieArchetypeBuilder<DrawContact | Id, Dimension> =
       new AutoMovieArchetypeBuilder({
         material: "composite",
+        acoustic: "plastic",
         id: params.id,
         name: kind,
         draw,

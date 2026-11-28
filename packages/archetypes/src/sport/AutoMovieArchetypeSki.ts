@@ -14,13 +14,13 @@ export namespace AutoMovieArchetypeSki {
   /**
    * An alpine ski lying flat on the snow, its tip toward `-Z`.
    *
-   * Its length is one of LINE Blend's four, given or drawn from the seed, and its
-   * outline is LINE Blend's shape at that length, as a forebody from the tip's
-   * width to the waist's and an afterbody from the waist's to the tail's, at the
-   * thickness Rossignol's patent claims for an alpine ski's middle. `stance`
-   * marks the top under the boot. `base` marks the underside at the stance with
-   * the two local edge positions, for a staged snow contact. The binding is
-   * represented by its stance anchor.
+   * Its length is one of LINE Blend's four, given or drawn from the seed, and
+   * its outline is LINE Blend's shape at that length, as a forebody from the
+   * tip's width to the waist's and an afterbody from the waist's to the tail's,
+   * at the thickness Rossignol's patent claims for an alpine ski's middle.
+   * `stance` marks the top under the boot. `base` marks the underside at the
+   * stance with the two local edge positions, for a staged snow contact. The
+   * binding is represented by its stance anchor.
    *
    * @param params The length LINE lists and any dimension the author fixes.
    * @param seed The seed that draws the length when it is not given and every
@@ -58,6 +58,7 @@ export namespace AutoMovieArchetypeSki {
       AutoMovieArchetypeSki.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       id: params.id,
       name: `ski ${length.name}`,
       draw,

@@ -52,6 +52,7 @@ export function createStageFootwear(
     id: params.id,
     name: kind === "shoe" ? "stage slip-on shoe" : "stage ankle sock",
     material: "composite",
+    acoustic: "soft",
     draw,
   });
   const outerWidth: number = width + 2 * wall;

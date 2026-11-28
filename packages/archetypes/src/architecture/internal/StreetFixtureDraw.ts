@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieAcousticMaterial } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -38,6 +39,7 @@ export namespace StreetFixtureDraw {
    * Parameter material: Its physical material.
    * Parameter params: The scene identifier, dimension overrides and optional model.
    * Parameter seed: The seed for unresolved choices.
+   * Parameter acoustic: Its acoustic class, which a composite declares.
    * Returns: The dimensions and a builder for the selected fixture.
    * For a supplied model or dimension the
    * fixed fixture cannot admit.
@@ -48,6 +50,7 @@ export namespace StreetFixtureDraw {
     material: AutoMovieArchetypeMaterial.Kind,
     params: Omit<AutoMovieArchetypeStreetFixture.IParams, "kind">,
     seed?: number,
+    acoustic?: AutoMovieAcousticMaterial,
   ): IFixture<Id> {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStreetFixture.Dimension> =
       new AutoMovieArchetypeDrawSession(
@@ -71,6 +74,7 @@ export namespace StreetFixtureDraw {
       AutoMovieArchetypeStreetFixture.Dimension
     > = new AutoMovieArchetypeBuilder({
       material,
+      acoustic,
       id: params.id,
       name: model.name === undefined ? name : `${name} ${model.name}`,
       draw,

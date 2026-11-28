@@ -11,13 +11,13 @@ import { AutoMovieArchetypeLureData } from "./internal/AutoMovieArchetypeLureDat
 /** Constructs the lure archetype from its recipe. */
 export namespace AutoMovieArchetypeLure {
   /**
-   * A small fishing lure: a body the line ties to at its `eye`, cast from a rod's
-   * tip and drawn back through the water.
+   * A small fishing lure: a body the line ties to at its `eye`, cast from a
+   * rod's tip and drawn back through the water.
    *
    * It lies at the origin along `+Z`, the eye at its front end.
    *
-   * @param params Any dimension the author fixes inside its band, and an optional
-   *   scene id.
+   * @param params Any dimension the author fixes inside its band, and an
+   *   optional scene id.
    * @param seed The seed that draws every dimension left free inside its band;
    *   absent, the middle of each band.
    * @returns The lure.
@@ -45,6 +45,7 @@ export namespace AutoMovieArchetypeLure {
       AutoMovieArchetypeLure.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       id: params.id,
       name: "lure",
       draw,

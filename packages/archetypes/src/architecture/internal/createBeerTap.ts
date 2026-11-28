@@ -48,6 +48,7 @@ export function createBeerTap(
     AutoMovieArchetypeBeerTap.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "metal",
     id: params.id,
     name: "beer tower",
     draw,

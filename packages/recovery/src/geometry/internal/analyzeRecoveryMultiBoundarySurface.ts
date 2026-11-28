@@ -4,11 +4,8 @@ import type {
   IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
 } from "@automovie/interface";
 
-import type { IRecoveryMeasuredChartFace } from "./measureRecoveryChartFace";
-import {
-  type IRecoveryChartIncidence,
-  prepareRecoveryChartIncidence,
-} from "./prepareRecoveryChartIncidence";
+import type { measureRecoveryChartFace } from "./measureRecoveryChartFace";
+import { prepareRecoveryChartIncidence } from "./prepareRecoveryChartIncidence";
 
 /*
  * Analyze coherent private surface incidence and complete boundary cycles.
@@ -26,7 +23,7 @@ export function analyzeRecoveryMultiBoundarySurface(
   const incident: number[][] = Array.from(vertices, (): number[] => []),
     faceAdjacent: number[][] = Array.from(triangles, (): number[] => []);
   let areaMm2: number = 0;
-  const { edges, links }: IRecoveryChartIncidence =
+  const { edges, links }: prepareRecoveryChartIncidence.IIncidence =
     prepareRecoveryChartIncidence({
       vertices,
       triangles,
@@ -37,7 +34,7 @@ export function analyzeRecoveryMultiBoundarySurface(
       onFace: (
         face: number,
         triangle: readonly [number, number, number],
-        measured: IRecoveryMeasuredChartFace,
+        measured: measureRecoveryChartFace.IMeasured,
       ): void => {
         areaMm2 += measured.areaMm2;
         for (const vertex of triangle) incident[vertex]!.push(face);

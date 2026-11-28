@@ -47,7 +47,7 @@ export async function decodePhysicalPlayback(
     ),
   );
   if (
-    header.format !== 1 ||
+    header.format !== 2 ||
     header.protocol !== Cache.protocol ||
     header.identity !== expectedIdentity ||
     header.rate <= 0 ||
@@ -66,8 +66,27 @@ export async function decodePhysicalPlayback(
   )
     throw new Error("Incompatible or malformed physical playback metadata");
   const offset: number = Math.ceil((8 + length) / 8) * 8;
-  const count: number =
-    (Math.round(header.duration * header.rate) + 1) * header.segments.length;
+  const frames: number = Math.round(header.duration * header.rate) + 1;
+  // Held runs lie inside one segment's frames, after its first, in segment
+  // and frame order with a stored frame between any two of one segment.
+  let omitted: number = 0;
+  for (const [index, run] of header.held.entries()) {
+    const before: (typeof header.held)[number] | undefined =
+      header.held[index - 1];
+    if (
+      run.segment < 0 ||
+      run.segment >= header.segments.length ||
+      run.from < 0 ||
+      run.to <= run.from ||
+      run.to >= frames ||
+      (before !== undefined &&
+        (run.segment < before.segment ||
+          (run.segment === before.segment && run.from <= before.to)))
+    )
+      throw new Error("Malformed physical playback held run");
+    omitted += run.to - run.from;
+  }
+  const count: number = frames * header.segments.length - omitted;
   if (offset + count * (13 * 8) + 32 !== bytes.length)
     throw new Error("Truncated or oversized physical playback records");
   for (let index: number = 0; index < count; index++) {

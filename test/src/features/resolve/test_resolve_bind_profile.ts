@@ -10,7 +10,6 @@ import {
   IAutoMovieParentDriver,
   IAutoMovieProfile,
   IAutoMovieProfileBinding,
-  IAutoMovieSpringDriver,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -92,26 +91,6 @@ const DRIVERS: IAutoMovieDriver[] = [
     outRange: { from: 0, to: 2 },
     clamp: true,
   },
-  {
-    type: "spring",
-    chain: ["a", "b"],
-    stiffness: 1,
-    drag: 0.4,
-    gravityPower: 0,
-    gravityDir: { x: 0, y: -1, z: 0 },
-    hitRadius: 0.02,
-    center: "c",
-  },
-  {
-    type: "spring",
-    chain: ["a"],
-    stiffness: 1,
-    drag: 0.4,
-    gravityPower: 0,
-    gravityDir: { x: 0, y: -1, z: 0 },
-    hitRadius: 0.02,
-    center: null,
-  },
 ];
 
 function makeProfile(drivers: IAutoMovieDriver[]): IAutoMovieProfile {
@@ -154,8 +133,8 @@ function makeBinding(
  * 1. Every driver type's node fields remap through boneMap + `"actor/"` prefix:
  *    copy owner/source, aim owner/target, ik chain/goal/pole.node (with a
  *    null-pole-node and a null-pole twin left untouched), parent owner/parent,
- *    spring chain/center (with a null-center twin), and a driven's node-channel
- *    output, while its pointer-channel source passes through unchanged.
+ *    and a driven's node-channel output, while its pointer-channel source
+ *    passes through unchanged.
  * 2. Limits remap the node channel and leave the pointer-channel limit untouched;
  *    with no prefix the mapped ids are the bare boneMap values.
  * 3. A semantic key missing from boneMap throws naming the profile and key.
@@ -174,17 +153,7 @@ export function test_resolve_bind_profile(): void {
     nodePrefix: "actor/",
   });
 
-  const [
-    copy,
-    aim,
-    ikPole,
-    ikNullNode,
-    ikNullPole,
-    parent,
-    driven,
-    spring,
-    springNull,
-  ]: [
+  const [copy, aim, ikPole, ikNullNode, ikNullPole, parent, driven]: [
     IAutoMovieCopyDriver,
     IAutoMovieAimDriver,
     IAutoMovieIKDriver,
@@ -192,8 +161,6 @@ export function test_resolve_bind_profile(): void {
     IAutoMovieIKDriver,
     IAutoMovieParentDriver,
     IAutoMovieDrivenDriver,
-    IAutoMovieSpringDriver,
-    IAutoMovieSpringDriver,
   ] = bound.drivers as [
     Extract<IAutoMovieDriver, { type: "copy" }>,
     Extract<IAutoMovieDriver, { type: "aim" }>,
@@ -202,8 +169,6 @@ export function test_resolve_bind_profile(): void {
     Extract<IAutoMovieDriver, { type: "ik" }>,
     Extract<IAutoMovieDriver, { type: "parent" }>,
     Extract<IAutoMovieDriver, { type: "driven" }>,
-    Extract<IAutoMovieDriver, { type: "spring" }>,
-    Extract<IAutoMovieDriver, { type: "spring" }>,
   ];
   TestValidator.equals(
     "copy remaps",
@@ -238,12 +203,6 @@ export function test_resolve_bind_profile(): void {
     driven.source,
     POINTER,
   );
-  TestValidator.equals(
-    "spring chain+center remap",
-    [...spring.chain, spring.center],
-    ["actor/A", "actor/B", "actor/C"],
-  );
-  TestValidator.equals("null spring center kept", springNull.center, null);
 
   TestValidator.equals(
     "node-channel limit remaps",

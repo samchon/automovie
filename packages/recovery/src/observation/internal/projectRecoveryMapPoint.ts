@@ -5,14 +5,8 @@ import type {
   IAutoMovieRecoveryMapProjection,
 } from "@automovie/interface";
 
-import {
-  type IRecoveryMapProjectionChart,
-  evaluateRecoveryMapProjectionChart,
-} from "./evaluateRecoveryMapProjectionChart";
-import {
-  type IRecoveryMapPointCoordinates,
-  transformRecoveryMapPoint,
-} from "./transformRecoveryMapPoint";
+import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
+import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
 /*
  * Project a finite world point and differentiate the calibrated pixel chart.
@@ -25,12 +19,12 @@ export function projectRecoveryMapPoint(
   point: Readonly<AutoMovieVector3Tuple>,
   intrinsic: readonly number[],
 ): IAutoMovieRecoveryMapProjection | null {
-  const { rotated, camera: q }: IRecoveryMapPointCoordinates =
+  const { rotated, camera: q }: transformRecoveryMapPoint.ICoordinates =
     transformRecoveryMapPoint(pose, point);
   if (q.some(overflowed))
     throw new Error("camera-map: nonrepresentable camera coordinates");
   if (q[2]! <= 0) return null;
-  const { pixel, gradient }: IRecoveryMapProjectionChart =
+  const { pixel, gradient }: evaluateRecoveryMapProjectionChart.IChart =
     evaluateRecoveryMapProjectionChart(q, intrinsic);
   const skew: number[] = AutoMovieEngineMatrix3.skew(rotated);
   const cameraJacobian: number[][] = [],

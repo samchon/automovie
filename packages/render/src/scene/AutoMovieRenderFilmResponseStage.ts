@@ -13,6 +13,7 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
 import { AutoMovieFilmSampleSum } from "./filmResponse/AutoMovieFilmSampleSum";
 import { allocateFilmTargets } from "./filmResponse/internal/allocateFilmTargets";
 import { collectFilmOverlays } from "./filmResponse/internal/collectFilmOverlays";
+import { filmCurveIndex } from "./filmResponse/internal/filmCurveIndex";
 import { freeFilmOverlayLayer } from "./filmResponse/internal/freeFilmOverlayLayer";
 import { planFilmGlareImplementation } from "./filmResponse/internal/planFilmGlareImplementation";
 import { resolveFilmBeautyCompositionImplementation } from "./filmResponse/internal/resolveFilmBeautyCompositionImplementation";
@@ -224,6 +225,8 @@ export class AutoMovieRenderFilmResponseStage {
       uGlareStrength: { value: 0 },
       uResponse: { value: this.response_ },
       uCurve: { value: 0 },
+      // three.js's tone-mapping chunk scales by this; uResponse already carries the film's exposure.
+      toneMappingExposure: { value: 1 },
       uGrade: { value: 0 },
       uSlope: { value: this.slope_ },
       uOffset: { value: this.offset_ },
@@ -387,7 +390,7 @@ export class AutoMovieRenderFilmResponseStage {
       m[7]!,
       m[8]!,
     );
-    uniforms.uCurve!.value = optics.toneMapping === "acesFilmic" ? 1 : 0;
+    uniforms.uCurve!.value = filmCurveIndex(optics.toneMapping);
     uniforms.uGlareStrength!.value = optics.glare?.strength ?? 0;
     targets.kernels.forEach(
       (kernel: allocateFilmTargets.IKernelTargets, index: number): void => {
@@ -489,10 +492,10 @@ export namespace AutoMovieRenderFilmResponseStage {
     /** Drawn raster height in pixels. */
     height: number;
     /**
-     * True when `accumulate` has just averaged this second's sub-frame
-     * samples into the linear target: step 1 is skipped and the response is
-     * given to that average, whose depth is the last sample's. Absent or
-     * false renders the scene once.
+     * True when `accumulate` has just averaged this second's sub-frame samples
+     * into the linear target: step 1 is skipped and the response is given to
+     * that average, whose depth is the last sample's. Absent or false renders
+     * the scene once.
      */
     accumulated?: boolean;
     /**

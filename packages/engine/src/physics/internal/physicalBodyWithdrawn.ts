@@ -1,0 +1,27 @@
+import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+
+import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
+import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
+import { physicalTrackingWithdrawn } from "./physicalTrackingWithdrawn";
+
+/*
+ * Whether a body this step is fully dynamic with no authored pose authority:
+ * a simulated body whose sampled target withdraws all tracking, selects no
+ * kinematic segments, owns every segment natively and hands none back. The
+ * tracker then only releases it (`trackPhysicalWorld`), and its motion is the
+ * solver's alone, so a settled body of this kind may hold its pose
+ * (`settlePhysicalBodies`).
+ */
+export function physicalBodyWithdrawn(
+  body: IAutoMoviePhysicalSimulationInput.IBody,
+  target: IAutoMoviePhysicalSimulationInput.ITarget,
+  bound: Pick<Bound, "dynamic" | "handoffs">,
+): boolean {
+  return (
+    body.mode.kind !== "kinematic" &&
+    physicalTrackingWithdrawn(target) &&
+    target.dynamicSegments === undefined &&
+    bound.dynamic.get(body.id)?.size === body.profile.segments.length &&
+    !hasPhysicalHandoff(bound.handoffs.get(body.id))
+  );
+}

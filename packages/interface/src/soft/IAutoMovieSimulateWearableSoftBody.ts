@@ -17,7 +17,8 @@ export namespace IAutoMovieSimulateWearableSoftBody {
    * integration.
    *
    * General domain admission is the caller's responsibility. At least one
-   * moving anchor or body capsule is required. Missing/duplicate targets,
+   * moving anchor, body capsule or skin is required; a skin reads its actor's
+   * bones from every frame, and frame 0 is its bind. Missing/duplicate targets,
    * invalid steps/slots or boundary values, unknown named states and
    * integration failures throw. Inputs are unchanged and unretained; returned
    * state arrays and budget measurements are fresh. This resolver has portable
@@ -25,9 +26,9 @@ export namespace IAutoMovieSimulateWearableSoftBody {
    */
   export type IProps = {
     /**
-     * Caller-admitted cloth definition containing at least one bound anchor or
-     * body capsule; supplies the fixed seconds-per-step clock and maximum
-     * step.
+     * Caller-admitted cloth definition containing at least one bound anchor,
+     * body capsule or skin; supplies the fixed seconds-per-step clock and
+     * maximum step.
      */
     domain: IAutoMovieSoftBodyDomain;
 

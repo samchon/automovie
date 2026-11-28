@@ -227,6 +227,10 @@ function snapshotRig(
         name,
         preparePoseJointResolution.convention(fallbackAxes, frame),
       );
+  // Depth-first pre-order: a bone, then its whole subtree, then its next
+  // sibling. The rows stay parent first, and each subtree is the contiguous
+  // interval [index, index + span) the FK state invalidates when a row in it
+  // changes. The order is also what readings expose as row indices.
   const nodes: INode[] = [];
   const indices: Map<AutoMovieHumanoidBone, number> = new Map();
   function append(bone: IAutoMovieBone, parent: number): void {
@@ -235,7 +239,7 @@ function snapshotRig(
     nodes.push({
       name: bone.bone,
       parent,
-      subtreeEnd: index + 1,
+      span: 1,
       translation: PoseResolutionSnapshot.vector(bone.rest.translation),
       rotation: PoseResolutionSnapshot.quaternion(bone.rest.rotation),
     });
@@ -243,7 +247,7 @@ function snapshotRig(
       topology.childrenByParent.get(bone.bone);
     if (children !== undefined)
       for (const child of children) append(child, index);
-    nodes[index]!.subtreeEnd = nodes.length;
+    nodes[index]!.span = nodes.length - index;
   }
   const roots: readonly IAutoMovieBone[] | undefined =
     topology.childrenByParent.get(AutoMovieEngineSkeletonRootParent);

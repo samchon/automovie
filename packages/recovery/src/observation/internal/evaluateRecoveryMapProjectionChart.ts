@@ -10,7 +10,7 @@ import type {
 export function evaluateRecoveryMapProjectionChart(
   [xPhysical, yPhysical, depth]: Readonly<AutoMovieVector3Tuple>,
   intrinsic: readonly number[],
-): IRecoveryMapProjectionChart {
+): evaluateRecoveryMapProjectionChart.IChart {
   const x: number = xPhysical / depth;
   const y: number = yPhysical / depth;
   return {
@@ -29,7 +29,10 @@ export function evaluateRecoveryMapProjectionChart(
   };
 }
 
-export interface IRecoveryMapProjectionChart {
-  pixel: AutoMovieVector2Tuple;
-  gradient: [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
+/** Named shapes and data of `evaluateRecoveryMapProjectionChart`. */
+export namespace evaluateRecoveryMapProjectionChart {
+  export interface IChart {
+    pixel: AutoMovieVector2Tuple;
+    gradient: [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
+  }
 }

@@ -219,6 +219,7 @@ export namespace HandToolDraw {
     const builder: AutoMovieArchetypeBuilder<Id, Dimension> =
       new AutoMovieArchetypeBuilder({
         material: "composite",
+        acoustic: "metal",
         id: params.id,
         name: kind,
         draw,

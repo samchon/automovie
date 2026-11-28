@@ -145,6 +145,7 @@ export namespace AutoMovieArchetypeHammerThrow {
       AutoMovieArchetypeHammerThrow.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `${kind}'s hammer`,
       draw,

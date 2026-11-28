@@ -1,6 +1,8 @@
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 import {
@@ -94,7 +96,10 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * placed by the inspection on the picture's pixels, with the stamp's font pixel
  * at least one CSS pixel of the canvas as a capture keeps it at least one sheet
  * pixel, and reported in CSS pixels; a named view with a focus is framed on
- * what the focus selects.
+ * what the focus selects. While paused, the points the request picks are
+ * answered by `AutoMovieRenderInspection.pick` on the placed scene through the
+ * painted camera, an inspection that changes the scene lifted around the
+ * query, and reported through `picks`.
  */
 export function mountInspectorScene(
   props: AutoMovieViewerInspector.ISceneProps,
@@ -110,6 +115,7 @@ export function mountInspectorScene(
   let wanted: IAutoMovieCapturePlanRequest = props.request;
   let live: IAutoMovieInspectorLive | undefined;
   let reportedTrails = false;
+  let reportedPicks: boolean = false;
 
   // The instance arrives later; one that arrives after dispose is released at once.
   props.subject
@@ -336,12 +342,19 @@ export function mountInspectorScene(
       if (now.compositor !== null)
         instance.beforeDraw?.(now.compositor, snapshot.seconds);
       let paintedTrails: readonly IAutoMovieInspectionTrail[] | undefined;
+      const trailMarks:
+        | ReturnType<typeof AutoMovieRenderInspection.markTrails>
+        | undefined =
+        traced === undefined
+          ? undefined
+          : AutoMovieRenderInspection.markTrails(
+              traced.trails,
+              snapshot.seconds,
+            );
       if (traced !== undefined) {
-        const marks = AutoMovieRenderInspection.markTrails(
-          traced.trails,
-          snapshot.seconds,
-        );
-        if (installInspection(now, traced.request, snapshot.seconds, marks)) {
+        if (
+          installInspection(now, traced.request, snapshot.seconds, trailMarks)
+        ) {
           now.applied = traced.request;
           if (report.motionTrails !== undefined)
             paintedTrails = traced.trails.filter(
@@ -362,6 +375,12 @@ export function mountInspectorScene(
       } else now.inspection.update(instance.marks?.(snapshot.seconds));
 
       const camera: THREE.Camera = filmCamera(now, snapshot.seconds);
+      const picks: IAutoMovieInspectionPick[] | null = pickPoints(
+        now,
+        snapshot,
+        camera,
+        trailMarks,
+      );
       const shaded: boolean = now.applied.inspection.shade === "beauty";
       function shown(): void {
         return beauty(now, camera, snapshot.seconds);
@@ -390,6 +409,10 @@ export function mountInspectorScene(
         ...{ now, report, camera, diagnosticLegend },
         playing: snapshot.playing,
       });
+      if (picks !== null) {
+        reportedPicks = picks.length !== 0;
+        report.picks?.(picks, snapshot.seconds);
+      }
       if (paintedTrails !== undefined && paintedTrails.length !== 0) {
         reportedTrails = true;
         report.motionTrails?.(paintedTrails, snapshot.seconds);
@@ -435,6 +458,47 @@ export function mountInspectorScene(
       width: Math.floor(now.size!.width * now.size!.pixelRatio),
       height: Math.floor(now.size!.height * now.size!.pixelRatio),
     });
+  }
+
+  /*
+   * Answer the applied request's picked points on the placed scene through the
+   * painted camera, or null when nothing is to be reported.
+   *
+   * Picks are read while paused only, as labels are, since each one snapshots
+   * the meshes its ray meets. They describe the delivered surfaces, so an
+   * inspection that changes layers, materials or the scene's meshes is lifted
+   * around the query and installed again with the same marks. While playing,
+   * or once the request picks nothing, a prior report is cleared once with an
+   * empty list.
+   */
+  function pickPoints(
+    now: IAutoMovieInspectorLive,
+    snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
+    camera: THREE.Camera,
+    trailMarks:
+      | ReturnType<typeof AutoMovieRenderInspection.markTrails>
+      | undefined,
+  ): IAutoMovieInspectionPick[] | null {
+    const points: IAutoMovieCapturePlanRequest["inspection"]["pick"] =
+      now.applied.inspection.pick;
+    if (report.picks === undefined) return null;
+    if (snapshot.playing || points.length === 0)
+      return reportedPicks ? [] : null;
+    const lifted: boolean = changesObservedScene(now.applied.inspection);
+    if (lifted) now.inspection.restore();
+    try {
+      return points.map(
+        (point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick =>
+          AutoMovieRenderInspection.pick({
+            scene: now.instance.scene,
+            camera,
+            point,
+          }),
+      );
+    } finally {
+      if (lifted)
+        installInspection(now, now.applied, snapshot.seconds, trailMarks);
+    }
   }
 
   /* Clear the previous painted trace once when the selection loses it. */

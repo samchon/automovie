@@ -47,6 +47,7 @@ export function createShowcase(
     AutoMovieArchetypeShowcase.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "glass",
     id: params.id,
     name: `glass showcase ${model.name}`,
     draw,

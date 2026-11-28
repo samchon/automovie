@@ -17,7 +17,7 @@ import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../IAutoMovieRe
  * axes with its frustum sheared so the plane at the lens's `focusDistance`
  * projects unchanged (Haeberli and Akeley 1990, "The accumulation buffer",
  * SIGGRAPH). The stage then renders and adds that sample. Samples come in
- * ascending time, which the scene's springs require. After the last sample the
+ * ascending time. After the last sample the
  * scene is placed at `seconds` again, so marks, diagnostics and labels read
  * afterwards describe the frame's own second.
  *

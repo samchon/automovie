@@ -2,9 +2,14 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
-import { type IAutoMovieRenderDrawSubject, AutoMovieRenderDraw, AutoMovieRenderInspectionMarks } from "@automovie/render";
+import {
+  AutoMovieRenderDraw,
+  AutoMovieRenderInspectionMarks,
+  type IAutoMovieRenderDrawSubject,
+} from "@automovie/render";
 import {
   type ChangeEvent,
   type Dispatch,
@@ -20,36 +25,35 @@ import {
   useState,
 } from "react";
 
+import { AutoMovieViewerInspector } from "./AutoMovieViewerInspector";
+import { AutoMovieViewerInspectorPlayhead } from "./AutoMovieViewerInspectorPlayhead";
+import type { IAutoMovieViewerInspectorProps } from "./IAutoMovieViewerInspectorProps";
+import type { IAutoMovieViewerInspectorScene } from "./IAutoMovieViewerInspectorScene";
+import type { IAutoMovieViewerInspectorState } from "./IAutoMovieViewerInspectorState";
+import { describeInspectorPicks } from "./internal/describeInspectorPicks";
 import { InspectorDiagnosticsPanel } from "./internal/panels/InspectorDiagnosticsPanel";
 import { InspectorMarksPanel } from "./internal/panels/InspectorMarksPanel";
 import { InspectorMotionTrailPanel } from "./internal/panels/InspectorMotionTrailPanel";
-import { AutoMovieViewerInspectorPlayhead } from "./AutoMovieViewerInspectorPlayhead";
+import { InspectorPickPanel } from "./internal/panels/InspectorPickPanel";
 import { InspectorRequestPanel } from "./internal/panels/InspectorRequestPanel";
 import { InspectorSelectionPanel } from "./internal/panels/InspectorSelectionPanel";
 import { InspectorShadePanel } from "./internal/panels/InspectorShadePanel";
 import { InspectorTimePanel } from "./internal/panels/InspectorTimePanel";
 import { InspectorViewPanel } from "./internal/panels/InspectorViewPanel";
-import type { IAutoMovieViewerInspectorProps } from "./IAutoMovieViewerInspectorProps";
-import type { IAutoMovieViewerInspectorScene } from "./IAutoMovieViewerInspectorScene";
-import type { IAutoMovieViewerInspectorState } from "./IAutoMovieViewerInspectorState";
-
-
-
-
-import { AutoMovieViewerInspector } from "./AutoMovieViewerInspector";
 
 /**
  * The inspection page as a React component: one canvas showing a subject
  * through one request, and the panels that edit that request.
  *
  * The request is the component's only state that changes the picture. Every
- * panel dispatches an edit to `AutoMovieViewerInspector.reduceState`, the canvas is a
- * plain three.js scene from `@automovie/render` mounted by
- * `AutoMovieViewerInspector.mountScene` in an effect, and every change of the request
- * reaches `onRequestChange` as address text, so the page keeps its address
- * equal to the request. The playhead is an `AutoMovieViewerInspectorPlayhead` outside
- * React that the render loop advances, so a playing frame re-renders only the
- * time readout, and starting or stopping also the play button.
+ * panel dispatches an edit to `AutoMovieViewerInspector.reduceState`, the
+ * canvas is a plain three.js scene from `@automovie/render` mounted by
+ * `AutoMovieViewerInspector.mountScene` in an effect, and every change of the
+ * request reaches `onRequestChange` as address text, so the page keeps its
+ * address equal to the request. The playhead is an
+ * `AutoMovieViewerInspectorPlayhead` outside React that the render loop
+ * advances, so a playing frame re-renders only the time readout, and starting
+ * or stopping also the play button.
  *
  * The canvas has the transport directly under it. Beside it, or under the
  * transport when the inspector is narrower than 900 pixels, a column holds one
@@ -61,19 +65,21 @@ import { AutoMovieViewerInspector } from "./AutoMovieViewerInspector";
  * witness through an ordinary request edit. Selecting a diagnostic path also
  * displays checker-supplied coverage for the latest painted sample. Marks
  * displays source-backed motion trail numbers for the sample actually painted,
- * when the drawn selection supplies them. Hiding diagnostic witnesses hides the
- * cubes and the status line, not the checks. While focus is inside the
- * inspector, the playback keys of `AutoMovieViewerInspector.handleKey` drive the
- * playhead, except a key held with Ctrl, Meta or Alt and a key that goes to a
- * control answering it itself.
+ * when the drawn selection supplies them. Each point the request picks is
+ * marked on the picture by its order, and a Picks section, present while the
+ * request picks any, lists what lies under each, nearest first, for the paused
+ * picture. Hiding diagnostic witnesses hides the cubes and the status line, not
+ * the checks. While focus is inside the inspector, the playback keys of
+ * `AutoMovieViewerInspector.handleKey` drive the playhead, except a key held
+ * with Ctrl, Meta or Alt and a key that goes to a control answering it itself.
  *
  * The mount effect depends on the chosen subject object only, which
- * selectDrawSubject picks by the request's subject key, so each
- * subject must keep its identity across renders; the request reaches a mounted
- * scene through its `apply`, and a request the scene refuses is set back to the
- * one it still draws, with the reason shown. Under StrictMode the mount effect
- * runs, cleans up and runs again on the same canvas, which the mount supports
- * with one renderer alive at the end.
+ * selectDrawSubject picks by the request's subject key, so each subject must
+ * keep its identity across renders; the request reaches a mounted scene through
+ * its `apply`, and a request the scene refuses is set back to the one it still
+ * draws, with the reason shown. Under StrictMode the mount effect runs, cleans
+ * up and runs again on the same canvas, which the mount supports with one
+ * renderer alive at the end.
  *
  * ```tsx
  * createRoot(element).render(
@@ -97,11 +103,11 @@ export function AutoMovieViewerInspectorPage(
     AutoMovieViewerInspector.createState,
   );
   const [playhead] = useState<AutoMovieViewerInspectorPlayhead>(
-    (): AutoMovieViewerInspectorPlayhead => new AutoMovieViewerInspectorPlayhead(),
+    (): AutoMovieViewerInspectorPlayhead =>
+      new AutoMovieViewerInspectorPlayhead(),
   );
-  const [facts, setFacts] = useState<IAutoMovieViewerInspectorScene.IFacts | null>(
-    null,
-  );
+  const [facts, setFacts] =
+    useState<IAutoMovieViewerInspectorScene.IFacts | null>(null);
   const [legend, setLegend] = useState<IAutoMovieInspectionLegendEntry[]>([]);
   const [labels, setLabels] =
     useState<IAutoMovieViewerInspectorScene.ILabels>(UNLABELLED);
@@ -109,22 +115,30 @@ export function AutoMovieViewerInspectorPage(
     readonly trails: readonly IAutoMovieInspectionTrail[];
     readonly seconds: number;
   } | null>(null);
+  const [picks, setPicks] = useState<readonly IAutoMovieInspectionPick[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [diagnosticMessage, setDiagnosticMessage] = useState<string | null>(
     null,
   );
-  const latestDiagnostics = useRef<IAutoMovieInspectionDiagnostics | null>(null);
+  const latestDiagnostics = useRef<IAutoMovieInspectionDiagnostics | null>(
+    null,
+  );
   const selectedPath = useRef<string>("");
   const [coveragePath, setCoveragePath] = useState<string>("");
   const [selectedCoverage, setSelectedCoverage] =
     useState<AutoMovieRenderInspectionMarks.ISelectedDiagnostics | null>(null);
   const showCoverage = useCallback((path: string): void => {
     const packet = latestDiagnostics.current;
-    setSelectedCoverage(path === "" || packet === null ? null :
-      AutoMovieRenderInspectionMarks.selectDiagnostics({
-        observations: AutoMovieRenderInspectionMarks.reduceEpisodes([packet]),
-        paths: [path],
-      }));
+    setSelectedCoverage(
+      path === "" || packet === null
+        ? null
+        : AutoMovieRenderInspectionMarks.selectDiagnostics({
+            observations: AutoMovieRenderInspectionMarks.reduceEpisodes([
+              packet,
+            ]),
+            paths: [path],
+          }),
+    );
   }, []);
   const [incidents, setIncidents] = useState<
     IAutoMovieViewerInspectorScene.IIncident[]
@@ -141,7 +155,10 @@ export function AutoMovieViewerInspectorPage(
   let name: string | null = null;
   let unnamed: string | null = null;
   try {
-    name = AutoMovieRenderDraw.selectAutoMovieDrawSubject(names, state.request.subject);
+    name = AutoMovieRenderDraw.selectAutoMovieDrawSubject(
+      names,
+      state.request.subject,
+    );
   } catch (error) {
     unnamed = error instanceof Error ? error.message : String(error);
   }
@@ -153,57 +170,60 @@ export function AutoMovieViewerInspectorPage(
   useEffect((): (() => void) | undefined => {
     if (canvas.current === null || subject === null || name === null)
       return undefined;
-    const mounted: IAutoMovieViewerInspectorScene = AutoMovieViewerInspector.mountScene({
-      subject,
-      name,
-      request,
-      playhead,
-      host: AutoMovieViewerInspector.createCanvasHost(canvas.current),
-      report: {
-        ready: setFacts,
-        legend: setLegend,
-        labels: setLabels,
-        motionTrails: (trails, seconds): void =>
-          setMotionTrails(trails.length === 0 ? null : { trails, seconds }),
-        error: setFailure,
-        diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
-          latestDiagnostics.current = packet;
-          setDiagnosticMessage(describeDiagnostics(packet));
-          if (selectedPath.current !== "") showCoverage(selectedPath.current);
-        },
-        diagnosticIncident: (
-          entry: IAutoMovieViewerInspectorScene.IIncident,
-        ): void => {
-          setIncidents(
-            (
-              list: IAutoMovieViewerInspectorScene.IIncident[],
-            ): IAutoMovieViewerInspectorScene.IIncident[] =>
-              [entry, ...list].slice(0, INCIDENT_LIMIT),
-          );
-          if (entry.kind === "first")
-            console.error(
-              `AutoMovie ${describeFinding(entry.observation)}`,
-              entry.observation,
+    const mounted: IAutoMovieViewerInspectorScene =
+      AutoMovieViewerInspector.mountScene({
+        subject,
+        name,
+        request,
+        playhead,
+        host: AutoMovieViewerInspector.createCanvasHost(canvas.current),
+        report: {
+          ready: setFacts,
+          legend: setLegend,
+          labels: setLabels,
+          motionTrails: (trails, seconds): void =>
+            setMotionTrails(trails.length === 0 ? null : { trails, seconds }),
+          picks: setPicks,
+          error: setFailure,
+          diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
+            latestDiagnostics.current = packet;
+            setDiagnosticMessage(describeDiagnostics(packet));
+            if (selectedPath.current !== "") showCoverage(selectedPath.current);
+          },
+          diagnosticIncident: (
+            entry: IAutoMovieViewerInspectorScene.IIncident,
+          ): void => {
+            setIncidents(
+              (
+                list: IAutoMovieViewerInspectorScene.IIncident[],
+              ): IAutoMovieViewerInspectorScene.IIncident[] =>
+                [entry, ...list].slice(0, INCIDENT_LIMIT),
             );
-          else
-            console.error(
-              `AutoMovie ${entry.episode.first.finding.paths.join(" / ")} ${entry.basis === "frames" ? "on consecutive frames" : "in painted playback samples, unchecked between them,"} from ${describeTime(entry.firstSample)} to ${describeTime(entry.episode.last)}. Worst ${entry.basis === "frames" ? "measured" : "observed"} at ${describeFinding(entry.episode.worst)}`,
-              entry.episode,
-            );
+            if (entry.kind === "first")
+              console.error(
+                `AutoMovie ${describeFinding(entry.observation)}`,
+                entry.observation,
+              );
+            else
+              console.error(
+                `AutoMovie ${entry.episode.first.finding.paths.join(" / ")} ${entry.basis === "frames" ? "on consecutive frames" : "in painted playback samples, unchecked between them,"} from ${describeTime(entry.firstSample)} to ${describeTime(entry.episode.last)}. Worst ${entry.basis === "frames" ? "measured" : "observed"} at ${describeFinding(entry.episode.worst)}`,
+                entry.episode,
+              );
+          },
+          refused: (
+            drawn: IAutoMovieViewerInspectorState["request"],
+            message: string,
+          ): void =>
+            dispatch({ type: "restore", request: drawn, error: message }),
         },
-        refused: (
-          drawn: IAutoMovieViewerInspectorState["request"],
-          message: string,
-        ): void =>
-          dispatch({ type: "restore", request: drawn, error: message }),
-      },
-    });
+      });
     scene.current = mounted;
     return (): void => {
       scene.current = null;
       setFacts(null);
       setLabels(UNLABELLED);
       setMotionTrails(null);
+      setPicks([]);
       latestDiagnostics.current = null;
       setSelectedCoverage(null);
       setDiagnosticMessage(null);
@@ -242,9 +262,7 @@ export function AutoMovieViewerInspectorPage(
 
   // The playback keys, while focus is in the inspector; the handler leaves a
   // shortcut and a key a control answers itself to the page.
-  function keys(
-    event: KeyboardEvent<HTMLDivElement>,
-  ): void {
+  function keys(event: KeyboardEvent<HTMLDivElement>): void {
     const result: AutoMovieViewerInspector.IHandleKeyResult =
       AutoMovieViewerInspector.handleKey(
         {
@@ -266,6 +284,10 @@ export function AutoMovieViewerInspectorPage(
 
   const inspection: IAutoMovieViewerInspectorState["request"]["inspection"] =
     request.inspection;
+  const picked: describeInspectorPicks.IEntry[] = describeInspectorPicks(
+    inspection.pick,
+    picks,
+  );
   return (
     <div
       ref={root}
@@ -321,10 +343,42 @@ export function AutoMovieViewerInspectorPage(
               </span>
             ),
           )}
+          {picked.map(
+            (entry: describeInspectorPicks.IEntry): JSX.Element => (
+              <span
+                key={`pick-${entry.label}`}
+                aria-label={`Picked point ${entry.label}, ${entry.point}`}
+                style={{
+                  position: "absolute",
+                  left: entry.left,
+                  top: entry.top,
+                  width: PICK_MARKER,
+                  height: PICK_MARKER,
+                  marginLeft: -PICK_MARKER / 2,
+                  marginTop: -PICK_MARKER / 2,
+                  boxSizing: "border-box",
+                  border: "2px solid #fff",
+                  borderRadius: "50%",
+                  outline: "1px solid #000",
+                  background: "#e0f",
+                  color: "#fff",
+                  fontFamily: "monospace",
+                  fontSize: 10,
+                  lineHeight: `${PICK_MARKER - 4}px`,
+                  textAlign: "center",
+                  pointerEvents: "none",
+                }}
+              >
+                {entry.label}
+              </span>
+            ),
+          )}
         </div>
         {labels.dropped > 0 && (
           <details>
-            <summary>{labels.dropped} requested labels omitted from the picture</summary>
+            <summary>
+              {labels.dropped} requested labels omitted from the picture
+            </summary>
             <ul>
               {labels.droppedLabels.map(
                 (label: IAutoMovieInspectionDroppedLabel): JSX.Element => (
@@ -439,6 +493,15 @@ export function AutoMovieViewerInspectorPage(
             dispatch={dispatch}
           />
         </Section>
+        {picked.length === 0 ? null : (
+          <Section
+            title="Picks"
+            open
+            note={`${picked.length} ${picked.length === 1 ? "point" : "points"}`}
+          >
+            <InspectorPickPanel entries={picked} />
+          </Section>
+        )}
         <Section
           title="Diagnostics"
           open={incidents.length !== 0}
@@ -466,7 +529,9 @@ export function AutoMovieViewerInspectorPage(
         </Section>
         <Section
           title="Request"
-          note={props.captureCommand ? "address and capture command" : "address"}
+          note={
+            props.captureCommand ? "address and capture command" : "address"
+          }
         >
           <InspectorRequestPanel
             request={request}
@@ -486,7 +551,9 @@ export function AutoMovieViewerInspectorPage(
  * Plain words for why a requested label is missing, so the omission reads
  * without hue or the picture.
  */
-const DROP_REASONS: Readonly<Record<IAutoMovieInspectionDroppedLabel.Reason, string>> = {
+const DROP_REASONS: Readonly<
+  Record<IAutoMovieInspectionDroppedLabel.Reason, string>
+> = {
   overlap: "overlaps a kept label",
   offscreen: "outside the picture",
   "behind-camera": "behind the camera",
@@ -499,6 +566,11 @@ const UNLABELLED: IAutoMovieViewerInspectorScene.ILabels = {
   dropped: 0,
   droppedLabels: [],
 };
+
+/*
+ * Side of a picked point's marker in CSS pixels: room for a two-digit order.
+ */
+const PICK_MARKER: number = 16;
 
 /*
  * Below this width, in pixels, the sections move under the transport.

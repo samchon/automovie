@@ -18,11 +18,11 @@ export namespace AutoMovieArchetypeMagazine {
    * its front, where the rounds' noses point, toward `+Z`. `feed` is the top,
    * facing up, the end that leads into the gun's magazine well. `base` is the
    * base plate's underside, facing down: the palm strikes it to seat the
-   * magazine, and the magazine is seated when its `base` coincides with the gun's
-   * `magazine` socket, the well's mouth facing down out of the grip
-   * (`createHandgun`), so the body stands up inside the well. `grip` is the body
-   * a hand closes round, taken from the `-X` side. A rifle's magazine is drawn
-   * straight; its curve is not modelled.
+   * magazine, and the magazine is seated when its `base` coincides with the
+   * gun's `magazine` socket, the well's mouth facing down out of the grip
+   * (`createHandgun`), so the body stands up inside the well. `grip` is the
+   * body a hand closes round, taken from the `-X` side. A rifle's magazine is
+   * drawn straight; its curve is not modelled.
    *
    * @param params The kind, whether it is loaded and any dimension the author
    *   fixes.
@@ -53,6 +53,7 @@ export namespace AutoMovieArchetypeMagazine {
       AutoMovieArchetypeMagazine.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `${kind} magazine`,
       draw,

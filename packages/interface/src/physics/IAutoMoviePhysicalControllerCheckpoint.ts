@@ -1,5 +1,6 @@
 import type { IAutoMovieContactReceipt } from "./IAutoMovieContactReceipt";
 import type { IAutoMoviePhysicalHandoff } from "./IAutoMoviePhysicalHandoff";
+import type { IAutoMoviePhysicalSegmentState } from "./IAutoMoviePhysicalSegmentState";
 import type { IAutoMoviePhysicalTargetInterval } from "./IAutoMoviePhysicalTargetInterval";
 
 /**
@@ -92,6 +93,19 @@ export interface IAutoMoviePhysicalControllerCheckpoint {
    * retains zero entries on restoration.
    */
   ownershipCount?: number;
+
+  /**
+   * Settled bodies' held segment states by body, then bone
+   * (`IAutoMoviePhysicalSimulationInput.IInput.settleSeconds`); absent restores
+   * no settled body.
+   */
+  settled?: Record<string, Record<string, IAutoMoviePhysicalSegmentState>>;
+
+  /**
+   * Ordered `[body, frames]` entries: how many consecutive cached frames each
+   * unsettled body has stayed still; absent restores none.
+   */
+  still?: [string, number][];
 }
 
 /** Named shapes of `IAutoMoviePhysicalControllerCheckpoint`. */

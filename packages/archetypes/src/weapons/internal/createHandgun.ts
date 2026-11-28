@@ -72,6 +72,7 @@ export function createHandgun(
     AutoMovieArchetypeHandgun.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "metal",
     id: params.id,
     name: HandgunRecipe.NAMES[frame],
     draw,

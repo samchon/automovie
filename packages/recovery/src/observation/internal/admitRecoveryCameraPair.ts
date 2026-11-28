@@ -4,10 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { assertRecoveryCameraSeedControls } from "./assertRecoveryCameraSeedControls";
-import {
-  type IRecoveryCameraViewSet,
-  prepareRecoveryCameraViewSet,
-} from "./prepareRecoveryCameraViewSet";
+import { prepareRecoveryCameraViewSet } from "./prepareRecoveryCameraViewSet";
 
 /*
  * Admit exactly one calibrated pair and return its ordered charts and total
@@ -19,7 +16,7 @@ export function admitRecoveryCameraPair(
   if (input.views.length !== 2)
     throw new Error("invalid-camera-input: a two-view pair is required");
   assertRecoveryCameraSeedControls(input.policy, input.budget);
-  const { charts, pixels }: IRecoveryCameraViewSet =
+  const { charts, pixels }: prepareRecoveryCameraViewSet.IViewSet =
     prepareRecoveryCameraViewSet(
       input,
       input.budget.maxPixels,

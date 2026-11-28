@@ -7,7 +7,9 @@
  * no skill entry. Any other path keeps its canonical spelling for the caller's
  * diagnostic and has no family.
  */
-export function workContractAddress(document: string): IWorkContractAddress {
+export function workContractAddress(
+  document: string,
+): workContractAddress.IAddress {
   const path: string = document.replaceAll("\\", "/");
   const parts: string[] = path.split("/");
   const exact: boolean =
@@ -29,19 +31,22 @@ export function workContractAddress(document: string): IWorkContractAddress {
   };
 }
 
-/*
- * One work document address with its forward-slash spelling.
- */
-export interface IWorkContractAddress {
+/** Named shapes and data of `workContractAddress`. */
+export namespace workContractAddress {
   /*
-   * The supplied path with backslashes replaced by forward slashes.
+   * One work document address with its forward-slash spelling.
    */
-  path: string;
+  export interface IAddress {
+    /*
+     * The supplied path with backslashes replaced by forward slashes.
+     */
+    path: string;
 
-  /*
-   * The recognized work family of an exact address, otherwise undefined.
-   */
-  family: WorkContractFamily | undefined;
+    /*
+     * The recognized work family of an exact address, otherwise undefined.
+     */
+    family: WorkContractFamily | undefined;
+  }
 }
 
 /*

@@ -70,7 +70,7 @@ export namespace HumanForce {
   ): IAutoMovieMotionHumanImpulse | null {
     if (hit.target === null) return null;
     const at: AutoMovieHumanForceSite =
-      hit.region == null
+      hit.region === undefined
         ? {
             type: "bone",
             bone: hit.bone ?? "hips",

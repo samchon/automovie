@@ -9,8 +9,9 @@ import { solveXpbdContacts } from "./solveXpbdContacts";
 /*
  * The velocity pass over the contacts that pressed this step (Mueller, Macklin,
  * Chentanez, Jeschke and Kim 2020, section 3.6): dynamic friction on each
- * patch, at most what the cone leaves after the positional friction, and each
- * pressed point's normal velocity set to the restitution of its approach.
+ * patch, along it and about its normal, at most what the cone and the
+ * torsional limit leave after the positional friction, and each pressed
+ * point's normal velocity set to the restitution of its approach.
  * Parameter contacts: The step's contacts.
  * Parameter h: The substep, seconds.
  * Parameter gravity: The world gravity's magnitude, metres per second squared.
@@ -94,6 +95,38 @@ export function solveXpbdContactVelocities(
           AutoMovieEngineVector3.scale(direction, amount),
           centreA,
           centreB,
+        );
+      }
+    }
+
+    // Dynamic torsional friction on the patch: an angular impulse against
+    // the pair's relative spin about the normal, at most what the torsional
+    // limit mu r sum(lambda_n) leaves after the static torsional friction,
+    // over h, and at most what stops the spin.
+    const spin: number = AutoMovieEngineVector3.dot(
+      head.normal,
+      AutoMovieEngineVector3.subtract(
+        first.angularVelocity,
+        second.angularVelocity,
+      ),
+    );
+    if (head.twistRadius > 0 && spin !== 0) {
+      const weight: number =
+        AutoMovieEngineXpbdMath.weight(first, head.normal) +
+        AutoMovieEngineXpbdMath.weight(second, head.normal);
+      const amount: number = Math.min(
+        (head.friction * head.twistRadius * pressed -
+          Math.abs(head.twistLambda)) /
+          h -
+          head.twistImpulse,
+        Math.abs(spin) / weight,
+      );
+      if (weight > 0 && amount > 0) {
+        head.twistImpulse += amount;
+        AutoMovieEngineXpbdMath.spin(
+          first,
+          second,
+          AutoMovieEngineVector3.scale(head.normal, -Math.sign(spin) * amount),
         );
       }
     }

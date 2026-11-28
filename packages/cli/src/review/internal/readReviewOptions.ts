@@ -30,45 +30,6 @@ export function readReviewOptions(
 }
 
 /*
- * Name the mode of a direct caller's file review options.
- *
- * A named operation is already typed and passes through. Older untagged
- * options take the mode the command line gives the same fields: a mark without
- * a requested time replays, a mark with a file and time rebinds, and a file,
- * time and note without a mark create. Other untagged combinations name no
- * mode.
- */
-export function readReviewFileOperation(
-  options:
-    | AutoMovieCliReviewTypes.FileOperation
-    | AutoMovieCliReviewTypes.ILegacyFileOptions,
-): AutoMovieCliReviewTypes.FileOperation {
-  if (options.type !== undefined) return options;
-  const { file, mark, requested, note }: AutoMovieCliReviewTypes.FileOptions =
-    options;
-  if (mark !== null && requested === null)
-    return {
-      ...options,
-      type: "replay",
-      mark,
-      requested,
-      note: null,
-      reviewer: null,
-      decision: null,
-      viewed: null,
-    };
-  if (file !== null && requested !== null) {
-    if (mark !== null)
-      return { ...options, type: "rebind", file, mark, requested };
-    if (note !== null)
-      return { ...options, type: "create", file, mark, requested, note };
-  }
-  throw new Error(
-    "A new review mark needs --at or --from and --to, and --note",
-  );
-}
-
-/*
  * The longest Inspector recording in wall-clock seconds, one day.
  */
 const LONGEST: number = 86_400;
@@ -103,11 +64,7 @@ function inspectorOptions(
     throw new Error(
       `Review --url "${url}" is not an HTTP page on this machine`,
     );
-  // A decimal number's grammar decides what the text spells.
-  const seconds: number | null =
-    /^\s*(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/u.test(text)
-      ? Number(text)
-      : null;
+  const seconds: number | null = decimal(text);
   if (seconds === null || seconds <= 0 || seconds > LONGEST)
     throw new Error(
       `Review --seconds "${text}" is not a number of seconds above 0 and at most ${LONGEST}`,
@@ -226,8 +183,8 @@ function fileOptions(
 }
 
 /*
- * Reads a nonnegative film second, or null when absent. Text that is not a
- * number fails the range test.
+ * Reads a nonnegative film second, or null when absent. Text that does not
+ * spell an unsigned decimal is refused with the range.
  */
 function second(
   values: ReadonlyMap<string, string>,
@@ -235,7 +192,18 @@ function second(
 ): number | null {
   const text: string | undefined = values.get(key);
   if (text === undefined) return null;
-  const value: number = Number(text);
-  if (value < 0) throw new Error(`Review --${key} needs a nonnegative second`);
+  const value: number | null = decimal(text);
+  if (value === null)
+    throw new Error(`Review --${key} needs a nonnegative second`);
   return value;
+}
+
+/*
+ * The unsigned decimal number a text spells, or null when its grammar spells
+ * none.
+ */
+function decimal(text: string): number | null {
+  return /^\s*(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/u.test(text)
+    ? Number(text)
+    : null;
 }

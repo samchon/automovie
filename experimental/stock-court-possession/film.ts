@@ -120,10 +120,12 @@ export function film(route: stage.Route = "score"): IFilm {
       return {
         scene,
         camera,
-        inspectionCamera: () => [
-          { path: "ball", target: ball },
-          { path: "hoop", target: basket },
-        ],
+        inspectionCamera: () => ({
+          targets: [
+            { path: "ball", target: ball },
+            { path: "hoop", target: basket },
+          ],
+        }),
         inspectionLayers: (sample) => [
           {
             id: "court",

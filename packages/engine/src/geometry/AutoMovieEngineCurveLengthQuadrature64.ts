@@ -3,10 +3,7 @@ import type {
   IAutoMovieMeasureCurveLength64,
 } from "@automovie/interface";
 
-import {
-  GAUSS_LEGENDRE_8_NODES,
-  GAUSS_LEGENDRE_8_WEIGHTS,
-} from "./internal/gaussLegendre8";
+import { gaussLegendre8 } from "./internal/gaussLegendre8";
 
 /**
  * Internal shared GL8 computation for original curve derivatives, with numeric
@@ -83,9 +80,9 @@ export namespace AutoMovieEngineCurveLengthQuadrature64 {
         for (let interval: number = 0; interval < count; ++interval) {
           const low: number = a + width * (interval / count);
           const high: number = a + width * ((interval + 1) / count);
-          for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
+          for (let i: number = 0; i < gaussLegendre8.NODES.length; ++i) {
             const unit: number =
-              (interval + (GAUSS_LEGENDRE_8_NODES[i]! + 1) / 2) / count;
+              (interval + (gaussLegendre8.NODES[i]! + 1) / 2) / count;
             const parameter: number = a + width * unit;
             collapsedNode ||= parameter <= low || parameter >= high;
 
@@ -97,7 +94,7 @@ export namespace AutoMovieEngineCurveLengthQuadrature64 {
             }
             const value: number = speed(piece.derivative, parameter);
             const contribution: number =
-              (GAUSS_LEGENDRE_8_WEIGHTS[i]! * value * width) / (2 * count);
+              (gaussLegendre8.WEIGHTS[i]! * value * width) / (2 * count);
             underflowingContribution ||= value > 0 && contribution === 0;
             // Detects overflow of this code's own weighted product, not an
             // invalid input.

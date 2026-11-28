@@ -17,14 +17,13 @@ import type { IScene } from "../../scenes/structures/IScene";
 import type { ITake } from "../../takes/structures/ITake";
 
 /**
- * A baked take drawn flat on a 2D canvas and played in a loop: each figure
- * as the still draws it, with three faint poses a fraction of a second
- * behind it and the last second of its hands' paths, so the motion reads as
- * a moving chronophotograph. It loads no 3D code, so a landing page plays
- * it at once.
+ * A baked take drawn flat on a 2D canvas and played in a loop: each figure as
+ * the still draws it, with three faint poses a fraction of a second behind it
+ * and the last second of its hands' paths, so the motion reads as a moving
+ * chronophotograph. It loads no 3D code, so a landing page plays it at once.
  *
- * While out of the window it stops drawing. Under reduced motion it shows
- * the poster still and plays only when asked.
+ * While out of the window it stops drawing. Under reduced motion it shows the
+ * poster still and plays only when asked.
  *
  * @param props What to play and how.
  * @returns The canvas.
@@ -43,8 +42,10 @@ export function FigureCanvas(props: FigureCanvas.IProps): ReactElement {
   const wake: RefObject<() => void> = useRef((): void => undefined);
 
   useEffect((): (() => void) => {
-    const element: HTMLCanvasElement | null = canvas.current;
-    if (element === null) return (): void => undefined;
+    const mounted: HTMLCanvasElement | null = canvas.current;
+    if (mounted === null) return (): void => undefined;
+    // Bound after the guard: the hoisted `draw` below cannot see the narrowing.
+    const element: HTMLCanvasElement = mounted;
     let alive: boolean = true;
     let frame: number = 0;
     let visible: boolean = true;
@@ -159,7 +160,10 @@ export namespace FigureCanvas {
     /** The view it is seen from. */
     view: IScene.ICamera["view"];
 
-    /** What the canvas shows, for assistive technology; empty when it is decoration beside its own visible name. */
+    /**
+     * What the canvas shows, for assistive technology; empty when it is
+     * decoration beside its own visible name.
+     */
     label: string;
 
     /** Seconds the loop starts from, such as after a trial's opening stand. */
@@ -179,7 +183,10 @@ export namespace FigureCanvas {
   }
 }
 
-/** Where a figure canvas is: loading its take, playing, paused, or failed to load. */
+/**
+ * Where a figure canvas is: loading its take, playing, paused, or failed to
+ * load.
+ */
 type State = "loading" | "playing" | "paused" | "failed";
 
 /** The drawing's fixed framing: the centre and scale every frame is drawn at. */
@@ -194,7 +201,10 @@ interface IFit {
   span: number;
 }
 
-/** The framing that holds every figure over the whole take, so the camera does not move. */
+/**
+ * The framing that holds every figure over the whole take, so the camera does
+ * not move.
+ */
 function frame0(
   take: ITake,
   camera: FigureProjection.ICamera,
@@ -219,7 +229,10 @@ function frame0(
   };
 }
 
-/** Draw one instant: the floor, the trailing poses, the hands' paths and the figures. */
+/**
+ * Draw one instant: the floor, the trailing poses, the hands' paths and the
+ * figures.
+ */
 function paint(
   canvas: HTMLCanvasElement,
   take: ITake,
@@ -239,13 +252,11 @@ function paint(
   const g: CanvasRenderingContext2D | null = canvas.getContext("2d");
   if (g === null || width === 0 || height === 0) return;
   const scale: number = Math.min(width, height * 1.3) / fit.span;
-  function at(
-    p: FigureProjection.IPoint,
-  ): [number, number] {
+  function at(p: FigureProjection.IPoint): [number, number] {
     return [
-    width / 2 + (p.x - fit.cx) * scale,
-    height / 2 - (p.y - fit.cy) * scale,
-  ];
+      width / 2 + (p.x - fit.cx) * scale,
+      height / 2 - (p.y - fit.cy) * scale,
+    ];
   }
   g.fillStyle = FigurePoster.COLOUR.ground;
   g.fillRect(0, 0, width, height);

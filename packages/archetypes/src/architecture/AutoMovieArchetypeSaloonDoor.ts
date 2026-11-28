@@ -55,6 +55,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
       AutoMovieArchetypeSaloonDoor.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: `saloon doors for a ${opening.name} opening`,
       draw,

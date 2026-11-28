@@ -74,6 +74,7 @@ export namespace AutoMovieArchetypeVaultingTable {
       AutoMovieArchetypeVaultingTable.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name: "vaulting table",
       draw,

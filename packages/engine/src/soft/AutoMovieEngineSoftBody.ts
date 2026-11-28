@@ -92,12 +92,12 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * Identify whether a typed domain declares any moving anchor binding or
-   * body-capsule collider. The declaration test does not resolve a pose,
-   * certify samples or start a live solver.
+   * Identify whether a typed domain declares any moving anchor binding,
+   * body-capsule collider or skin. The declaration test does not resolve a
+   * pose, certify samples or start a live solver.
    */
   export function productionSoftBodyUsesMovingBoundary(
-    domain: Pick<IAutoMovieSoftBodyDomain, "anchors" | "colliders">,
+    domain: Pick<IAutoMovieSoftBodyDomain, "anchors" | "colliders" | "skin">,
   ): boolean {
     return productionSoftBodyUsesMovingBoundaryImplementation(domain);
   }
@@ -168,10 +168,10 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * Resolve admitted node/bone moving anchors and body capsules from complete
-   * absolute primary-motion snapshots, then replay cloth. This exported
-   * resolver currently has portable test consumers and no production/viewer
-   * live host.
+   * Resolve admitted node/bone moving anchors, body capsules and the skin
+   * actor's bones from complete absolute primary-motion snapshots, then replay
+   * cloth. This exported resolver currently has portable test consumers and no
+   * production/viewer live host.
    */
   export function simulateAutoMovieWearableSoftBody(
     props: IAutoMovieSimulateWearableSoftBody.IProps,
@@ -201,11 +201,14 @@ export namespace AutoMovieEngineSoftBody {
    * relation f = grad C^T lambda / dt^2). For an edge from particle i to k with
    * unit direction n from k to i, the force on k is -lambda n / dt^2; a
    * stretched edge has a negative multiplier, so the force points from the held
-   * particle into the body that hangs from it. The direction is read at the
-   * step's final positions, where the last sweep left the edge.
+   * particle into the body that hangs from it. A tether pulls its held root the
+   * same way, and a dihedral bend pushes each of its held particles with lambda
+   * grad / dt^2. Every direction is read at the step's final positions, where
+   * the last sweep left the constraint.
    *
    * @param props The lattice, the step's positions, the inverse masses, the
-   *   rest lengths, the multipliers and the step.
+   *   rest lengths, the multipliers, the step, and the tethers and bends when
+   *   declared.
    * @returns The force on every held particle that a constraint pulls, newtons,
    *   world frame, by particle.
    */
@@ -465,11 +468,11 @@ export namespace AutoMovieEngineSoftBody {
 
   /**
    * Replay one admitted cloth domain without resolved moving samples to an
-   * absolute fixed-clock step. Body capsules are refused; moving anchor binding
-   * metadata is currently ignored in favor of static/rest targets. Domain
-   * admission is the caller's responsibility. No production/viewer consumer
-   * currently invokes this public solver, while portable unit cases exercise
-   * its numerical output.
+   * absolute fixed-clock step. Body capsules and a skin are refused; moving
+   * anchor binding metadata is currently ignored in favor of static/rest
+   * targets. Domain admission is the caller's responsibility. No
+   * production/viewer consumer currently invokes this public solver, while
+   * portable unit cases exercise its numerical output.
    */
   export function simulateSoftBody(
     domain: IAutoMovieSoftBodyDomain,
@@ -491,7 +494,13 @@ export namespace AutoMovieEngineSoftBody {
    * released regains its mass for that step, leaving with the velocity its
    * target last moved at. Each position and rate must be representable at the
    * step boundary. An observer reads every completed step, with the force each
-   * held particle bears when the solve is compliant.
+   * held particle bears from the compliant distance constraints when the solve
+   * is compliant.
+   *
+   * A domain's tethers, a sheet's dihedral bends and a skin join each sweep in
+   * a fixed order: dihedral bends, the distance sweep, tethers, the cord's
+   * self-contact, then the skin, so a back stop holds at the end of every
+   * sweep. A skin needs `boundaries`.
    */
   export function simulateSoftBodyCore(
     domain: IAutoMovieSoftBodyDomain,
@@ -512,10 +521,10 @@ export namespace AutoMovieEngineSoftBody {
   /**
    * Replay cloth against a complete resolved moving boundary for every absolute
    * step from zero through the target. Static colliders remain active. Each
-   * sample holds every authored moving anchor or releases it; an observer reads
-   * every completed step. This public API currently reaches portable tests
-   * through the wearable resolver; no production/viewer host wires that live
-   * solver.
+   * sample holds every authored moving anchor or releases it, and carries each
+   * skin bone once when the domain declares a skin; an observer reads every
+   * completed step. This public API currently reaches portable tests through
+   * the wearable resolver; no production/viewer host wires that live solver.
    */
   export function simulateSoftBodyWithBoundaries(
     domain: IAutoMovieSoftBodyDomain,

@@ -66,6 +66,7 @@ export namespace AutoMovieArchetypeBoard {
       AutoMovieArchetypeBoard.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: `${NAMES[kind]} ${size.name}`,
       draw,

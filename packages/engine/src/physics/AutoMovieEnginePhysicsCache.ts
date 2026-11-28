@@ -2,14 +2,14 @@ import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalControllerCheckpoint,
   IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalImpulseEvent,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { physicalPlaybackInterpolation as Interpolation } from "./internal/physicalPlaybackInterpolation";
 import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
@@ -23,7 +23,7 @@ export class AutoMovieEnginePhysicsCache {
    * Native controller, target-fitting and ownership policy epoch, included in
    * content identity.
    */
-  public static readonly protocol: string = "automovie.physical-cache.v27";
+  public static readonly protocol: string = "automovie.physical-cache.v28";
   /** Stored with replay data so incompatible checkpoints never resume. */
   public readonly protocol: string = AutoMovieEnginePhysicsCache.protocol;
   /** Frame zero followed by every completed fixed step. */
@@ -56,6 +56,11 @@ export class AutoMovieEnginePhysicsCache {
     Object.create(null);
   /** Contact episodes, in start-time order. */
   public readonly contacts: IAutoMovieContactReceipt[] = [];
+  /**
+   * The film's authored nonzero impulses, in input order: velocity breaks `at`
+   * reads as chords.
+   */
+  public readonly impulses: IAutoMoviePhysicalImpulseEvent[] = [];
 
   /**
    * Identity includes solver version, profiles, settings and all sampled
@@ -75,7 +80,10 @@ export class AutoMovieEnginePhysicsCache {
    *
    * Rejects out-of-film time, an empty cache or missing bracketing frames.
    * Every frame must retain the same body/segment schema; direct cache writes
-   * do not validate that invariant. Returns fresh poses and velocities.
+   * do not validate that invariant. Returns fresh poses and velocities: a
+   * cached instant's record exactly, and between records each segment's
+   * velocity-consistent cubic, or its chord over a contact or after an impulse
+   * (`IAutoMoviePhysicsCache.at`).
    */
   public at(seconds: number): IAutoMoviePhysicalFrame {
     if (seconds < 0 || seconds > this.duration || this.frames.length === 0)
@@ -86,70 +94,26 @@ export class AutoMovieEnginePhysicsCache {
     const b: IAutoMoviePhysicalFrame | undefined = this.frames[Math.ceil(step)];
     if (!a || !b) throw new Error("Physics cache is incomplete");
     const t: number = step - low;
-    return {
-      seconds,
-      bodies: Object.fromEntries(
-        Object.entries(a.bodies).map(
-          ([id, segments]: [
-            string,
-            Record<string, IAutoMoviePhysicalSegmentState>,
-          ]): [string, Record<string, IAutoMoviePhysicalSegmentState>] => [
-            id,
-            Object.fromEntries(
-              Object.entries(segments).map(
-                ([bone, state]: [string, IAutoMoviePhysicalSegmentState]): [
-                  string,
-                  IAutoMoviePhysicalSegmentState,
-                ] => {
-                  const next: IAutoMoviePhysicalSegmentState =
-                    b.bodies[id]![bone]!;
-                  return [
-                    bone,
-                    {
-                      position: AutoMovieEngineVector3.add(
-                        state.position,
-                        AutoMovieEngineVector3.scale(
-                          AutoMovieEngineVector3.subtract(
-                            next.position,
-                            state.position,
-                          ),
-                          t,
-                        ),
-                      ),
-                      rotation: AutoMovieEngineQuaternion.slerp(
-                        state.rotation,
-                        next.rotation,
-                        t,
-                      ),
-                      velocity: AutoMovieEngineVector3.add(
-                        state.velocity,
-                        AutoMovieEngineVector3.scale(
-                          AutoMovieEngineVector3.subtract(
-                            next.velocity,
-                            state.velocity,
-                          ),
-                          t,
-                        ),
-                      ),
-                      angularVelocity: AutoMovieEngineVector3.add(
-                        state.angularVelocity,
-                        AutoMovieEngineVector3.scale(
-                          AutoMovieEngineVector3.subtract(
-                            next.angularVelocity,
-                            state.angularVelocity,
-                          ),
-                          t,
-                        ),
-                      ),
-                    },
-                  ];
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    };
+    const breaks: Interpolation.IBreaks = Interpolation.breaks(
+      this.contacts,
+      this.impulses,
+      this.rate,
+      low,
+    );
+    const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
+    for (const [id, segments] of Object.entries(a.bodies)) {
+      const out: Record<string, IAutoMoviePhysicalSegmentState> = (bodies[id] =
+        Object.create(null));
+      for (const [bone, state] of Object.entries(segments))
+        out[bone] = Interpolation.segment(
+          state,
+          b.bodies[id]![bone]!,
+          1 / this.rate,
+          t,
+          Interpolation.broken(breaks, id, bone),
+        );
+    }
+    return { seconds, bodies };
   }
 
   /**

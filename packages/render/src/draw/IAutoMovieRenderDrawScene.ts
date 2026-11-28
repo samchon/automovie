@@ -1,5 +1,6 @@
-import type { IAutoMovieCaptureInstant } from "@automovie/interface";
 import type {
+  IAutoMovieBuildup,
+  IAutoMovieCaptureInstant,
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDialogueMouths,
@@ -121,11 +122,26 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   playedCues?: readonly IAutoMoviePlaybackEvent[];
 
   /**
+   * The stages the subject assembles in, whose part patterns name objects of
+   * `scene`; a capture's `stages` draws one cell per stage. Absent declares no
+   * build-up.
+   */
+  buildup?: IAutoMovieBuildup;
+
+  /**
    * Kind names the subject declares for its lifetime. Capture planning, drawing
    * and Viewer controls admit them at empty frames. `marks` supplies geometry
    * and styles at each second and can supply additional kinds.
    */
   markKinds?: readonly string[];
+
+  /**
+   * Reference images the subject supplies by name, loaded when the subject is
+   * created, such as a storyboard, a floor plan or a location photo. An
+   * inspection request's `underlay` lays one on the stage floor; the subject
+   * keeps ownership and disposes them with the scene.
+   */
+  references?: Readonly<Record<string, THREE.Texture>>;
 
   /**
    * The marks the subject's owners supply for the last placement at a second,

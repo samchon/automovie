@@ -68,6 +68,7 @@ export function buildingDoor(
     id: `${id}/frame`,
     name: "door frame",
     origin: "generated",
+    acoustic: door.acoustic,
     parts: door.parts.filter(
       (part: IAutoMovieModelPart): boolean => !moving.has(part.id),
     ),
@@ -80,6 +81,7 @@ export function buildingDoor(
     id,
     name: "door leaf",
     origin: "generated",
+    acoustic: door.acoustic,
     parts: door.parts
       .filter((part: IAutoMovieModelPart): boolean => moving.has(part.id))
       .map(

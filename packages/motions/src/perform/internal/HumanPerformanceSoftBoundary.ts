@@ -18,6 +18,7 @@ import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyResolvedCapsule,
   IAutoMovieSoftCollider,
+  IAutoMovieSoftSkin,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,7 +31,8 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
  * world point (an `actor-bone` binding on its person's displayed bone, a `node`
  * binding on a rigid prop's frame or a span endpoint on that prop, a grip's
  * particle on the gripping hand's grip socket), the grips' particles released
- * at this step, and every body capsule on its person's displayed bones.
+ * at this step, every body capsule on its person's displayed bones, and the
+ * skin actor's displayed bones when the domain declares a skin.
  * Parameter state: The performance.
  * Parameter domain: The soft domain with its grips' anchors added.
  * Parameter grips: The grips that bind particles.
@@ -126,11 +128,15 @@ export function HumanPerformanceSoftBoundary(
         };
       },
     );
+  const skin: IAutoMovieSoftSkin | null = domain.skin ?? null;
   return {
     step: k,
     anchors,
     capsules,
     ...(released.length === 0 ? {} : { released }),
+    ...(skin === null
+      ? {}
+      : { bones: [...bones(skin.actor, k, seconds).values()] }),
   };
 }
 
@@ -180,7 +186,8 @@ export namespace HumanPerformanceSoftBoundary {
 
   /*
    * The displayed bones a soft pass reads, read before its solves: every step
-   * of each person a moving anchor (`actor-bone`) or a body capsule names, and
+   * of each person a moving anchor (`actor-bone`), a body capsule or the skin
+   * names, and
    * the steps of each grip window for its gripping person. The solves replay
    * from step 0 once per grip, so each of these reads serves every replay.
    * Parameter state: The performance.
@@ -208,6 +215,8 @@ export namespace HumanPerformanceSoftBoundary {
         need(anchor.binding.actor, 0, count);
     for (const collider of domain.colliders)
       if (collider.kind === "body-capsule") need(collider.actor, 0, count);
+    const skin: IAutoMovieSoftSkin | null = domain.skin ?? null;
+    if (skin !== null) need(skin.actor, 0, count);
 
     // A grip's particle is bound from the step nearest its closing second and
     // its socket read at every step it holds.

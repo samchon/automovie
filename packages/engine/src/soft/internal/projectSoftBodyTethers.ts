@@ -1,0 +1,43 @@
+/*
+ * Move every free particle that lies beyond its tether onto the tether's
+ * sphere about its root, in place, and add the projection's multiplier to
+ * `lambda`; the root does not move.
+ *
+ * Ported from Jolt Physics (MIT), `SoftBodyMotionProperties.cpp`,
+ * `ApplyLRAConstraints`. A tether is an inequality with no compliance: it
+ * projects only a particle farther than its length, so the cloth within it
+ * moves under its own constraints. Particles are visited in index order; each
+ * projection reads only its root, which no tether moves, so the order cannot
+ * change the result.
+ *
+ * Jolt keeps no multiplier, but the held loads read one. The projection is
+ * the XPBD step of C = |x - root| - length at zero compliance with the root
+ * held (Macklin, Müller and Chentanez 2016): grad C is the unit direction n
+ * from the root, so dlambda = -C / w and the particle moves by w dlambda n =
+ * -C n, exactly onto the sphere. Each particle's multiplier sits at its own
+ * index, kilogram metres, and is negative for a tether that pulled.
+ */
+export function projectSoftBodyTethers(
+  predicted: Float64Array<ArrayBufferLike>,
+  inverseMass: Float64Array<ArrayBufferLike>,
+  root: Int32Array<ArrayBufferLike>,
+  length: Float64Array<ArrayBufferLike>,
+  lambda: Float64Array<ArrayBufferLike>,
+): void {
+  for (let particle: number = 0; particle < root.length; ++particle) {
+    const anchor: number = root[particle];
+    if (anchor < 0 || inverseMass[particle] === 0) continue;
+    const dx: number = predicted[particle * 3] - predicted[anchor * 3];
+    const dy: number = predicted[particle * 3 + 1] - predicted[anchor * 3 + 1];
+    const dz: number = predicted[particle * 3 + 2] - predicted[anchor * 3 + 2];
+    const squared: number = dx * dx + dy * dy + dz * dz;
+    const limit: number = length[particle];
+    if (squared <= limit * limit) continue;
+    const distance: number = Math.sqrt(squared);
+    const scale: number = limit / distance;
+    lambda[particle] -= (distance - limit) / inverseMass[particle];
+    predicted[particle * 3] = predicted[anchor * 3] + dx * scale;
+    predicted[particle * 3 + 1] = predicted[anchor * 3 + 1] + dy * scale;
+    predicted[particle * 3 + 2] = predicted[anchor * 3 + 2] + dz * scale;
+  }
+}

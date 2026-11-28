@@ -8,28 +8,6 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { AutoMovieArchetypeSeat } from "../AutoMovieArchetypeSeat";
 import { SEAT_BANDS } from "../constants/SEAT_BANDS";
 
-export const SEAT_KINDS: readonly AutoMovieArchetypeSeat.Kind[] = [
-  "dining",
-  "office",
-  "armchair",
-  "stool",
-  "barStool",
-  "bench",
-  "sofa",
-];
-
-export const SEAT_UNITS: Readonly<
-  Record<AutoMovieArchetypeSeat.Dimension, AutoMovieArchetypeDrawSession.Unit>
-> = {
-  seatHeight: "m",
-  seatDepth: "m",
-  seatWidth: "m",
-  backHeight: "m",
-  armHeight: "m",
-  footrestDrop: "m",
-  mass: "kg",
-};
-
 export function createSeat(
   params: AutoMovieArchetypeSeat.IParams,
   seed?: number,
@@ -40,7 +18,7 @@ export function createSeat(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension>(
       "seat",
-      SEAT_UNITS,
+      createSeat.UNITS,
       seed,
       params,
     );
@@ -79,6 +57,12 @@ export function createSeat(
     AutoMovieArchetypeSeat.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic:
+      kind === "sofa" || kind === "armchair"
+        ? "soft"
+        : kind === "office"
+          ? "plastic"
+          : "wood",
     id: params.id,
     name: NAMES[kind],
     draw,
@@ -277,6 +261,31 @@ export function createSeat(
       depth,
     });
   return builder.build(d.mass! * places);
+}
+
+/** Named shapes and data of `createSeat`. */
+export namespace createSeat {
+  export const KINDS: readonly AutoMovieArchetypeSeat.Kind[] = [
+    "dining",
+    "office",
+    "armchair",
+    "stool",
+    "barStool",
+    "bench",
+    "sofa",
+  ];
+
+  export const UNITS: Readonly<
+    Record<AutoMovieArchetypeSeat.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = {
+    seatHeight: "m",
+    seatDepth: "m",
+    seatWidth: "m",
+    backHeight: "m",
+    armHeight: "m",
+    footrestDrop: "m",
+    mass: "kg",
+  };
 }
 
 /*

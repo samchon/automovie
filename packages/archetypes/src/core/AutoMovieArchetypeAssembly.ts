@@ -1,4 +1,5 @@
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
   IAutoMovieMaterial,
@@ -120,6 +121,10 @@ export class AutoMovieArchetypeAssembly<
     let kinetic: number[] | null = [];
     let material: AutoMovieArchetypeMaterial.Kind | null | undefined;
     let restitution: number | null | undefined;
+    const heaviest: IAssemblyAcoustic = {
+      mass: -Infinity,
+      acoustic: undefined,
+    };
     const surfaces: Record<string, AutoMovieArchetypeFriction.Material> = {};
     // One member at a time, through its own key, so the key and its ids stay
     // correlated in `Ids<M>`.
@@ -214,6 +219,12 @@ export class AutoMovieArchetypeAssembly<
       else friction?.push(rest.body.friction);
       if (rest.body.kineticFriction === undefined) kinetic = null;
       else kinetic?.push(rest.body.kineticFriction);
+      // The heaviest member is what a contact against the whole mostly
+      // strikes and what rings longest, so its class speaks for the assembly.
+      if (rest.acoustic !== undefined && rest.properties.mass > heaviest.mass) {
+        heaviest.mass = rest.properties.mass;
+        heaviest.acoustic = rest.acoustic;
+      }
       if (material === undefined) {
         material = rest.physicalMaterial;
         restitution = rest.body.restitution ?? null;
@@ -273,6 +284,9 @@ export class AutoMovieArchetypeAssembly<
         kineticFriction: kineticValue,
         surfaces,
         material: material ?? null,
+        ...(heaviest.acoustic === undefined
+          ? {}
+          : { acoustic: heaviest.acoustic }),
         restitution: restitution ?? null,
         // An assembly is no launched body: no member's flight data speaks for the whole.
         drag: null,
@@ -466,4 +480,19 @@ export namespace AutoMovieArchetypeAssembly {
   export type Ids<M extends Readonly<Record<string, IMember>>> = {
     [K in keyof M & string]: `${K}/${MemberId<M[K]>}`;
   }[keyof M & string];
+}
+
+/*
+ * The heaviest member that declares an acoustic class, found while absorbing.
+ */
+interface IAssemblyAcoustic {
+  /*
+   * Its rest mass in kilograms; -Infinity before any member declares a class.
+   */
+  mass: number;
+
+  /*
+   * Its class, undefined before any member declares one.
+   */
+  acoustic: AutoMovieAcousticMaterial | undefined;
 }

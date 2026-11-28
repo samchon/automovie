@@ -60,6 +60,7 @@ export function createTable(
     AutoMovieArchetypeTable.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "wood",
     id: params.id,
     name: NAMES[kind],
     draw,

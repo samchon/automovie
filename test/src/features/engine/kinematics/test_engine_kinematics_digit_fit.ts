@@ -38,6 +38,9 @@ import { throwsError } from "../../internal/throwsError";
  *    positive; a zero step is refused.
  * 5. A thicker chain stops earlier on a small sphere in its path, and per-phalanx
  *    radii equal to a uniform radius stop at the same angles.
+ * 6. A 0.5 mm pin where the fingertip passes at 60 degrees of proximal flexion,
+ *    far beyond the steps the curl skips unread from rest, still stops the
+ *    proximal joint short of 60 degrees with the chain touching it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers reaching, free curl, contact-limited curl and malformed joint or rate controls.
  * @evidence contracts/development/testing.md#behavioral-verification Resolves a real stock digit fixture, then calls the fitting and curl operations directly. It compares the target residual and probes a collider at the finger base.
@@ -246,5 +249,54 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
         (flexion: number, i: number): boolean =>
           Math.abs(flexion - thick[i]!) <= 1e-9,
       ),
+  );
+
+  // 6. A step is skipped unread only where the gap already read clears it, so
+  // a thin pin far along the fingertip's path still stops the finger.
+  const far: IAutoMovieVector3 = world(
+    {
+      ...rest,
+      joints: [
+        {
+          bone: "leftIndexProximal",
+          flexion: 60,
+          abduction: null,
+          twist: null,
+        },
+      ],
+    },
+    "leftIndexDistal",
+  ).worldPosition;
+  const pinned = AutoMovieEngineKinematicsChains.curlChainUntilContact({
+    skeleton,
+    pose: rest,
+    chains: [{ ...chain, radius: 0.004 }],
+    colliders: [
+      {
+        shape: {
+          id: "pin",
+          material: "default",
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+          kind: "sphere",
+          radius: 0.0005,
+        },
+        frame: {
+          position: far,
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+      },
+    ],
+    jointAxes,
+    restFrames: AutoMovieEngineHumanoidRestFrame,
+  }).chains[0]!;
+  TestValidator.predicate(
+    "a thin pin far along the path stops the finger",
+    pinned.flexion[0]! > 50 &&
+      pinned.flexion[0]! < 60 &&
+      pinned.gap > 0 &&
+      pinned.gap <= 1e-6,
   );
 }

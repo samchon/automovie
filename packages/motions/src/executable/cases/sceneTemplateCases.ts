@@ -1,10 +1,5 @@
-import {
-  AutoMovieArchetypeDie,
-  AutoMovieArchetypeTable,
-} from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSwim,
   IAutoMovieVector3,
@@ -13,15 +8,15 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSelectiveSetDown } from "../../next/AutoMovieMotionHumanSelectiveSetDown";
 import { AutoMovieMotionHumanSwim } from "../../next/AutoMovieMotionHumanSwim";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { coarseTabletop } from "./internal/coarseTabletop";
 
 /*
  * Capture cases of the stock scene templates, each the runnable example a
- * production review starts from, staged with stock props and the public
- * owners only:
+ * production review starts from, staged with coarse props
+ * (`coarseTabletop`) and the public owners only:
  *
  * - `scene-selective-set-down`: one hand gathers two dice, sets the selected
  *   die on its mark and keeps the other while the left hand holds a third;
@@ -69,31 +64,17 @@ function attempt(
 
 function selectiveSetDown(id: string, name: string): IMotionCaptureCase {
   const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-  const board: ReturnType<typeof AutoMovieArchetypeTable.create> =
-    AutoMovieArchetypeTable.create({ kind: "workbench" });
   const at: IAutoMovieVector3 = { x: 0, y: 0, z: 0.72 };
-  const top: number =
-    at.y +
-    board.affordances.find(
-      (site: IAutoMovieAffordance): boolean => site.id === "top",
-    )!.frame.translation.y;
+  const top: number = at.y + coarseTabletop.TOP;
   function die(
     subject: string,
     x: number,
     z: number,
   ): IAutoMovieMotionHumanProp {
-    return AutoMovieMotionHumanObject.prop(
-      subject,
-      AutoMovieArchetypeDie.create({ id: subject }),
-      { at: { x, y: top, z }, yaw: 0 },
-    );
+    return coarseTabletop.die(subject, { x, y: top, z });
   }
   const props: IAutoMovieMotionHumanProp[] = [
-    AutoMovieMotionHumanObject.prop("bench", board, {
-      at,
-      yaw: 0,
-      fixed: true,
-    }),
+    coarseTabletop.bench("bench", at),
     die("chosen", -0.28, 0.48),
     die("keeper", -0.18, 0.49),
     die("other", 0.26, 0.47),

@@ -1,16 +1,28 @@
+import {
+  AutoMovieArchetypeBicycle,
+  AutoMovieArchetypeCanoe,
+  AutoMovieArchetypeCyclingHelmet,
+  AutoMovieArchetypeDinghy,
+  AutoMovieArchetypeDoubleScull,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeKayak,
+  AutoMovieArchetypeTable,
+} from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSegment,
   IAutoMovieRigidTransform,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
+import { aquaticCloseoutCases } from "../../../../../packages/motions/src/executable/cases/aquaticCloseoutCases";
 import { aquaticCloseoutStages } from "../../../../../packages/motions/src/executable/cases/internal/aquaticCloseoutStages";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -34,22 +46,82 @@ import { nclose } from "../../internal/nclose";
  *    rides the head through the wheeling and the ride, and the bicycle stays
  *    parked outside its three courses.
  * 4. A wheeling that stops once midway ends in the same bicycle and helmet state.
+ * 5. The capture cases judging the same take objects, sailing and the duck dive
+ *    included, pass every verdict and refuse none.
+ *
+ * Each distinct take is built once and read by both the assertions and the
+ * capture-case verdicts.
  */
-export async function test_motions_sport_aquatic_closeout(): Promise<void> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  crew(body);
-  craft(body);
-  triathlon(body);
+export function test_motions_sport_aquatic_closeout(): void {
+  const who: FamilyCaseKit.IBody = FamilyCaseKit.body("m-average");
+  const kit: aquaticCloseoutStages.IKit = stockKit();
+  const built: aquaticCloseoutStages.ITakes = aquaticCloseoutStages.takes(
+    who.body,
+    kit,
+    "closeout",
+  );
+  crew(built.crew);
+  craft(built.craft);
+  triathlon(
+    built.triathlon,
+    aquaticCloseoutStages.triathlon(who.body, "closeout-stopped", kit, true),
+  );
+  for (const capture of aquaticCloseoutCases(who, built))
+    TestValidator.predicate(
+      `${capture.name} passes its verdicts`,
+      (capture.verdicts ?? []).length > 0 &&
+        (capture.verdicts ?? []).every(
+          (verdict: { passed: boolean }): boolean => verdict.passed,
+        ),
+    );
 }
 
 /** Seconds between catches of the 26-a-minute scull. */
 const PERIOD: number = 60 / 26;
 
-function crew(body: IAutoMovieMotionHumanBody): void {
-  const take: AutoMovieMotionHumanPerformance = aquaticCloseoutStages.crew(
-    body,
-    "closeout-crew",
-  );
+/*
+ * The stock craft, bicycle, helmet and rack the motions stagings take as a
+ * kit: the test may depend on `archetypes`, the motions package may not.
+ */
+function stockKit(): aquaticCloseoutStages.IKit {
+  const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
+    AutoMovieArchetypeBicycle.create({}, 7);
+  return {
+    scull: AutoMovieArchetypeDoubleScull.create({ id: "scull" }),
+    canoe: AutoMovieArchetypeCanoe.create({ id: "canoe" }),
+    kayak: AutoMovieArchetypeKayak.create({ id: "kayak" }),
+    dinghy: AutoMovieArchetypeDinghy.create({ id: "dinghy" }),
+    bicycle,
+    helmet: AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" }),
+    rack: AutoMovieArchetypeTable.create({
+      kind: "workbench",
+      height: aquaticCloseoutStages.RACK,
+    }),
+    ride(course: aquaticCloseoutStages.ICourse): aquaticCloseoutStages.IRide {
+      const ridden: ReturnType<typeof AutoMovieArchetypeBicycle.ride> =
+        AutoMovieArchetypeBicycle.ride(bicycle, course);
+      return {
+        duration: ridden.duration,
+        at(seconds: number): aquaticCloseoutStages.ISample {
+          const sample: ReturnType<typeof ridden.at> = ridden.at(seconds);
+          return {
+            placement: sample.placement,
+            state: sample.archetype.state,
+            contact: (id: string): IAutoMovieTransform =>
+              AutoMovieArchetypeFrame.compose(
+                sample.placement,
+                sample.archetype.affordances.find(
+                  (site: IAutoMovieAffordance): boolean => site.id === id,
+                )!.frame,
+              ),
+          };
+        },
+      };
+    },
+  };
+}
+
+function crew(take: AutoMovieMotionHumanPerformance): void {
   for (const k of [2, 3])
     TestValidator.predicate(
       `the bow's catch ${k} leads the stroke's by its phase`,
@@ -105,11 +177,7 @@ function crew(body: IAutoMovieMotionHumanBody): void {
   );
 }
 
-function craft(body: IAutoMovieMotionHumanBody): void {
-  const take: AutoMovieMotionHumanPerformance = aquaticCloseoutStages.craft(
-    body,
-    "closeout-craft",
-  );
+function craft(take: AutoMovieMotionHumanPerformance): void {
   for (const [subject, of, hull, part] of [
     ["canoeist", "canoe/stroke", "canoe", "rightLowerLeg"],
     ["kayaker", "kayak/stroke", "kayak", "seat"],
@@ -126,9 +194,10 @@ function craft(body: IAutoMovieMotionHumanBody): void {
     );
 }
 
-function triathlon(body: IAutoMovieMotionHumanBody): void {
-  const staged: aquaticCloseoutStages.ITriathlon =
-    aquaticCloseoutStages.triathlon(body, "closeout-triathlon");
+function triathlon(
+  staged: aquaticCloseoutStages.ITriathlon,
+  halted: aquaticCloseoutStages.ITriathlon,
+): void {
   const take: AutoMovieMotionHumanPerformance = staged.performance;
   const segments: readonly IAutoMovieMotionHumanSegment[] =
     take.segments("athlete");
@@ -242,8 +311,6 @@ function triathlon(body: IAutoMovieMotionHumanBody): void {
   );
 
   // The stop variation halts the wheeling once and ends in the same state.
-  const halted: aquaticCloseoutStages.ITriathlon =
-    aquaticCloseoutStages.triathlon(body, "closeout-triathlon", true);
   const other: AutoMovieMotionHumanPerformance = halted.performance;
   TestValidator.predicate(
     "the stopped wheeling ends with the same bicycle and helmet state",

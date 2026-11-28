@@ -172,6 +172,7 @@ export namespace ServiceCabinet {
       AutoMovieArchetypeMachine.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: model.name === undefined ? name : `${name} ${model.name}`,
       draw,

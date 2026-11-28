@@ -50,6 +50,7 @@ export namespace AutoMovieArchetypeLoadingTower {
       id: params.id,
       name: "loading tower",
       material: "composite",
+      acoustic: "metal",
       draw,
     });
     const timber: string = "#71503a";

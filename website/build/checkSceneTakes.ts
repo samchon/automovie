@@ -1,6 +1,8 @@
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { BakedTake } from "../src/baked/BakedTake";
+import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SCENES } from "../src/scenes/SCENES";
 import { SCENE_FPS } from "../src/scenes/SCENE_FPS";
 import { SceneTake } from "../src/scenes/SceneTake";
@@ -9,40 +11,155 @@ import { TakeCompute } from "../src/takes/package/TakeCompute";
 import type { ITake } from "../src/takes/structures/ITake";
 
 /**
- * Play every published take of the named scenes the way the take worker
- * does, at the scene rate through the exact endpoint.
+ * Play every published take of the named scenes the way the take worker does,
+ * at the scene rate through the exact endpoint.
  *
- * The bake computes only a scene's first take, so a seed, body or skill take
- * a page computes on demand is otherwise first played by a visitor. Each take
+ * The bake computes only a scene's first take, so a seed, body or skill take a
+ * page computes on demand is otherwise first played by a visitor. Each take
  * must yield a track the baked format round-trips with its duration intact.
- *
- * Every take is played before the check fails, so one refusal does not hide
- * the state of the others.
- *
- * @param ids The scene ids to play; each must name a listed scene that plays.
- * @throws AssertionError listing each scene and take that did not play, with the packages' refusal.
+ * Each take is its own job, so takes can play in separate processes and one
+ * refusal does not hide the state of the others. A named check reads the
+ * performance its take's job just played, so no take is planned twice.
  */
-export function checkSceneTakes(ids: readonly string[]): void {
-  const failures: string[] = [];
-  for (const id of ids) {
-    const scene: IScene | undefined = SCENES.find(
-      (candidate: IScene): boolean => candidate.id === id,
-    );
-    assert(scene?.composition, `${id} is a listed scene with a composition`);
-    assert.equal(scene.refusedUntil, undefined, `${id} is marked refused`);
-    for (const take of scene.takes) {
-      const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-        SceneTake.apply(scene.composition, take),
-        SCENE_FPS,
-      );
-      if (!("track" in result)) {
-        failures.push(`${id} "${take.label}": ${result.message}`);
-        continue;
-      }
-      const decoded: ITake = BakedTake.decode(BakedTake.encode(result));
-      if (decoded.duration !== result.duration)
-        failures.push(`${id} "${take.label}": the baked duration changed`);
+export namespace checkSceneTakes {
+  /** One published take of a scene. */
+  export interface ITakeJob {
+    /** The scene's id. */
+    id: string;
+
+    /** The take's place among the scene's takes. */
+    index: number;
+
+    /** The take's label, for the report. */
+    label: string;
+  }
+
+  /** A take as its job played it. */
+  export interface IPlayed {
+    /** The take's scene. */
+    scene: IScene;
+
+    /** The played take. */
+    take: IScene.ITake;
+
+    /** The composition the take performs. */
+    composition: IPlaygroundComposition;
+
+    /** The performance planned and posed for the track. */
+    performance: AutoMovieMotionHumanPerformance;
+
+    /** The take decoded from its baked format. */
+    baked: ITake;
+  }
+
+  /** What playing one take gave. */
+  export type IResult = IResult.ISuccess | IResult.IFailure;
+  export namespace IResult {
+    /** The take played and round-tripped. */
+    export interface ISuccess {
+      success: true;
+
+      /** The played take. */
+      played: IPlayed;
+    }
+
+    /** The take did not play. */
+    export interface IFailure {
+      success: false;
+
+      /** Why, with the scene and take named. */
+      reason: string;
     }
   }
-  assert.deepEqual(failures, [], failures.join("\n"));
+
+  /** A named check's reading of some played takes of one scene. */
+  export interface IReader {
+    /** The scene's id. */
+    scene: string;
+
+    /** The places of the takes it reads among the scene's takes. */
+    takes: readonly number[];
+
+    /**
+     * Assert on one played take.
+     *
+     * @throws AssertionError When the take breaks the check.
+     */
+    read: (played: IPlayed) => void;
+  }
+
+  /**
+   * List the takes of the named scenes.
+   *
+   * @param ids The scene ids to play; each must name a listed scene that plays.
+   * @returns Every take, scene by scene in the given order.
+   * @throws AssertionError When an id names no scene with a composition, or a
+   *   scene marked refused.
+   */
+  export function list(ids: readonly string[]): ITakeJob[] {
+    return ids.flatMap((id: string): ITakeJob[] =>
+      scene(id).takes.map(
+        ({ label }: IScene["takes"][number], index: number): ITakeJob => ({
+          id,
+          index,
+          label,
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Play one take.
+   *
+   * @param job The take.
+   * @returns The played take, or why it did not play.
+   */
+  export function play(job: ITakeJob): IResult {
+    const found: IScene = scene(job.id);
+    // `scene` asserted the composition, and `list` numbered these takes.
+    const take: IScene.ITake = found.takes[job.index]!;
+    const composition: IPlaygroundComposition = SceneTake.apply(
+      found.composition!,
+      take,
+    );
+    let performance: AutoMovieMotionHumanPerformance | undefined;
+    const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
+      composition,
+      SCENE_FPS,
+      (built: AutoMovieMotionHumanPerformance): void => {
+        performance = built;
+      },
+    );
+    if (!("track" in result))
+      return {
+        success: false,
+        reason: `${job.id} "${job.label}": ${result.message}`,
+      };
+    const baked: ITake = BakedTake.decode(BakedTake.encode(result));
+    if (baked.duration !== result.duration)
+      return {
+        success: false,
+        reason: `${job.id} "${job.label}": the baked duration changed`,
+      };
+    // `TakeCompute.take` observes every take it returns.
+    return {
+      success: true,
+      played: {
+        scene: found,
+        take,
+        composition,
+        performance: performance!,
+        baked,
+      },
+    };
+  }
+}
+
+function scene(id: string): IScene {
+  const found: IScene | undefined = SCENES.find(
+    (candidate: IScene): boolean => candidate.id === id,
+  );
+  assert(found?.composition, `${id} is a listed scene with a composition`);
+  assert.equal(found.refusedUntil, undefined, `${id} is marked refused`);
+  return found;
 }

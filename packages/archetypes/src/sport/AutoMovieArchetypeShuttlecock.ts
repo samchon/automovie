@@ -96,6 +96,7 @@ export namespace AutoMovieArchetypeShuttlecock {
       AutoMovieArchetypeShuttlecock.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name: "badminton shuttlecock",
       draw,

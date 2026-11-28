@@ -29,7 +29,6 @@ export type * from "./IAutoMovieProfileBinding";
 export type * from "./IAutoMovieProfileTrait";
 export type * from "./IAutoMovieRandom";
 export type * from "./IAutoMovieResult";
-export type * from "./IAutoMovieSpringDriver";
 export type * from "./IAutoMovieTrack";
 export type * from "./IAutoMovieValueDriver";
 export type * from "./IAutoMovieClosestSegmentPoints";

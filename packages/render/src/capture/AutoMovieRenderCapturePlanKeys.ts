@@ -25,6 +25,7 @@ export const AutoMovieRenderCapturePlanKeys: readonly string[] = [
   "passes",
   "sweep",
   "margin",
+  "stages",
   "longest",
   "smallest",
   "reduction",

@@ -3,7 +3,9 @@ import type { IAutoMovieSoftCollider } from "./IAutoMovieSoftCollider";
 import type { IAutoMovieSoftContact } from "./IAutoMovieSoftContact";
 import type { IAutoMovieSoftLattice } from "./IAutoMovieSoftLattice";
 import type { IAutoMovieSoftNamedState } from "./IAutoMovieSoftNamedState";
+import type { IAutoMovieSoftSkin } from "./IAutoMovieSoftSkin";
 import type { IAutoMovieSoftSolver } from "./IAutoMovieSoftSolver";
+import type { IAutoMovieSoftTethers } from "./IAutoMovieSoftTethers";
 import type { IAutoMovieSoftWind } from "./IAutoMovieSoftWind";
 
 /**
@@ -15,10 +17,13 @@ import type { IAutoMovieSoftWind } from "./IAutoMovieSoftWind";
  * Lattice particles carry mass and velocity; row, column, diagonal and
  * second-neighbour distance constraints resist stretching, shearing and
  * folding, weighted by relaxation stiffness or, when the solver declares
- * compliance, as compliant constraints (XPBD). With `contact`, colliders exert
- * Coulomb friction and a cord keeps its segments apart; the CPU reference
- * solver provides no finite-element shell, cloth-on-cloth contact or
- * anisotropic air drag.
+ * compliance, as compliant constraints (XPBD). A sheet may bend through
+ * dihedral angles instead (`solver.compliance.dihedral`), `tethers` bound each
+ * particle's distance from its nearest anchor, and `skin` ties worn cloth to an
+ * actor's bones behind a back stop. With `contact`, colliders exert Coulomb
+ * friction and a cord keeps its segments apart; the CPU reference solver
+ * provides no finite-element shell, cloth-on-cloth contact or anisotropic air
+ * drag.
  *
  * Particle arrays use row-major index `row * lattice.columns + column`.
  * World-space rest positions supply orientation; lattice axes are not fixed to
@@ -107,4 +112,17 @@ export interface IAutoMovieSoftBodyDomain {
    * frictionless solve with no self-contact.
    */
   contact?: IAutoMovieSoftContact | null;
+
+  /**
+   * Long-range tethers from every free particle to its nearest held anchor.
+   * Absent or null tethers nothing.
+   */
+  tethers?: IAutoMovieSoftTethers | null;
+
+  /**
+   * Particles skinned to an actor's bones, for cloth worn on a body. It needs
+   * resolved moving boundaries carrying that actor's bones. Absent or null
+   * skins nothing.
+   */
+  skin?: IAutoMovieSoftSkin | null;
 }

@@ -15,27 +15,27 @@ export namespace AutoMovieArchetypeVaultingPole {
    * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box
    * and swings on (#3529).
    *
-   * The pole stands on its plant end at the origin, its length along `+Y`. `tip`
-   * is the plant end, its `+Y` pointing out of the end along the pole, so a
-   * planting act puts it on the floor or in the box. The two hands hold it in two
-   * bands near the top: `topGrip`, the upper hand's, and `lowerGrip`, the lower
-   * hand's below it, each a `handle` along the pole whose sites name a hand's
-   * place; `shaft` is the whole tube as one two-hand bar, for a carry or a
-   * pick-up anywhere along it. `rating` is the maker's stiffness rating, the
+   * The pole stands on its plant end at the origin, its length along `+Y`.
+   * `tip` is the plant end, its `+Y` pointing out of the end along the pole, so
+   * a planting act puts it on the floor or in the box. The two hands hold it in
+   * two bands near the top: `topGrip`, the upper hand's, and `lowerGrip`, the
+   * lower hand's below it, each a `handle` along the pole whose sites name a
+   * hand's place; `shaft` is the whole tube as one two-hand bar, for a carry or
+   * a pick-up anywhere along it. `rating` is the maker's stiffness rating, the
    * vaulter's weight the pole is made for, kilograms.
    *
    * The pole bends as a chain of straight links on hinges (`bend1` up to
-   * `bend<n-1>`), the arc from the plant end to the top hand's band cut into `n`
-   * equal links: the topmost link, which carries both bands' top and the pole's
-   * top end, is fixed in the model, and each hinge turns the link below it about
-   * `+X`, riding the hinge above, so a positive travel bows the pole toward `+Z`,
-   * away from the hands that take it from `-Z`, and a negative one toward `-Z`,
-   * as a round tube bends either way; `tip` rides the lowest hinge. The links are
-   * Godot's even-length tessellation of that arc (`TOLERANCE`, `STAGES`): halved
-   * while longer than 0.2 m, at most five times. Each hinge travels the turn the
-   * greatest curvature of the pinned elastica (`pinnedElastica`) whose chord has
-   * shortened to `BREAK` of its arc, the deepest bend a fibreglass pole survives,
-   * gives over one link.
+   * `bend<n-1>`), the arc from the plant end to the top hand's band cut into
+   * `n` equal links: the topmost link, which carries both bands' top and the
+   * pole's top end, is fixed in the model, and each hinge turns the link below
+   * it about `+X`, riding the hinge above, so a positive travel bows the pole
+   * toward `+Z`, away from the hands that take it from `-Z`, and a negative one
+   * toward `-Z`, as a round tube bends either way; `tip` rides the lowest
+   * hinge. The links are Godot's even-length tessellation of that arc
+   * (`TOLERANCE`, `STAGES`): halved while longer than 0.2 m, at most five
+   * times. Each hinge travels the turn the greatest curvature of the pinned
+   * elastica (`pinnedElastica`) whose chord has shortened to `BREAK` of its
+   * arc, the deepest bend a fibreglass pole survives, gives over one link.
    *
    * @param params The pole's series and any dimension the author fixes.
    * @param seed The seed that draws the series when it is not given and every
@@ -43,8 +43,8 @@ export namespace AutoMovieArchetypeVaultingPole {
    *   middle of each band.
    * @returns The pole.
    * @throws {AutoMovieArchetypeRefusal} For a series UCS Spirit does not list
-   *   with a length, or a fixed dimension outside its band; every band fits both
-   *   grips on the shortest pole, so no other refusal is needed.
+   *   with a length, or a fixed dimension outside its band; every band fits
+   *   both grips on the shortest pole, so no other refusal is needed.
    */
   export function create(
     params: AutoMovieArchetypeVaultingPole.IParams = {},
@@ -75,6 +75,7 @@ export namespace AutoMovieArchetypeVaultingPole {
       AutoMovieArchetypeVaultingPole.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       id: params.id,
       name: `vaulting pole, ${series.name} series`,
       draw,

@@ -15,19 +15,19 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
    * An axillary (underarm) crutch: a shaft from its rubber tip to its underarm
    * pad, with a handgrip across it where the hand bears the body's weight.
    *
-   * It stands on its tip at the origin, the pad up `+Y`, and the pad's length and
-   * the handgrip along `+Z`, front to back between the side rails as the crutch
-   * stands beside its user. `tip` is the floor contact facing down, `grip` the
-   * handgrip the hand closes on, and `pad` the underarm pad's top, which the side
-   * of the chest presses against two to three finger widths below the axilla,
-   * never the axilla itself (Physiopedia, Crutches,
+   * It stands on its tip at the origin, the pad up `+Y`, and the pad's length
+   * and the handgrip along `+Z`, front to back between the side rails as the
+   * crutch stands beside its user. `tip` is the floor contact facing down,
+   * `grip` the handgrip the hand closes on, and `pad` the underarm pad's top,
+   * which the side of the chest presses against two to three finger widths
+   * below the axilla, never the axilla itself (Physiopedia, Crutches,
    * https://www.physio-pedia.com/Crutches). The handgrip stands where that
    * fitting puts the wrist crease: read through Drillis and Contini's segment
    * heights (wrist crease 0.485, axilla about 0.72 of stature), `GRIP` of the
    * crutch's length above its tip (provisional).
    *
-   * @param params Any dimension the author fixes inside its band, and an optional
-   *   scene id.
+   * @param params Any dimension the author fixes inside its band, and an
+   *   optional scene id.
    * @param seed The seed that draws every dimension left free inside its band;
    *   absent, the middle of each band.
    * @returns The crutch.
@@ -58,6 +58,7 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
       AutoMovieArchetypeAxillaryCrutch.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: "axillary crutch",
       draw,

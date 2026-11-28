@@ -15,10 +15,13 @@ import * as THREE from "three";
  * 1. A 262,144-triangle sphere reaching 0.25 m in front of the near plane leaves
  *    its required near-clip check deferred in the Viewer, whose
  *    200,000-triangle cap it exceeds, and is confirmed clipped with a checked
- *    row in capture and in delivery. Moved across the right edge at depth 5 m,
- *    its frame-edge surface check is deferred with a candidate cut in the
- *    Viewer, while its framing row stays checked, and is checked with a
- *    confirmed cut in capture and delivery.
+ *    row in capture and in delivery. Reaching inside 1 m, it also leaves the
+ *    frame's near-surface check deferred past the Viewer's 50,000-triangle
+ *    snapshot cap, and checked, as the excluded subject, in capture and
+ *    delivery. Moved across the right edge at depth 5 m, its frame-edge surface
+ *    check is deferred with a candidate cut in the Viewer, while its framing
+ *    row stays checked, and is checked with a confirmed cut in capture and
+ *    delivery.
  * 2. A dense opaque sphere of 32,768 triangles hides a box. The optional sparse
  *    occlusion check is deferred in the Viewer, past its 3,000-triangle ray
  *    cap, and finds the blocker as a candidate with a checked row in capture
@@ -102,6 +105,7 @@ export function test_render_scene_observe_placed_camera(): void {
   dense.position.set(0, 0, -1.25);
   scene.add(dense);
   const clipStatuses: (string | undefined)[] = [];
+  const nearStatuses: (string | undefined)[] = [];
   const clipCodes: string[][] = [];
   for (const mode of modes) {
     const packet: Pick<
@@ -109,11 +113,17 @@ export function test_render_scene_observe_placed_camera(): void {
       "findings" | "coverage"
     > = observe(mode, [{ path: "hero", target: dense }]);
     clipStatuses.push(status(packet, "camera-near-clip"));
+    nearStatuses.push(status(packet, "camera-near-surface"));
     clipCodes.push(codes(packet));
   }
   TestValidator.equals(
     "near clip is budgeted only in the Viewer",
     clipStatuses,
+    ["deferred", "checked", "checked"],
+  );
+  TestValidator.equals(
+    "the near-surface snapshot is budgeted only in the Viewer",
+    nearStatuses,
     ["deferred", "checked", "checked"],
   );
   TestValidator.equals(

@@ -42,10 +42,6 @@ export function profileSemanticKeys(profile: IAutoMovieProfile): string[] {
         addChannel(driver.output);
         addChannel(driver.source);
         break;
-      case "spring":
-        driver.chain.forEach(add);
-        if (driver.center !== null) add(driver.center);
-        break;
       default: {
         const unknown: IProfileSemanticKeysUnknown = driver as {
           type?: unknown;

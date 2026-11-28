@@ -6,6 +6,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalSupportWrench,
   IAutoMoviePhysicalTargetInterval,
   IAutoMoviePreparePhysicalGeometry,
@@ -49,6 +50,15 @@ export interface IAutoMovieEnginePhysicalBinding {
   >;
   /** Bodies whose persistent motor forces were already cleared on withdrawal. */ released: Set<string>;
   /** Bodies whose declared contact-triggered withdrawal has actually occurred. */ contactReleased: Set<string>;
+  /**
+   * Settled bodies' held segment states by body, then bone: the frames repeat
+   * them bit for bit until the body wakes, and the solver leaves its segments
+   * kinematic meanwhile (`settlePhysicalBodies`).
+   */ settled: Map<string, Record<string, IAutoMoviePhysicalSegmentState>>;
+  /** Consecutive cached frames each unsettled body has stayed still. */ still: Map<
+    string,
+    number
+  >;
   /** Current dynamic ownership, rebuilt from the bodies' kinds after restore. */ dynamic: Map<
     string,
     Set<string>

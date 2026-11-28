@@ -28,19 +28,27 @@ import { AUTOMOVIE_CAPTURE_OPTIONS } from "./AUTOMOVIE_CAPTURE_OPTIONS";
  * | `--review-rate <n>[/<d>]`     | Plan native review frames on this exact frame rate instead of capturing                                             | Capture                   |
  * | `--review-frames <a>:<b>`     | First and last native review frames, both included                                                                  | Required with the rate    |
  * | `--decisive <a>:<b>,...`      | Inclusive native intervals reviewed at every frame                                                                  | None                      |
+ * | `--resume`                    | Reuse the proven stills an interrupted drawn capture of the same plan and source left                               | Draw every cell           |
  *
  * Every other option is left for the request reader, which refuses one it does
  * not know. The request's `subject` names the retained record's subject. It
  * throws for an empty value of any host option, a backend that is not
  * `software` or `gpu`, a mode combined with another, a capture without
- * `--module` or `--file`, and a frame range or rate that is not written in
- * whole numbers.
+ * `--module` or `--file`, a frame range or rate that is not written in whole
+ * numbers, and `--resume` given a value or without `--module`.
  */
 export function readCaptureHostOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieCliCaptureTypes.HostOptions {
+  // `--resume` is a switch, read as the empty string, which the shared host
+  // split refuses as a missing value; so it is taken out first.
+  const resumeText: string | undefined = values.get("resume");
+  if (resumeText !== undefined && resumeText !== "")
+    throw new Error("Capture --resume is a switch and takes no value");
+  const rest: Map<string, string> = new Map(values);
+  rest.delete("resume");
   const { taken, request }: ReturnType<typeof splitPageHostOptions> =
-    splitPageHostOptions(values, AUTOMOVIE_CAPTURE_OPTIONS, "Capture");
+    splitPageHostOptions(rest, AUTOMOVIE_CAPTURE_OPTIONS, "Capture");
   const module: string | null = taken.get("module") ?? null;
   const file: string | null = taken.get("file") ?? null;
   const out: string | null = taken.get("out") ?? null;
@@ -67,12 +75,18 @@ export function readCaptureHostOptions(
     readWorldRoot(taken.get("world-root"));
   if (worldRoot !== null && module === null)
     throw new Error("Capture --world-root seals a drawn subject's --module");
+  // Only a drawn capture journals its stills; a video file's are one FFmpeg
+  // extraction, and the read modes draw nothing.
+  const resume: boolean = resumeText !== undefined;
+  if (resume && module === null)
+    throw new Error("Capture --resume resumes a drawn subject's --module");
   return {
     module,
     file,
     props: taken.get("props") ?? null,
     out,
     worldRoot,
+    resume,
     backend: readPageBackend(taken.get("backend"), "Capture"),
     timeout: readPageTimeout(taken.get("timeout-ms")),
     retained,

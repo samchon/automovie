@@ -9,9 +9,10 @@ import { changesObservedScene } from "../../../../../packages/viewer/src/inspect
  *
  * Scenarios:
  *
- * 1. The absent inspection, and one that changes only stroke or reach, do not.
- * 2. A part or hide pattern, a mark, a trail, a colour, a section, another shade
- *    and a surface switched off each do.
+ * 1. The absent inspection, and one that changes only stroke or reach, picks a
+ *    point or sets a grid no mark draws, do not.
+ * 2. A part or hide pattern, a mark, a trail, a colour, a section, an underlay,
+ *    another shade and a surface switched off each do.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the scene-changing options and the style or reach cases that leave an observed scene unchanged.
  * @evidence contracts/development/testing.md#behavioral-verification Parses literal inspection options, enables one option per case and calls the scene-change predicate on each typed request.
@@ -26,10 +27,13 @@ export function test_viewer_inspector_changes_observed_scene(): void {
       (key: string): string | undefined => values.get(key),
     );
   }
-  for (const entries of [[], [["stroke", "5"]], [["reach", "2"]]] satisfies [
-    string,
-    string,
-  ][][])
+  for (const entries of [
+    [],
+    [["stroke", "5"]],
+    [["reach", "2"]],
+    [["pick", "0.5:0.5"]],
+    [["grid", "-1,-1,1,1"]],
+  ] satisfies [string, string][][])
     TestValidator.equals(
       JSON.stringify(entries),
       changesObservedScene(inspection(entries)),
@@ -42,6 +46,7 @@ export function test_viewer_inspector_changes_observed_scene(): void {
     [["trail", "hero"]],
     [["color", "hero=ff0000"]],
     [["section", "x:0.2"]],
+    [["underlay", "plan:0,0,1,1"]],
     [["shade", "depth"]],
     [["surface", "0"]],
   ] satisfies [string, string][][])

@@ -54,6 +54,7 @@ export function createSurfboard(
     AutoMovieArchetypeSurfboard.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "plastic",
     id: params.id,
     name: `surfboard ${model.name}`,
     draw,

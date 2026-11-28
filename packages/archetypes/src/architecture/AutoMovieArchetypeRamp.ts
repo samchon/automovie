@@ -21,7 +21,8 @@ export namespace AutoMovieArchetypeRamp {
    * @param seed Draws omitted dimensions. Without a seed they take their band
    *   midpoints, giving a rise of 0.455 m and a slope of 1:15.
    * @returns The composite ramp, its support and its top landing.
-   * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is outside its band.
+   * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is outside its
+   *   band.
    */
   export function create(
     params: AutoMovieArchetypeRamp.IParams = {},
@@ -46,6 +47,7 @@ export namespace AutoMovieArchetypeRamp {
       AutoMovieArchetypeRamp.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: "ramp",
       draw,

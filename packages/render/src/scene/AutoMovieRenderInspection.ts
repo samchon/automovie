@@ -3,6 +3,8 @@ import {
   type IAutoMovieInspectionDiagnostics,
   type IAutoMovieInspectionFocus,
   type IAutoMovieInspectionLabelPlacement,
+  type IAutoMovieInspectionPick,
+  type IAutoMovieInspectionPickPoint,
   type IAutoMovieInspectionTrail,
   type IAutoMovieMark,
   type IAutoMovieObservedRenderResult,
@@ -35,6 +37,7 @@ import { observeCollisionMotionImplementation } from "./inspection/internal/obse
 import { observePlacedSceneImplementation } from "./inspection/internal/observePlacedSceneImplementation";
 import { observeRendererFrameImplementation } from "./inspection/internal/observeRendererFrameImplementation";
 import { observeSceneCollisionImplementation } from "./inspection/internal/observeSceneCollisionImplementation";
+import { pickInspection } from "./inspection/internal/pickInspection";
 import { placeInspectionLabels as placeInspectionLabelsImplementation } from "./inspection/internal/placeInspectionLabels";
 import { planInspectionTrailTimes as planInspectionTrailTimesImplementation } from "./inspection/internal/planInspectionTrailTimes";
 import { sampleInspectionTrails as sampleInspectionTrailsImplementation } from "./inspection/internal/sampleInspectionTrails";
@@ -201,10 +204,7 @@ export namespace AutoMovieRenderInspection {
     surfaceTriangles: number;
     /** Elementary motion intervals. */
     sweptCells: number;
-    /**
-     * Collected parts, when bounded; a frame that runs out defers its
-     * layer.
-     */
+    /** Collected parts, when bounded; a frame that runs out defers its layer. */
     parts?: number;
   }
 
@@ -250,10 +250,7 @@ export namespace AutoMovieRenderInspection {
     refinement?: IAutoMovieSceneCollision.IProps["refinement"];
     /** Work the observation may spend. */
     limits: IPlacedSceneCollisionLimits;
-    /**
-     * Filled at return with the work actually spent, for budget
-     * measurement.
-     */
+    /** Filled at return with the work actually spent, for budget measurement. */
     spent?: IPlacedSceneCollisionLimits;
   }
 
@@ -269,13 +266,13 @@ export namespace AutoMovieRenderInspection {
    * A support or grip contributes its phase or window containing the sample
    * second. Custody contributes the holder its schedule allows at that second
    * and reads the actual holder from the displayed scene graph. A continuity
-   * track contributes its authored record at the live shot clock and, from
-   * the second output frame on, the step from the previous output frame. The
-   * cut decides that step's boundary and both shot clocks, so a retime, a
-   * seam, a transition, a cut and a declared break follow the playback
-   * mapping, and the rate limits apply over the elapsed shot-local seconds. A
-   * step whose endpoint record is itself invalid is not compared; the record
-   * check reports it.
+   * track contributes its authored record at the live shot clock and, from the
+   * second output frame on, the step from the previous output frame. The cut
+   * decides that step's boundary and both shot clocks, so a retime, a seam, a
+   * transition, a cut and a declared break follow the playback mapping, and the
+   * rate limits apply over the elapsed shot-local seconds. A step whose
+   * endpoint record is itself invalid is not compared; the record check reports
+   * it.
    *
    * Nothing depends on a previous call, so a sample yields the same checks
    * whether it is reached forward, backward or by a jump.
@@ -293,8 +290,7 @@ export namespace AutoMovieRenderInspection {
    * placed sample. It reads current world matrices and never seeks or chooses
    * intended contact ownership itself.
    *
-   * @param props The original scene, delivery camera, placed clock and
-   *   checks.
+   * @param props The original scene, delivery camera, placed clock and checks.
    * @returns Findings and coverage for this placed observation.
    */
   export function observePlacedScene(
@@ -308,8 +304,7 @@ export namespace AutoMovieRenderInspection {
    * result reports confirmed findings and unresolved coverage under the
    * supplied work limits.
    *
-   * @param props The clock, layers, contact query, refinement and work
-   *   limits.
+   * @param props The clock, layers, contact query, refinement and work limits.
    * @returns Findings and coverage rows for the frame.
    */
   export function observePlacedSceneCollisions(
@@ -321,20 +316,19 @@ export namespace AutoMovieRenderInspection {
    * Check the motion between the preceding output instant and the placed one
    * for crossings that neither placed frame shows, by bounded subdivision.
    *
-   * Both endpoints are placed through the subject's own synchronous
-   * placement. A pair is examined when it is external, neither endpoint
-   * confirms it, its motion exceeds half the thinner part's thickness, and
-   * its conservative swept bounds overlap: each endpoint box enlarged by half
-   * of the part's largest feature displacement, which covers a rotation of up
-   * to half a turn. The interval is bisected at placed instants until a
-   * midpoint confirms the pair, every remaining span moves less than that
-   * half-thickness or leaves the swept bounds apart, or the placement or
-   * depth limit is reached. No interval crossing a cut or a declared break is
-   * examined. The drawn instant is placed again before returning, so every
-   * host keeps drawing it.
+   * Both endpoints are placed through the subject's own synchronous placement.
+   * A pair is examined when it is external, neither endpoint confirms it, its
+   * motion exceeds half the thinner part's thickness, and its conservative
+   * swept bounds overlap: each endpoint box enlarged by half of the part's
+   * largest feature displacement, which covers a rotation of up to half a turn.
+   * The interval is bisected at placed instants until a midpoint confirms the
+   * pair, every remaining span moves less than that half-thickness or leaves
+   * the swept bounds apart, or the placement or depth limit is reached. No
+   * interval crossing a cut or a declared break is examined. The drawn instant
+   * is placed again before returning, so every host keeps drawing it.
    *
-   * @param props The span, its continuity, the placement and layer readers,
-   *   the contact query and the work limits.
+   * @param props The span, its continuity, the placement and layer readers, the
+   *   contact query and the work limits.
    * @returns Sub-frame findings with their bracketing span, and one coverage
    *   row per layer and per unresolved pair.
    */
@@ -390,7 +384,9 @@ export namespace AutoMovieRenderInspection {
    *    drawn, visible mesh that `hide` does not leave out; batched meshes are
    *    not measured. Edges drawn over a surface show how its triangles follow
    *    the form, and with `surface` off they are drawn alone; no material is
-   *    switched to wireframe.
+   *    switched to wireframe. With `grid`, the asked `grid`, `grid/axis` and
+   *    `grid/origin` kinds are measured on the floor rectangle: one mark per
+   *    line, `grid/x<v>` or `grid/z<v>`, so a label reads its coordinate.
    * 3. **Selection.** Every drawn object and every mark of an asked kind has a
    *    path, and a mark's path extends the path of the object it belongs to, so
    *    one pattern selects, hides, labels and colours objects and marks alike:
@@ -415,6 +411,9 @@ export namespace AutoMovieRenderInspection {
    *    and points three strokes across. Two kinds in one picture never share a
    *    colour, and no kind takes the flag colour or the active shade's surface
    *    colours; a clash throws naming both. With `xray` marks ignore depth.
+   *    With `underlay`, the named image of `references` is laid on the floor as
+   *    an unlit plane drawn over coplanar floor geometry; a name the references
+   *    lack throws before anything changes.
    * 7. **Section.** With `section`, the plane is given to every material in the
    *    scene, marks included. It cuts three.js's built-in materials, the guide
    *    passes and inspection shades, and the marks. A film's own shader
@@ -530,5 +529,43 @@ export namespace AutoMovieRenderInspection {
     path: string;
     min: IAutoMovieVector3;
     max: IAutoMovieVector3;
+  }
+
+  /** The settled scene, the camera a frame is drawn through and one point. */
+  export interface IPickProps {
+    /** The settled scene, before inspection overlays are installed. */
+    scene: THREE.Scene;
+    /** The camera the frame is drawn through, with current matrices. */
+    camera: THREE.Camera;
+    /** The point, as fractions of the frame from its top-left corner. */
+    point: IAutoMovieInspectionPickPoint;
+  }
+
+  /**
+   * Report every drawn surface under one point of a camera's frame, nearest
+   * first, so a writer finds which node, bone or material causes a penetration
+   * or an occlusion.
+   *
+   * The ray through the point runs from the near plane to the far plane over
+   * every visible mesh on the camera's layers. Each mesh is read through its
+   * own `getVertexPosition` and world matrix, so morph targets and linear or
+   * dual-quaternion skinning give the posed surface the frame draws, and is
+   * indexed by the engine's mesh ray caster. Transparent surfaces are reported
+   * with `opaque` false and the ray continues through them and through opaque
+   * ones alike; a triangle its material's side culls from the camera is not
+   * drawn there and not reported. Hits are ordered by view depth, then path,
+   * then triangle; a ray across a shared edge reports the mesh once. A skinned
+   * mesh's hit names its dominant bone, the bone whose skin weights, blended
+   * across the hit triangle, are largest there. Instanced and batched meshes
+   * and materials that displace vertices on the GPU are listed in `skipped`.
+   *
+   * Call it on the settled scene before an inspection changes its materials or
+   * layers, so the answer describes the delivered surfaces.
+   *
+   * @param props The scene, the camera and the point.
+   * @returns The point, its ordered hits and the meshes it could not read.
+   */
+  export function pick(props: IPickProps): IAutoMovieInspectionPick {
+    return pickInspection(props);
   }
 }

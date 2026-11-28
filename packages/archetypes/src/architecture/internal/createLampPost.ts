@@ -27,7 +27,14 @@ export function createLampPost(
     builder,
     d,
   }: StreetFixtureDraw.IFixture<AutoMovieArchetypeLampPost.Affordance> =
-    StreetFixtureDraw.begin("lampPost", "lamp post", "composite", params, seed);
+    StreetFixtureDraw.begin(
+      "lampPost",
+      "lamp post",
+      "composite",
+      params,
+      seed,
+      "metal",
+    );
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const height: number = d.height!;
   const diameter: number = d.diameter!;

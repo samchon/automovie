@@ -36,6 +36,7 @@ export type * from "./IAutoMovieBuiltPlacementOverlapReport";
 export type * from "./IAutoMovieBuiltPlacementOverlapResult";
 export type * from "./IAutoMovieBuiltPlacementSupportLocator";
 export type * from "./IAutoMovieBuiltPopulation";
+export type * from "./IAutoMovieBuiltRoute";
 export type * from "./IAutoMovieBuiltSpace";
 export type * from "./IAutoMovieBuiltSupportQuery";
 export type * from "./IAutoMovieBuiltSupportResult";

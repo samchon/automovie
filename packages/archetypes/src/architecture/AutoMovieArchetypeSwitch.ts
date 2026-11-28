@@ -50,6 +50,7 @@ export namespace AutoMovieArchetypeSwitch {
       AutoMovieArchetypeSwitch.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       id: params.id,
       name: kind === "rocker" ? "light switch" : "call button",
       draw,

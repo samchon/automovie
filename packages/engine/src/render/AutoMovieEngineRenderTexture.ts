@@ -10,10 +10,7 @@ import {
   type IAutoMovieTextureReference,
 } from "@automovie/interface";
 
-import {
-  materialTextureBindingAsset,
-  normalizeMaterialTextureBinding,
-} from "./internal/materialTextureBinding";
+import { materialTextureBinding } from "./internal/materialTextureBinding";
 import { measureRenderTextureClosure as measureRenderTextureClosureImplementation } from "./internal/measureRenderTextureClosure";
 import { measureRenderTextureTarget as measureRenderTextureTargetImplementation } from "./internal/measureRenderTextureTarget";
 import { measureTextureStorage as measureTextureStorageImplementation } from "./internal/measureTextureStorage";
@@ -31,7 +28,7 @@ export namespace AutoMovieEngineRenderTexture {
    * the same id, and no slot default is needed to read it.
    */
   export function bindingAsset(binding: AutoMovieTextureBinding): string {
-    return materialTextureBindingAsset(binding);
+    return materialTextureBinding.asset(binding);
   }
 
   /**
@@ -45,7 +42,7 @@ export namespace AutoMovieEngineRenderTexture {
     binding: AutoMovieTextureBinding,
     colorSpace: IAutoMovieTextureReference["colorSpace"],
   ): IAutoMovieTextureReference {
-    return normalizeMaterialTextureBinding(binding, colorSpace);
+    return materialTextureBinding.normalize(binding, colorSpace);
   }
 
   /**

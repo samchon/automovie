@@ -1,4 +1,7 @@
-import type { IAutoMovieContactReceipt, IAutoMoviePhysicsCache } from "@automovie/interface";
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicsCache,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding } from "./IAutoMovieEnginePhysicalBinding";
@@ -18,6 +21,8 @@ export interface IAutoMovieEnginePhysicalSimulationCheckpointCapture {
     | "supportPlanned"
     | "contactTargets"
     | "handoffs"
+    | "settled"
+    | "still"
   >;
   /** Open contact episodes keyed by pair. */
   active: ReadonlyMap<string, IAutoMovieContactReceipt>;

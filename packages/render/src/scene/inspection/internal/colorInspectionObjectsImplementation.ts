@@ -3,13 +3,14 @@ import * as THREE from "three";
 import { AutoMovieRenderDualQuaternionSkinning } from "../../AutoMovieRenderDualQuaternionSkinning";
 import { AutoMovieRenderFormationCycle } from "../../AutoMovieRenderFormationCycle";
 import type { AutoMovieRenderInspectionMaterial } from "../../AutoMovieRenderInspectionMaterial";
-import { matchInspectionPath } from "./matchInspectionPath";
+import { matchInspectionIdentity } from "./matchInspectionIdentity";
 
 /*
  * Shade each mesh a request's colour patterns match in that colour for one
  * picture, and return the call that gives each its own material back.
  *
- * The last matching entry wins. Under the `beauty` shade a matched mesh is
+ * A pattern matches a mesh by its path or by its identity path. The last
+ * matching entry wins. Under the `beauty` shade a matched mesh is
  * drawn in one unlit colour, so its identity reads at a glance; under `clay` it
  * is drawn in its colour lit as the clay is, so its form still reads. Both keep
  * the mesh's skinning, morphing, formation cycle and dual-quaternion skin. Any
@@ -26,10 +27,11 @@ export function colorInspectionObjectsImplementation(
     for (const material of made) material.dispose();
   }
   try {
-    for (const { path, mesh } of props.meshes) {
+    for (const { path, identity, mesh } of props.meshes) {
       let hex: number | null = null;
       for (const entry of props.color)
-        if (matchInspectionPath(path, entry.pattern)) hex = entry.color;
+        if (matchInspectionIdentity(path, identity ?? path, entry.pattern))
+          hex = entry.color;
       if (hex === null) continue;
       if (props.shade !== "beauty" && props.shade !== "clay")
         throw new Error(

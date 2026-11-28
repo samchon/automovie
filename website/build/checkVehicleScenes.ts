@@ -28,6 +28,7 @@ import { SceneTake } from "../src/scenes/SceneTake";
 import { SCENES_VEHICLES } from "../src/scenes/data/SCENES_VEHICLES";
 import { SceneArchetype } from "../src/scenes/package/SceneArchetype";
 import type { IScene } from "../src/scenes/structures/IScene";
+import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
 
 /** The ride's sampled shares, through its start, cruise and stop. */
@@ -69,53 +70,64 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  *    door is open at 3.15 s and shut at the end; the bicycle ride begins and
  *    ends with a stopped transfer.
  * 4. A bicycle course that starts during the transfer refuses.
+ *
+ * Scenarios 1 to 3 read each of those takes as its job plays it; the probe
+ * plays scenario 4.
  */
-export function checkVehicleScenes(): void {
-  for (const scene of SCENES_VEHICLES) {
-    const takes: IScene.ITake[] = ALTERNATE.has(scene.id)
-      ? [scene.takes[0]!, scene.takes[2]!]
-      : [scene.takes[0]!];
-    for (const take of takes) {
-      const input: IPlaygroundComposition = SceneTake.apply(
-        scene.composition!,
-        take,
-      );
-      const object: IPlaygroundComposition.IObject = input.objects![0]!;
-      const model: SceneArchetype.Model = SceneArchetype.model(object);
-      const { performance }: PlaygroundPerformance.IBuilt =
-        PlaygroundPerformance.build(input);
-      for (const actor of performance.performers) {
-        const motion: readonly IAutoMovieMotionHumanSegment[] =
-          performance.segments(actor.subject);
-        const ride: IAutoMovieMotionHumanSegment | undefined = motion.find(
-          ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "ride",
-        );
-        const push: IAutoMovieMotionHumanSegment | undefined = motion.find(
-          ({ name }: IAutoMovieMotionHumanSegment): boolean =>
-            name === "pushPull",
-        );
-        assert(ride !== undefined || push !== undefined, scene.id);
-        if (ride !== undefined)
-          checkRide(performance, model, object.subject, actor, ride, scene.id);
-        if (push !== undefined)
-          checkPush(performance, model, object.subject, actor, push);
-      }
-      checkTravel(performance, object.subject, scene.id);
-    }
-  }
+export namespace checkVehicleScenes {
+  /** The played takes scenarios 1 to 3 read. */
+  export const READERS: readonly checkSceneTakes.IReader[] =
+    SCENES_VEHICLES.map(
+      ({ id }: IScene): checkSceneTakes.IReader => ({
+        scene: id,
+        takes: ALTERNATE.has(id) ? [0, 2] : [0],
+        read,
+      }),
+    );
 
-  const bicycle: IScene = SCENES_VEHICLES.find(
-    ({ id }: IScene): boolean => id === "a-bicycle-ride",
-  )!;
-  const impossible: IPlaygroundComposition = SceneTake.apply(
-    bicycle.composition!,
-    bicycle.takes[0]!,
-  );
-  impossible.objects![0]!.course!.at = 0.1;
-  assert.throws(
-    () => PlaygroundPerformance.build(impossible),
-    /move during the stopped transfer/,
-  );
+  /** Scenario 4. */
+  export function probe(): void {
+    const bicycle: IScene = SCENES_VEHICLES.find(
+      ({ id }: IScene): boolean => id === "a-bicycle-ride",
+    )!;
+    const impossible: IPlaygroundComposition = SceneTake.apply(
+      bicycle.composition!,
+      bicycle.takes[0]!,
+    );
+    impossible.objects![0]!.course!.at = 0.1;
+    assert.throws(
+      () => PlaygroundPerformance.build(impossible),
+      /move during the stopped transfer/,
+    );
+  }
+}
+
+/**
+ * Every rider's seat, grips and push, and the vehicle's travel, on one played
+ * take.
+ */
+function read(played: checkSceneTakes.IPlayed): void {
+  const id: string = played.scene.id;
+  const object: IPlaygroundComposition.IObject =
+    played.composition.objects![0]!;
+  const model: SceneArchetype.Model = SceneArchetype.model(object);
+  const performance: AutoMovieMotionHumanPerformance = played.performance;
+  for (const actor of performance.performers) {
+    const motion: readonly IAutoMovieMotionHumanSegment[] =
+      performance.segments(actor.subject);
+    const ride: IAutoMovieMotionHumanSegment | undefined = motion.find(
+      ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "ride",
+    );
+    const push: IAutoMovieMotionHumanSegment | undefined = motion.find(
+      ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "pushPull",
+    );
+    assert(ride !== undefined || push !== undefined, id);
+    if (ride !== undefined)
+      checkRide(performance, model, object.subject, actor, ride, id);
+    if (push !== undefined)
+      checkPush(performance, model, object.subject, actor, push);
+  }
+  checkTravel(performance, object.subject, id);
 }
 
 /** Seat, foot rests and grips of one rider on the displayed vehicle. */

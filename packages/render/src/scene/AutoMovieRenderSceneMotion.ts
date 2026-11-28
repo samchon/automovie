@@ -21,11 +21,9 @@ import { applyRigLocals as applyRigLocalsImplementation } from "./internal/apply
 import { applyTransform as applyTransformImplementation } from "./internal/applyTransform";
 import { createPhysicalPoseAdapter as createPhysicalPoseAdapterImplementation } from "./internal/createPhysicalPoseAdapter";
 import { invalidateSkinnedPose as invalidateSkinnedPoseImplementation } from "./internal/invalidateSkinnedPose";
-import {
-  readExpressionChannels,
-  readFramedPoints,
-  readOccludedPoints,
-} from "./internal/readExpressionChannels";
+import { readExpressionChannels } from "./internal/readExpressionChannels";
+import { readFramedPoints } from "./internal/readFramedPoints";
+import { readOccludedPoints } from "./internal/readOccludedPoints";
 
 /** Public operations for Auto Movie Render Scene Motion. */
 export namespace AutoMovieRenderSceneMotion {

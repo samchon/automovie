@@ -84,6 +84,7 @@ export namespace InstrumentBuild {
       AutoMovieArchetypeInstrument.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: kind === "bugle" ? "metal" : "wood",
       id: params.id,
       name,
       draw,

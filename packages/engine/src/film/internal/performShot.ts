@@ -9,6 +9,7 @@ import type {
   IAutoMovieCoupleObjects,
   IAutoMovieEnginePerformShotActionPlan,
   IAutoMovieEnginePerformShotGateContext,
+  IAutoMovieFootfall,
   IAutoMovieFormationMotion,
   IAutoMovieInteractionEvent,
   IAutoMovieLight,
@@ -57,6 +58,7 @@ import { gatePerformShotFrameOverlaps } from "./gatePerformShotFrameOverlaps";
 import { gatePerformShotRegionOverlaps } from "./gatePerformShotRegionOverlaps";
 import { gatePerformShotScript } from "./gatePerformShotScript";
 import { memoizePerformShotSynthesis } from "./memoizePerformShotSynthesis";
+import { performShotFootfalls } from "./performShotFootfalls";
 import { plantPerformShotStanceFeet } from "./plantPerformShotStanceFeet";
 
 /*
@@ -81,7 +83,8 @@ import { plantPerformShotStanceFeet } from "./plantPerformShotStanceFeet";
  * 2. Launches: each flight is solved and its recoil scheduled by
  *    compilePerformShotLaunches.
  * 3. Performance: the stage list compiles, stance feet are planted by
- *    plantPerformShotStanceFeet, every channel a region mask would drop
+ *    plantPerformShotStanceFeet, whose touchdown runs become the shot's
+ *    footfalls (performShotFootfalls), every channel a region mask would drop
  *    is reported at the author's `region` (or `onHit`) field, and every clip
  *    must pass `validateMotion` against its rig, both by
  *    gatePerformShotCompiledMotions.
@@ -366,6 +369,7 @@ export function performShot(
   });
   if (out.items.length > 0) return failure();
 
+  const footfalls: IAutoMovieFootfall[] = performShotFootfalls(plants);
   // Keys keep their historical order, because the artifact is serialized.
   const shot: IAutoMovieShot = {
     id: props.shotId ?? `shot:${performance.beat}`,
@@ -396,6 +400,7 @@ export function performShot(
         EVENT_KIND_ORDER[a.kind] - EVENT_KIND_ORDER[b.kind] ||
         AutoMovieEngineText.compareCodeUnits(a.id, b.id),
     ),
+    ...(footfalls.length === 0 ? {} : { footfalls }),
     ...(editorialMarkers === undefined ? {} : { editorialMarkers }),
     cameraIntent: camera.cameraIntent,
     coverage: camera.coverage,

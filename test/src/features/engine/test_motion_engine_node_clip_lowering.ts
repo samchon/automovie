@@ -14,11 +14,15 @@ import { importedNodeMotionTestSkeleton as skeleton } from "../internal/imported
 import { nclose, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-type LoweringInput = Parameters<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion>[0];
+type LoweringInput = Parameters<
+  typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+>[0];
 
 function lower(
   change: Partial<LoweringInput>,
-): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> {
+): ReturnType<
+  typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+> {
   return AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion({
     clip: clip(),
     sourceSkeleton: skeleton(),
@@ -53,9 +57,9 @@ const mapping: Parameters<
  * @evidence contracts/development/common.md#meaningful-documentation Mapped joints, root translation, key-time union and source rest frames exercise lowering. Unsupported, missing, ambiguous or corrupt mappings and transforms exercise refusals.
  */
 export function test_motion_engine_node_clip_lowering(): void {
-  const motion: ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> = lower(
-    {},
-  );
+  const motion: ReturnType<
+    typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+  > = lower({});
   TestValidator.predicate(
     "the authored key-time union becomes clinical source motion",
     test12ValuesClose(
@@ -88,9 +92,9 @@ export function test_motion_engine_node_clip_lowering(): void {
     ),
   );
 
-  const reordered: ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> = lower(
-    { mapping: [...mapping].reverse() },
-  );
+  const reordered: ReturnType<
+    typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+  > = lower({ mapping: [...mapping].reverse() });
   TestValidator.predicate(
     "mapping input order does not change canonical joint output",
     test12ValuesClose(reordered, motion),
@@ -100,7 +104,9 @@ export function test_motion_engine_node_clip_lowering(): void {
     "missing, duplicate, and unmapped channels are refused",
     {
       missing: throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =>
+        (): ReturnType<
+          typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+        > =>
           lower({
             clip: { ...clip(), tracks: clip().tracks.slice(0, 2) },
           }),
@@ -114,8 +120,9 @@ export function test_motion_engine_node_clip_lowering(): void {
         });
       }, "repeats channel"),
       unmapped: throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =>
-          lower({ mapping: mapping.slice(1) }),
+        (): ReturnType<
+          typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+        > => lower({ mapping: mapping.slice(1) }),
         "no explicit bone mapping",
       ),
     },
@@ -123,9 +130,9 @@ export function test_motion_engine_node_clip_lowering(): void {
   );
 
   TestValidator.equals(
-    "unrepresentable interpolation and corrupt quaternions are refused",
+    "mixed interpolation and corrupt quaternions are refused",
     {
-      cubic: throwsError((): void => {
+      mixedCubic: throwsError((): void => {
         const source: IAutoMovieClip = clip();
         source.tracks[2] = {
           ...source.tracks[2]!,
@@ -134,7 +141,7 @@ export function test_motion_engine_node_clip_lowering(): void {
         lower({
           clip: source,
         });
-      }, "cubic-spline"),
+      }, "different interpolation"),
       mixed: throwsError((): void => {
         const source: IAutoMovieClip = clip();
         source.tracks[0] = { ...source.tracks[0]!, interpolation: "step" };
@@ -150,14 +157,16 @@ export function test_motion_engine_node_clip_lowering(): void {
         });
       }, "unit length"),
     },
-    { cubic: true, mixed: true, nonunit: true },
+    { mixedCubic: true, mixed: true, nonunit: true },
   );
 
   TestValidator.equals(
     "ambiguous mapping and unsupported non-root translation are refused",
     {
       repeatedBone: throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =>
+        (): ReturnType<
+          typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+        > =>
           lower({
             mapping: [...mapping, { node: "other-node", bone: "spine" }],
           }),
@@ -180,7 +189,9 @@ export function test_motion_engine_node_clip_lowering(): void {
         });
       }, "must map to hips"),
       oneTime: throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =>
+        (): ReturnType<
+          typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+        > =>
           lower({
             clip: {
               ...clip(),
@@ -200,8 +211,9 @@ export function test_motion_engine_node_clip_lowering(): void {
     "skeleton, mapping, channel-kind, and scale boundaries refuse ambiguity",
     {
       emptyMapping: throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =>
-          lower({ mapping: [] }),
+        (): ReturnType<
+          typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+        > => lower({ mapping: [] }),
         "explicit node-to-bone mapping",
       ),
       duplicateSkeletonBone: throwsError((): void => {
@@ -215,15 +227,18 @@ export function test_motion_engine_node_clip_lowering(): void {
         lower({ sourceSkeleton });
       }, "rest"),
       repeatedNode: throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =>
+        (): ReturnType<
+          typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+        > =>
           lower({
             mapping: [...mapping, { node: "spine-node", bone: "head" }],
           }),
         "repeats node",
       ),
       absentBone: throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =>
-          lower({ mapping: [{ node: "head-node", bone: "head" }] }),
+        (): ReturnType<
+          typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+        > => lower({ mapping: [{ node: "head-node", bone: "head" }] }),
         "absent from source skeleton",
       ),
       nonNodeChannel: throwsError((): void => {
@@ -265,7 +280,9 @@ export function test_motion_engine_node_clip_lowering(): void {
         });
       }, "cannot be represented"),
       noChannels: throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =>
+        (): ReturnType<
+          typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+        > =>
           lower({
             clip: { ...clip(), tracks: [] },
           }),
@@ -317,10 +334,11 @@ export function test_motion_engine_node_clip_lowering(): void {
     { rotationOnlyRoot: null, noHipsRoot: null, characterized: 3 },
   );
 
-  const neutral: ReturnType<typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion> =
-    AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion(
-      importedNodeMotionTestRestRelativeInput(mapping),
-    );
+  const neutral: ReturnType<
+    typeof AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion
+  > = AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion(
+    importedNodeMotionTestRestRelativeInput(mapping),
+  );
   TestValidator.predicate(
     "absolute imported node TRS is normalized against the source rest pose",
     test12ValuesClose(

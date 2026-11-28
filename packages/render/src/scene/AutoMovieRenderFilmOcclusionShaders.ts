@@ -17,7 +17,7 @@
  * only its own block of texels and the uniforms of this draw, never an earlier
  * frame.
  */
-export const AutoMovieRenderFilmOcclusionShaders: IAutoMovieRenderFilmOcclusionShaderSources =
+export const AutoMovieRenderFilmOcclusionShaders: AutoMovieRenderFilmOcclusionShaders.ISources =
   {
     occlusion: /* glsl */ `precision highp float;
 precision highp int;
@@ -113,9 +113,12 @@ void main() {
 `,
   };
 
-export interface IAutoMovieRenderFilmOcclusionShaderSources {
-  /** The horizon search, writing visibility in red. */
-  readonly occlusion: string;
-  /** The 4 × 4 depth-aware blur of the visibility. */
-  readonly blur: string;
+/** Named shapes and data of `AutoMovieRenderFilmOcclusionShaders`. */
+export namespace AutoMovieRenderFilmOcclusionShaders {
+  export interface ISources {
+    /** The horizon search, writing visibility in red. */
+    readonly occlusion: string;
+    /** The 4 × 4 depth-aware blur of the visibility. */
+    readonly blur: string;
+  }
 }

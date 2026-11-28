@@ -255,6 +255,7 @@ function draw<Id extends AutoMovieArchetypeMobilityAid.Affordance>(
   };
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "wood",
     id: params.id,
     name: NAMES[kind],
     draw: session,

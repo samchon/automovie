@@ -134,6 +134,7 @@ export function StageCarrierConstruction(
     AutoMovieArchetypeHolster.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "soft",
     id: params.id,
     name: StageCarrierConstructionData.NAMES[kind],
     draw,

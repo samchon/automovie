@@ -14,8 +14,8 @@ export namespace AutoMovieArchetypeConsole {
   /**
    * Build a console with two end panels and a recessed equipment body.
    *
-   * The back is at model Z zero. The operator's work surface is on the `+Z` side
-   * and spans 20 inches in depth.
+   * The back is at model Z zero. The operator's work surface is on the `+Z`
+   * side and spans 20 inches in depth.
    *
    * @param params Optional size, scene ID, work surface height and mass. The ID
    *   defaults to `console`.
@@ -54,6 +54,7 @@ export namespace AutoMovieArchetypeConsole {
       AutoMovieArchetypeConsole.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `control console ${size.name}`,
       draw,

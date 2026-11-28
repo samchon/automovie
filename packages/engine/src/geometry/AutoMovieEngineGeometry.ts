@@ -65,6 +65,7 @@ import {
   type IAutoMovieSubdivisionSurface,
   type IAutoMovieSubdivisionTopology,
   type IAutoMovieSubdivisionVertexMask,
+  type IAutoMovieSubjectBox,
   type IAutoMovieSurface,
   type IAutoMovieSurfaceFrame,
   type IAutoMovieSweepFrame,
@@ -72,7 +73,6 @@ import {
   type IAutoMovieTriangleAttachmentContactBound,
   type IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
 import { admitBicubicAtlas as admitBicubicAtlasImplementation } from "./internal/admitBicubicAtlas";
 import { admitSubdivisionCage as admitSubdivisionCageImplementation } from "./internal/admitSubdivisionCage";
@@ -371,9 +371,8 @@ export namespace AutoMovieEngineGeometry {
   }
 
   /**
-   * Form a shared bicubic atlas from cubic centre and ellipse-radius profiles.
+   * ## Form a shared bicubic atlas from cubic centre and ellipse-radius profiles.
    * Each quarter uses the tangent-matching circular cubic with k = 4 (sqrt(2)
-   * -
    *
    * 1. / 3. Its radial deviation from the unit circle is below 0.000273:
    *    differentiating x(t)^2 + z(t)^2 locates the interior extrema. Applying
@@ -414,12 +413,14 @@ export namespace AutoMovieEngineGeometry {
    * call returns a new mesh.
    *
    * An optional influence supplies, per vertex, a mask weight `f` in [0, 1] and
-   * its gradient in inverse metres. For displacement `d` the composed map is `p
-   * + f d` with Jacobian `I + f (J - I) + outer(d, grad f)`. Apply an
-   * attachment mask here, before the orientation checks, rather than scaling
-   * the returned displacement afterwards and invalidating the checked geometry.
-   * The caller owns the samples' provenance and their behaviour between
-   * vertices.
+   * its gradient in inverse metres. For displacement `d` the composed map is
+   * `p
+   *
+   * - F d`with Jacobian`I + f (J - I) + outer(d, grad f)`. Apply an attachment
+   *   mask here, before the orientation checks, rather than scaling the
+   *   returned displacement afterwards and invalidating the checked geometry.
+   *   The caller owns the samples' provenance and their behaviour between
+   *   vertices.
    *
    * Compilation throws on a nonpositive radius. A call throws on a malformed
    * index buffer, a normal buffer not aligned to the positions, a wrong

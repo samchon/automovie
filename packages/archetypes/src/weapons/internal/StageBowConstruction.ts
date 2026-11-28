@@ -75,6 +75,7 @@ export function StageBowConstruction(
     AutoMovieArchetypeBow.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "wood",
     id: params.id,
     name:
       kind === "longbow"

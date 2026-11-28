@@ -37,6 +37,7 @@ export function createRopeStanchions(
       "composite",
       params,
       seed,
+      "metal",
     );
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;

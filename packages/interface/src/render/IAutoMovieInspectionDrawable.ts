@@ -12,6 +12,13 @@ export interface IAutoMovieInspectionDrawable {
   /** Identity path of the object, names joined by `/`. */
   path: string;
 
+  /**
+   * Stable identity paths of the objects drawn at `path`: the path read with
+   * the model and part ids that display names replaced, which a pattern also
+   * matches. Absent when every such object's identity path is `path` itself.
+   */
+  identities?: string[];
+
   /** Corner of the world-space box with the smallest coordinates, in metres. */
   min: IAutoMovieVector3;
 

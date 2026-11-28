@@ -143,7 +143,7 @@ export namespace QuadrupedRidePose {
         },
       ),
     );
-    return { sample, frame };
+    return { sample, frame, quarters };
 
     /*
      * The root range four goals admit under one nod, before any chain is
@@ -493,6 +493,43 @@ export namespace QuadrupedRidePose {
     ): IAutoMovieTransform | undefined {
       const contact: ICarried | undefined = carried.get(id);
       if (contact === undefined) return undefined;
+      return QuadrupedRigDelta.move(
+        contact.frame,
+        contact.bone,
+        QuadrupedRigDelta.between(
+          neutral.frames,
+          body(goals, nod, preferredRoot),
+        ),
+        id,
+      );
+    }
+
+    /*
+     * The hindquarters' rigid motion from the neutral model at the pose
+     * `sample` reaches, read from the root and the pelvis's turn alone, as
+     * `frame` reads a contact.
+     */
+    function quarters(
+      goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IGoal>>,
+      nod: number,
+      preferredRoot: number,
+    ): AutoMovieArchetypeFrame.IMotion {
+      return QuadrupedRigDelta.between(
+        neutral.frames,
+        body(goals, nod, preferredRoot),
+      ).get(QuadrupedPelvis.BONE)!;
+    }
+
+    /*
+     * The body's model-space frames at the root and axial pose `sample`
+     * reaches: the root and the turns the four goals settle, the frames lowered
+     * from them without solving a limb.
+     */
+    function body(
+      goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IGoal>>,
+      nod: number,
+      preferredRoot: number,
+    ): QuadrupedPosePlan.IState["frames"] {
       const settled: ISettled = settle(goals, nod);
       const height: number = chooseQuadrupedBodyRoot(
         settled.range,
@@ -507,16 +544,10 @@ export namespace QuadrupedRidePose {
           QuadrupedPelvis.BONE,
           settled.bar(QuadrupedPelvis.BONE, pelvis),
         );
-      const frames: QuadrupedPosePlan.IState = pose.read(
+      return pose.read(
         AutoMovieArchetypeFrame.upright({ x: 0, y: height, z: 0 }),
         turned,
-      );
-      return QuadrupedRigDelta.move(
-        contact.frame,
-        contact.bone,
-        QuadrupedRigDelta.between(neutral.frames, frames.frames),
-        id,
-      );
+      ).frames;
     }
   }
 }

@@ -4,11 +4,8 @@ import type {
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
-import type { IRecoveryMeasuredChartFace } from "../../geometry/internal/measureRecoveryChartFace";
-import {
-  type IRecoveryChartIncidence,
-  prepareRecoveryChartIncidence,
-} from "../../geometry/internal/prepareRecoveryChartIncidence";
+import type { measureRecoveryChartFace } from "../../geometry/internal/measureRecoveryChartFace";
+import { prepareRecoveryChartIncidence } from "../../geometry/internal/prepareRecoveryChartIncidence";
 
 /*
  * Create the feature-cut topology observer with its original failure and
@@ -30,7 +27,7 @@ export function RecoveryFeatureChartCutsTopology(
     const adjacent: number[][] = Array.from(triangles, (): number[] => []);
     const areas: number[] = [],
       normals: Readonly<AutoMovieVector3Tuple>[] = [];
-    const { edges, links }: IRecoveryChartIncidence =
+    const { edges, links }: prepareRecoveryChartIncidence.IIncidence =
       prepareRecoveryChartIncidence({
         vertices,
         triangles,
@@ -41,7 +38,7 @@ export function RecoveryFeatureChartCutsTopology(
         onFace: (
           face: number,
           triangle: readonly [number, number, number],
-          { normal, length, areaMm2 }: IRecoveryMeasuredChartFace,
+          { normal, length, areaMm2 }: measureRecoveryChartFace.IMeasured,
         ): void => {
           areas.push(areaMm2);
           normals.push([

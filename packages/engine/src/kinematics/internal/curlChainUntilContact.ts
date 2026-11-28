@@ -58,6 +58,13 @@ import { resolvePose } from "./resolvePose";
  * `resolvePose` with the same axes and rest frames, so the angles read the same
  * everywhere.
  *
+ * A step the last positive reading already clears is not read: flexing a joint
+ * turns its phalanges rigidly about it, so a step moves no point of them by
+ * more than their reach from the joint times the step's angle, and a signed
+ * distance falls no faster than the point it is read at moves. The scan meets
+ * the same first non-positive step as one that reads every step, and the step
+ * before it is read for the bracket, so the angles are the same to the bit.
+ *
  * The search is deterministic: a fixed step, a fixed bracket resolution and a
  * fixed chain and joint order. A step larger than the thinnest part of an
  * object can step a phalanx past it; the default of 1 degree moves a 0.1 m
@@ -120,6 +127,12 @@ export namespace curlChainUntilContact {
         | undefined;
       const edited: AutoMovieHumanoidBone[] = [];
 
+      // The farthest point of the phalanges from the k-th onward from joint k,
+      // metres, by joint, read with the joint's first trial, once the joints
+      // before it are set. Flexing joint k turns those phalanges rigidly about
+      // it, so the distance is the same at every trial angle.
+      const reaches: number[] = [];
+
       // The gap of the phalanges from the k-th onward under the current angles
       // with joint k at a trial flexion.
       function gap(k: number, angle: number): number {
@@ -164,6 +177,8 @@ export namespace curlChainUntilContact {
         if (previous === undefined) joints.delete(bone);
         else joints.set(bone, previous);
         let least: number = Infinity;
+        let pivot: IAutoMovieVector3 | undefined;
+        let far: number = 0;
         for (let i: number = k; i < chain.bones.length; i++) {
           const from: IAutoMovieResolvedBone | undefined = resolved.get(
             chain.bones[i]!,
@@ -187,7 +202,16 @@ export namespace curlChainUntilContact {
           const radius: number = chain.radii?.[i] ?? chain.radius;
           for (const distance of distances)
             least = Math.min(least, distance(from.worldPosition, to) - radius);
+          if (reaches[k] === undefined) {
+            pivot ??= from.worldPosition;
+            far = Math.max(
+              far,
+              AutoMovieEngineVector3.distance(from.worldPosition, pivot),
+              AutoMovieEngineVector3.distance(to, pivot),
+            );
+          }
         }
+        reaches[k] ??= far;
         return least;
       }
 
@@ -215,11 +239,28 @@ export namespace curlChainUntilContact {
           let lo: number = start;
           let hi: number | undefined;
           let closed: number = 0;
+          // How far a degree of this joint moves its phalanges at most,
+          // metres: the joint composes its flexion as one axis factor whose
+          // rig angle is the clinical one less its neutral, so a degree turns
+          // them about the joint by a degree's radians, and a chord is shorter
+          // than its arc.
+          const rate: number = (reaches[k]! * Math.PI) / 180;
+          // The last step read, and whether `lo` is a step after it.
+          let read: number = start;
+          let unread: boolean = false;
           for (
             let a: number = Math.min(limit, start + step);
             ;
             a = Math.min(limit, a + step)
           ) {
+            // A joint already past its range steps back to it, so the turn
+            // is the angle's change either way.
+            if (Math.abs(a - read) * rate < open - CLEARED) {
+              lo = a;
+              unread = true;
+              if (a >= limit) break;
+              continue;
+            }
             const here: number = gap(k, a);
             if (here <= 0) {
               hi = a;
@@ -228,8 +269,11 @@ export namespace curlChainUntilContact {
             }
             lo = a;
             open = here;
+            read = a;
+            unread = false;
             if (a >= limit) break;
           }
+          if (hi !== undefined && unread) open = gap(k, lo);
           if (hi !== undefined) {
             // The bracket [lo, hi] holds a positive gap at lo and a
             // non-positive one at hi, and is closed to the width `HALVINGS`
@@ -309,3 +353,11 @@ function validate(shape: IAutoMoviePhysicalShape): void {
  * joint's tolerance, so the positive side kept is the contact's own angle.
  */
 const HALVINGS: number = 30;
+
+/*
+ * The least gap, metres, a step skipped unread must keep by the bound: a
+ * thousand times the distance readers' own location error (a nanometre of a
+ * segment for a box, a billionth of a hull's extent for GJK) and rounding, so
+ * a step the bound clears reads a positive gap.
+ */
+const CLEARED: number = 1e-6;

@@ -314,6 +314,29 @@ export namespace IAutoMoviePhysicalSimulationInput {
     /** Contact spring frequency, Hz; defaults to 240. */
     contactFrequency?: number;
 
+    /**
+     * How long a passive body must stay still before it settles, seconds;
+     * defaults to 0.5, Godot's `physics/3d/time_before_sleep`.
+     *
+     * A body is passive while its tracking is fully withdrawn and the solver
+     * owns all its segments. It is still at a cached frame when no point of it
+     * moves the contact tolerance in one cached interval, `(|v| + |w| r) / rate
+     * <= contactTolerance` for every segment with `r` the farthest reach of its
+     * colliders' bounds from its centre of mass. Unsettled bodies whose
+     * collider bounds overlap, the floor aside, form an island, which is still
+     * when every member is passive and still; one holding a kinematic body or a
+     * collider no body owns never is. An island still at every cached frame of
+     * this span settles whole: each member's pose holds bit for bit from that
+     * frame, with zero velocities, its contacts with the floor and with settled
+     * bodies keep their last measured sample, and the solver stops integrating
+     * it. A settled body wakes, from the held pose at rest, when it stops being
+     * passive, an impulse strikes it, or another unsettled body's collider
+     * bounds reach its own at a substep's predicted poses, and a woken body
+     * wakes the settled bodies its bounds reach in turn. A span longer than the
+     * film never settles a body.
+     */
+    settleSeconds?: number;
+
     /** World gravitational acceleration, m/s². */
     gravity: IAutoMovieVector3;
 

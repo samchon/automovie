@@ -223,9 +223,12 @@ export class AutoMovieCliCaptureHost {
    * `AutoMovieRenderAudio.planDialogueMouths`, as the delivery render plans
    * them, so a still shows the mouth the delivered frame at the same second
    * shows. A line the admission refuses fails the capture. The revision
-   * recorded is the production's git commit. It rejects what the planner or the
-   * folder refuses before anything is drawn, and a page that installs no draw
-   * function; the page is closed on every outcome.
+   * recorded is the production's git commit. With `resume`, every drawn still
+   * is journaled, and with its `reuse` the folder keeps the previous capture's
+   * files so the stills an interrupted run of the same capture proved are
+   * reused instead of drawn. It rejects what the planner or the folder refuses
+   * before anything is drawn, and a page that installs no draw function; the
+   * page is closed on every outcome.
    */
   public async capture(
     props: IAutoMovieCliCaptureHostInput,
@@ -277,6 +280,7 @@ export class AutoMovieCliCaptureHost {
           root,
           round: props.request.round,
           compare: props.request.compare,
+          ...(props.resume?.reuse === true ? { resume: true } : {}),
         });
       return await render.AutoMovieRenderCapture.run({
         plan,
@@ -287,6 +291,7 @@ export class AutoMovieCliCaptureHost {
         revision: readRevisionImplementation(this.root),
         match: "cell",
         ...(props.section === undefined ? {} : { section: props.section }),
+        ...(props.resume === undefined ? {} : { resume: props.resume }),
       });
     } finally {
       await session.close();

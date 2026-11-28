@@ -22,7 +22,9 @@ import { prepareHumanKnotCourse } from "./prepareHumanKnotCourse";
  * optional refinement pass resets the status of each sub-interval wider than
  * the widths' mean plus `refine_ns` standard deviations and runs the sweeps
  * again, up to `refine` times (the paper recommends one pass at one standard
- * deviation); no sweep adds knots beyond `max_nodes`. A caller may add its own
+ * deviation); no sweep adds knots beyond `max_nodes`, nor halves a
+ * sub-interval into halves narrower than the caller's finest width
+ * (`IProps.finest`), a bound the paper leaves out. A caller may add its own
  * acceptance condition (`IProps.accept`): a sub-interval then converges only
  * where both hold.
  *
@@ -75,6 +77,7 @@ export namespace prepareHumanAdaptiveKnots {
     const refine: number = props.refine ?? 1;
     const deviations: number = props.deviations ?? 1;
     const limit: number = props.maxKnots ?? Infinity;
+    const finest: number = props.finest ?? 0;
     function within(error: number, reference: number, width: number): boolean {
       return props.tolerance.kind === "absolute"
         ? error < props.tolerance.absolute * width
@@ -127,8 +130,10 @@ export namespace prepareHumanAdaptiveKnots {
           const h: number = b - a;
           const middle: number = (a + b) / 2;
           // A sub-interval binary64 cannot halve any further is as fine as
-          // the time itself resolves: it is left converged, unsplit.
-          if (middle === a || middle === b) {
+          // the time itself resolves, and one whose halves would be narrower
+          // than the caller's finest is as fine as its readings resolve: it
+          // is left converged, unsplit.
+          if (middle === a || middle === b || h / 2 < finest) {
             status[i] = CONVERGED;
             continue;
           }
@@ -305,6 +310,15 @@ export namespace prepareHumanAdaptiveKnots {
      * The most knots (`max_nodes`); unbounded when absent.
      */
     maxKnots?: number;
+
+    /*
+     * The narrowest sub-interval a split may make, in the time's units: a
+     * sub-interval whose halves would be narrower is left converged, unsplit.
+     * A reading that jumps inside a sub-interval meets no tolerance at any
+     * width, so without it the halving around the jump goes on to binary64's
+     * resolution of the time; none when absent.
+     */
+    finest?: number;
   }
 
   /*

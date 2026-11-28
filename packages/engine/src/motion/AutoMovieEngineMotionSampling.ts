@@ -12,8 +12,6 @@ import {
   type IAutoMoviePoseState,
   type IAutoMovieQuaternion,
   type IAutoMovieRandom,
-  type IAutoMovieSpringParams,
-  type IAutoMovieSpringStep,
   type IAutoMovieTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,7 +23,6 @@ import { carriedAccelerationPeak as carriedAccelerationPeakValue } from "./inter
 import { carriedRate as carriedRateImplementation } from "./internal/carriedRate";
 import { carriedRatePeak as carriedRatePeakValue } from "./internal/carriedRatePeak";
 import { cubicBezierEasing as cubicBezierEasingImplementation } from "./internal/cubicBezierEasing";
-import { dampedSpring as dampedSpringImplementation } from "./internal/dampedSpring";
 import { ease as easeImplementation } from "./internal/ease";
 import { inertializeOffset as inertializeOffsetImplementation } from "./internal/inertializeOffset";
 import { inertializePose as inertializePoseImplementation } from "./internal/inertializePose";
@@ -276,33 +273,6 @@ export namespace AutoMovieEngineMotionSampling {
    */
   export function minimumJerkTime(travel: number): number {
     return minimumJerkImplementation.time(travel);
-  }
-
-  /**
-   * Advance a one-dimensional damped spring one fixed timestep (semi-implicit
-   * Euler): a generic numeric integrator for **secondary motion**, a value that
-   * lags, overshoots, and settles toward a moving target instead of snapping to
-   * it. Driving a tail or ear joint's angle through this off the animated
-   * target gives the follow-through a physics joint produces, while staying a
-   * pure, deterministic function (same inputs → same output, replayable
-   * frame-for-frame).
-   *
-   * `force = stiffness·(target − current) − damping·velocity`, integrated as
-   * `velocity += force·dt; value += velocity·dt`. Unlike the world-space
-   * {@link stepSpring} (VRM SpringBone, for the Node/Channel core), this works
-   * in the humanoid pose path's angle space. Inputs, nonnegative coefficients
-   * and positive dt are required. The caller chooses a timestep appropriate to
-   * the coefficients; the explicit step does not guarantee stability for
-   * arbitrary dt or prevent arithmetic overflow at extreme magnitudes.
-   */
-  export function dampedSpring(
-    current: number,
-    velocity: number,
-    target: number,
-    params: IAutoMovieSpringParams,
-    dt: number,
-  ): IAutoMovieSpringStep {
-    return dampedSpringImplementation(current, velocity, target, params, dt);
   }
 
   /**

@@ -62,6 +62,7 @@ export function createLongGun(
     AutoMovieArchetypeLongGun.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "metal",
     id: params.id,
     name: LongGunRecipe.NAMES[kind],
     draw,

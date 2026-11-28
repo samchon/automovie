@@ -20,6 +20,7 @@ import { reduceInspectionEpisodes } from "../../scene/inspection/internal/reduce
 import { compareCaptureRounds } from "./compareCaptureRounds";
 import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
 import { markCaptureCell } from "./markCaptureCell";
+import { openCaptureJournal } from "./openCaptureJournal";
 import { scaleCaptureLabels } from "./scaleCaptureLabels";
 
 /*
@@ -38,6 +39,13 @@ import { scaleCaptureLabels } from "./scaleCaptureLabels";
  * the drawn cells are reduced in film time for the record. With a `compare`
  * round, `compareCaptureRounds` follows at `match` and diffs those
  * findings against the earlier record's. The record comes last.
+ *
+ * With `resume`, `openCaptureJournal` writes an entry after each drawn still,
+ * and with `reuse` a cell whose still it proves is taken from the folder
+ * instead of drawn: its bytes are written back in place, its row and
+ * diagnostics come from the entry, and its decoded pixels go on the sheet,
+ * which the sheet reads as RGB only, as the PNG stores it. The entries are
+ * removed before the record, so the folder ends as an uninterrupted run's.
  *
  * Files are touched in the order `AutoMovieRenderCaptureFolder` states: the host
  * opens the folder for the plan's round and compared round, which checks both
@@ -75,7 +83,9 @@ export async function runCapture(
       `The capture folder was opened for round ${folder.round ?? "none"} compared with ${folder.compare ?? "none"}, but the plan asks for ${request.round ?? "none"} compared with ${request.compare ?? "none"}`,
     );
 
-  // Claim every still and sheet before the first is written.
+  // Claim every still, sheet and journal entry before the first is written.
+  const journal: openCaptureJournal.IJournal | null =
+    props.resume === undefined ? null : openCaptureJournal(props, props.resume);
   const sheetNames: string[] = Array.from(
     { length: layout.sheets },
     (_: unknown, index: number): string =>
@@ -86,6 +96,7 @@ export async function runCapture(
       (cell: IAutoMovieCaptureCell): string => `${cell.name}.png`,
     ),
     ...sheetNames,
+    ...(journal?.names ?? []),
   ]);
 
   // A label's font pixel stays at least one sheet pixel once the still is reduced into its cell.
@@ -105,7 +116,14 @@ export async function runCapture(
       };
     const fixed: Pick<
       IAutoMovieCaptureCellRecord,
-      "index" | "name" | "selection" | "time" | "view" | "pass" | "label"
+      | "index"
+      | "name"
+      | "selection"
+      | "time"
+      | "view"
+      | "pass"
+      | "label"
+      | "stage"
     > = {
       index: cell.index,
       name: cell.name,
@@ -114,6 +132,7 @@ export async function runCapture(
       view: cell.view,
       pass: cell.pass,
       label: cell.label,
+      ...(cell.stage === undefined ? {} : { stage: cell.stage.id }),
     };
     sheet ??= new AutoMovieRenderRasterSheet(
       layout.perSheet,
@@ -123,7 +142,23 @@ export async function runCapture(
       layout.reduction,
       layout.lines,
     );
+
+    // A proven still stands in for its draw. Writing its own bytes back keeps
+    // the folder's write order, and so the record's file list, as an
+    // uninterrupted run leaves it.
+    const reused: openCaptureJournal.IReused | null =
+      (await journal?.reuse(cell)) ?? null;
+    if (reused !== null) {
+      await folder.write(reused.row.file, reused.bytes);
+      if (reused.diagnostics !== undefined) packets.push(reused.diagnostics);
+      rows.push(reused.row);
+      sheet.add(reused.picture, cell.caption);
+      sheet = await full(sheet, cell, folder, sheets, sheetNames, plan);
+      continue;
+    }
+
     let drawing: IAutoMovieCaptureDrawing;
+    let packet: IAutoMovieInspectionDiagnostics | undefined;
     try {
       drawing = await props.draw(cell);
       if (
@@ -144,14 +179,14 @@ export async function runCapture(
           throw new Error(
             `Inspection diagnostics do not match cell ${cell.name} at ${cell.time.seconds} s.`,
           );
-        packets.push(
+        packet =
           outputFrame === undefined
             ? diagnostics
             : {
                 ...diagnostics,
                 time: { ...time, outputFrame },
-              },
-        );
+              };
+        packets.push(packet);
       }
     } catch (error) {
       const cause: string =
@@ -189,7 +224,7 @@ export async function runCapture(
                 matchInspectionPath(trail.path, pattern),
               ),
           );
-    rows.push({
+    const row: openCaptureJournal.DrawnRow = {
       ...fixed,
       ...place,
       success: true,
@@ -208,7 +243,12 @@ export async function runCapture(
       ...(drawing.droppedLabels === undefined
         ? {}
         : { droppedLabels: drawing.droppedLabels }),
-    });
+      ...(drawing.picks === undefined ? {} : { picks: drawing.picks }),
+    };
+    rows.push(row);
+    // The entry follows its still, so a kill between them leaves a still no
+    // entry vouches for.
+    await journal?.record(cell, row, packet);
     sheet.add(picture, cell.caption);
     sheet = await full(sheet, cell, folder, sheets, sheetNames, plan);
   }
@@ -238,6 +278,8 @@ export async function runCapture(
           raster: { width: subject.width, height: subject.height },
           ...(diagnostics === undefined ? {} : { diagnostics }),
         });
+  // A complete folder holds what an unjournaled capture writes, nothing more.
+  await journal?.clear();
   return folder.close({
     subject: {
       name: subject.name,

@@ -17,19 +17,22 @@ import { AutoMovieArchetypeStairsData } from "./internal/AutoMovieArchetypeStair
  */
 export namespace AutoMovieArchetypeStairs {
   /**
-   * Creates a straight flight rising along `+Z`, with a level landing at its top.
+   * Creates a straight flight rising along `+Z`, with a level landing at its
+   * top.
    *
    * Use `step1` onward as the nosing contacts. The first sits at `z = 0`. Each
    * subsequent one rises by `riser` and advances by `tread`. The final nosing
-   * begins the landing. Each selected handrail exposes its sloped gripping run.
+   * begins the landing. Each selected handrail exposes its sloped gripping
+   * run.
    *
    * @param params Riser count, rail sides, occupancy, ID and fixed dimensions.
    *   The default has 12 risers and rails on both sides.
    * @param seed Draws the omitted occupancy and free dimensions. Omit the seed
    *   for `under50` and the midpoint of each free band.
    * @returns The composite flight with body mass equal to `mass` times `steps`.
-   * @throws {AutoMovieArchetypeRefusal} If steps is not an integer from 2 to 20,
-   *   a rail or occupancy is unknown, or a fixed free dimension is invalid.
+   * @throws {AutoMovieArchetypeRefusal} If steps is not an integer from 2 to
+   *   20, a rail or occupancy is unknown, or a fixed free dimension is
+   *   invalid.
    */
   export function create(
     params: AutoMovieArchetypeStairs.IParams = {},
@@ -87,6 +90,7 @@ export namespace AutoMovieArchetypeStairs {
       AutoMovieArchetypeStairs.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: "stairs",
       draw,

@@ -1,5 +1,6 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieBodyContact,
   IAutoMovieBodyDrag,
@@ -343,7 +344,9 @@ export class AutoMovieArchetypeBuilder<
    *   restitution remains unknown; a material reference never supplies a
    *   universal scalar. Drag and outcome are the launched body's optional
    *   flight data. The constructor's physical material declaration is required
-   *   independently of optical colours and resting surfaces.
+   *   independently of optical colours and resting surfaces. The archetype
+   *   sounds as the constructor's declared acoustic class, or as the class its
+   *   homogeneous material gives; a composite without one has none.
    * @returns The archetype at rest.
    * @throws {Error} As `AutoMovieArchetypeMass.of` does when no part has mass.
    * @throws {AutoMovieArchetypeRefusal} When the physical material is missing
@@ -359,6 +362,8 @@ export class AutoMovieArchetypeBuilder<
         this.#props.material,
         this.#props.draw.archetype,
       );
+    const acoustic: AutoMovieAcousticMaterial | null =
+      this.#props.acoustic ?? AutoMovieArchetypeMaterial.ACOUSTIC[material];
     const restitution: number | null = AutoMovieArchetypeMaterial.restitution(
       material,
       contact?.restitution,
@@ -408,6 +413,7 @@ export class AutoMovieArchetypeBuilder<
             ),
       surfaces: this.#inventory.surfaces,
       material,
+      ...(acoustic === null ? {} : { acoustic }),
       restitution,
       drag: contact?.drag ?? null,
       contact: contact?.outcome ?? null,

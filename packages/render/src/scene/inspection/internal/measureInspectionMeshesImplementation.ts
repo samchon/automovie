@@ -12,7 +12,8 @@ import type { IAutoMovieRenderInspectionMeasured } from "../../IAutoMovieRenderI
  *
  * A mesh is drawn when it and its ancestors are visible and it has a position
  * buffer; batched meshes are not. Edges and defects are measured on every drawn
- * mesh `hidden` does not leave out, whether or not `parts` selects it, so a
+ * mesh `hidden` does not leave out, asked with the mesh itself so a pattern can
+ * also hide it by its stable identity, whether or not `parts` selects it, so a
  * pattern can name one of its marks alone. `defects` are the engine defect
  * kinds that exist under the request: the sliver kind only while a sliver limit
  * is set.
@@ -32,7 +33,8 @@ export function measureInspectionMeshesImplementation(
 
   const measured: IAutoMovieRenderInspectionMeasured[] = [];
   const kept: IMeasureInspectionMeshesImplementationKeptItem[] = meshes.filter(
-    ({ path }: { path: string }): boolean => !props.hidden(path),
+    ({ path, mesh }: { path: string; mesh: THREE.Mesh }): boolean =>
+      !props.hidden(path, mesh),
   );
   if (props.asks("edge"))
     for (const { path, mesh } of kept)

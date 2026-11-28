@@ -3,10 +3,7 @@ import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
 } from "@automovie/interface";
 
-import {
-  type IRecoveryMeasuredChartFace,
-  measureRecoveryChartFace,
-} from "./measureRecoveryChartFace";
+import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
 
 /*
  * Build oriented edge incidence and per-vertex links once in source order.
@@ -14,7 +11,7 @@ import {
  */
 export function prepareRecoveryChartIncidence(
   input: IRecoveryChartIncidenceInput,
-): IRecoveryChartIncidence {
+): prepareRecoveryChartIncidence.IIncidence {
   const edges: Map<string, IAutoMovieRecoveryDirectedEdgeIncidence[]> =
     new Map();
   const links: Map<number, Set<number>>[] = Array.from(
@@ -23,13 +20,14 @@ export function prepareRecoveryChartIncidence(
   );
   const faces: Set<string> = new Set();
   for (const [face, triangle] of input.triangles.entries()) {
-    const measurement: IRecoveryMeasuredChartFace = measureRecoveryChartFace(
-      input.vertices,
-      triangle,
-      input.fail,
-      input.invalidArea,
-      input.invalidAddress,
-    );
+    const measurement: measureRecoveryChartFace.IMeasured =
+      measureRecoveryChartFace(
+        input.vertices,
+        triangle,
+        input.fail,
+        input.invalidArea,
+        input.invalidAddress,
+      );
     const word: string = [...triangle]
       .sort((a: number, b: number): number => a - b)
       .join(":");
@@ -57,6 +55,14 @@ export function prepareRecoveryChartIncidence(
   return { edges, links };
 }
 
+/** Named shapes and data of `prepareRecoveryChartIncidence`. */
+export namespace prepareRecoveryChartIncidence {
+  export interface IIncidence {
+    edges: Map<string, IAutoMovieRecoveryDirectedEdgeIncidence[]>;
+    links: Map<number, Set<number>>[];
+  }
+}
+
 interface IRecoveryChartIncidenceInput {
   vertices: readonly Readonly<AutoMovieVector3Tuple>[];
   triangles: readonly (readonly [number, number, number])[];
@@ -65,14 +71,9 @@ interface IRecoveryChartIncidenceInput {
   onFace: (
     face: number,
     triangle: readonly [number, number, number],
-    geometry: IRecoveryMeasuredChartFace,
+    geometry: measureRecoveryChartFace.IMeasured,
   ) => void;
   invalidArea: string;
   invalidAddress?: string;
   duplicate: string;
-}
-
-export interface IRecoveryChartIncidence {
-  edges: Map<string, IAutoMovieRecoveryDirectedEdgeIncidence[]>;
-  links: Map<number, Set<number>>[];
 }

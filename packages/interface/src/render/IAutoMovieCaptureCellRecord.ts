@@ -2,6 +2,7 @@ import type { IAutoMovieCaptureResolution } from "./IAutoMovieCaptureResolution"
 import type { IAutoMovieCaptureSelection } from "./IAutoMovieCaptureSelection";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieInspectionDroppedLabel } from "./IAutoMovieInspectionDroppedLabel";
+import type { IAutoMovieInspectionPick } from "./IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "./IAutoMovieInspectionTrail";
 
 /**
@@ -41,6 +42,13 @@ export namespace IAutoMovieCaptureCellRecord {
      * the second is not one.
      */
     label: string | null;
+
+    /**
+     * Id of the build-up stage whose completed state the cell draws, present
+     * only when the plan draws stages, so an audit reads the stage without
+     * parsing the cell name.
+     */
+    stage?: string;
 
     /** File name of the sheet the cell is on. */
     sheet: string;
@@ -115,5 +123,11 @@ export namespace IAutoMovieCaptureCellRecord {
      * requested label was stamped or none was requested.
      */
     readonly droppedLabels?: readonly IAutoMovieInspectionDroppedLabel[];
+
+    /**
+     * What lies under each point the cell's request picks, in the request's
+     * order. Absent when the request picks none or the host did not state it.
+     */
+    readonly picks?: readonly IAutoMovieInspectionPick[];
   }
 }

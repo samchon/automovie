@@ -62,6 +62,7 @@ export namespace AutoMovieArchetypeControl {
       AutoMovieArchetypeControl.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: kind === "lever" ? "ball lever" : "selector dial",
       draw,

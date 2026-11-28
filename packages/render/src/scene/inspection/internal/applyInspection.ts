@@ -28,11 +28,16 @@ import { restoreRenderModeOnce } from "../../internal/restoreRenderModeOnce";
 import { restoreRenderModeState } from "../../internal/restoreRenderModeState";
 import { admitInspectionPatterns } from "./admitInspectionPatterns";
 import { buildInspectionMarks } from "./buildInspectionMarks";
+import { createInspectionUnderlay } from "./createInspectionUnderlay";
+import { identifyInspectionPath } from "./identifyInspectionPath";
 import { legendInspectionMarks } from "./legendInspectionMarks";
 import { listInspectionPaths } from "./listInspectionPaths";
+import { matchInspectionIdentity } from "./matchInspectionIdentity";
 import { matchInspectionPath } from "./matchInspectionPath";
+import { measureInspectionGrid } from "./measureInspectionGrid";
 import { mergeInspectionLegends } from "./mergeInspectionLegends";
 import { placeInspectionLabels } from "./placeInspectionLabels";
+import { readInspectionIdentities } from "./readInspectionIdentities";
 import { resolveInspectionColors } from "./resolveInspectionColors";
 
 /*
@@ -51,14 +56,19 @@ import { resolveInspectionColors } from "./resolveInspectionColors";
  *    visible mesh that `hide` does not leave out; batched meshes are not
  *    measured. Edges drawn over a surface show how its triangles follow the
  *    form, and with `surface` off they are drawn alone; no material is switched
- *    to wireframe.
+ *    to wireframe. With `grid`, the asked grid kinds are measured on the floor
+ *    rectangle by `measureInspectionGrid`.
  * 3. **Selection.** Every drawn object and every mark of an asked kind has a path,
  *    and a mark's path extends the path of the object it belongs to, so one
  *    pattern selects, hides, labels and colours objects and marks alike:
  *    `parts=hero/torso/section/3` draws one curve. An object or a mark is
  *    selected when `parts` is empty or one of its patterns matches, and no
  *    `hide` pattern matches; a mark whose anchor object is invisible or matched
- *    by `hide` is left out too. A `parts`, `hide`, `label` or `color` pattern
+ *    by `hide` is left out too. A pattern matches an object by its inspection
+ *    path or, where a model or part's display name replaced its stable id, by
+ *    the identity path readInspectionIdentities reads with the ids, so
+ *    `hide=chair` hides the model `chair` named `Armchair`; a mark takes the
+ *    identity of the object path it extends. A `parts`, `hide`, `label` or `color` pattern
  *    that matches no object, mark or kind throws before anything changes, so a
  *    mistyped name is not an empty picture.
  * 4. **Isolation.** Unselected objects, and every mesh when `surface` is off, are
@@ -75,7 +85,9 @@ import { resolveInspectionColors } from "./resolveInspectionColors";
  *    colour when flagged, as lines `stroke` pixels wide and points three
  *    strokes across. Two kinds in one picture never share a colour, and no kind
  *    takes the flag colour or the active shade's surface colours; a clash
- *    throws naming both. With `xray` marks ignore depth.
+ *    throws naming both. With `xray` marks ignore depth. With `underlay`, the
+ *    named image of `references` is laid on the floor by
+ *    `createInspectionUnderlay`; a name the references lack throws first.
  * 7. **Section.** With `section`, the plane is given to every material in the
  *    scene, marks included. It cuts three.js's built-in materials, the guide
  *    passes and inspection shades, and the marks. A film's own shader material
@@ -128,35 +140,81 @@ export function applyInspection(
       matchInspectionPath(kind, pattern),
     );
   }
-  function hidden(path: string): boolean {
-    return request.hide.some((pattern: string): boolean =>
-      matchInspectionPath(path, pattern),
+
+  // An object is matched by its inspection path or by its identity path, and a
+  // path without an object, such as a mark's, by the identity its leading
+  // object path gives it.
+  const identities: readInspectionIdentities.IIdentities =
+    readInspectionIdentities(scene);
+  function identityOf(object: THREE.Object3D): string {
+    return identities.objects.get(object)!;
+  }
+  function identify(path: string): string {
+    return identifyInspectionPath(path, (prefix: string): string | undefined =>
+      identities.aliases.get(prefix),
     );
   }
+  function hiddenAt(path: string, identity: string): boolean {
+    return request.hide.some((pattern: string): boolean =>
+      matchInspectionIdentity(path, identity, pattern),
+    );
+  }
+  function hidden(path: string): boolean {
+    return hiddenAt(path, identify(path));
+  }
 
-  // Measured marks on every drawn, visible mesh the request does not hide, read before any state changes.
+  // The underlay's image must exist before anything is measured or changed.
+  const underlayTexture: THREE.Texture | null =
+    request.underlay === null
+      ? null
+      : (props.references?.[request.underlay.name] ?? null);
+  if (request.underlay !== null && underlayTexture === null)
+    throw new Error(
+      `Inspection underlay "${request.underlay.name}" names no reference image of the subject; the references available are ${Object.keys(props.references ?? {}).join(", ") || "none"}`,
+    );
+
+  // Measured marks on every drawn, visible mesh the request does not hide, and
+  // the floor grid, read before any state changes.
   const drawn: IAutoMovieRenderInspectionPath[] = listInspectionPaths(scene);
-  const {
-    meshes,
-    measured,
-  }: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult =
+  const measuredMeshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult =
     AutoMovieRenderInspectionGeometry.measureMeshes({
       drawn,
       defects,
       sliver: request.sliver,
       asks,
-      hidden,
+      hidden: (path: string, mesh: THREE.Mesh): boolean =>
+        hiddenAt(path, identityOf(mesh)),
     });
+  const meshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult["meshes"] =
+    measuredMeshes.meshes;
+  // The grid is fixed in the scene root's frame, so its marks never move.
+  const measured: IAutoMovieRenderInspectionMeasured[] =
+    request.grid === null
+      ? measuredMeshes.measured
+      : [
+          ...measuredMeshes.measured,
+          {
+            anchor: scene,
+            marks: measureInspectionGrid(request.grid, asks),
+            refresh: (): void => {},
+          },
+        ];
 
-  admitPaths(drawn, measured, asks);
-  function selects(path: string): boolean {
+  admitPaths(drawn, measured, asks, identityOf, identify);
+  function selectsAt(path: string, identity: string): boolean {
     return (
       (request.parts.length === 0 ||
         request.parts.some((pattern: string): boolean =>
-          matchInspectionPath(path, pattern),
+          matchInspectionIdentity(path, identity, pattern),
         )) &&
-      !hidden(path)
+      !hiddenAt(path, identity)
     );
+  }
+  function selects(path: string): boolean {
+    return selectsAt(path, identify(path));
+  }
+  function selectsObject(path: string, object: THREE.Object3D): boolean {
+    return selectsAt(path, identityOf(object));
   }
   const anchors: Map<string, THREE.Object3D> = new Map<
     string,
@@ -231,15 +289,28 @@ export function applyInspection(
       }),
     );
   }
+  const shownObjects: IAutoMovieRenderInspectionPath[] = drawn.filter(
+    (entry: IAutoMovieRenderInspectionPath): boolean =>
+      selectsObject(entry.path, entry.object),
+  );
+  const shownMeshes: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] =
+    meshes.filter(
+      ({
+        path,
+        mesh,
+      }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): boolean =>
+        selectsObject(path, mesh),
+    );
   const objectPaths: string[] = [
     ...new Set<string>(
-      drawn.map((entry: IAutoMovieRenderInspectionPath): string => entry.path),
+      shownObjects.map(
+        (entry: IAutoMovieRenderInspectionPath): string => entry.path,
+      ),
     ),
-  ].filter(selects);
+  ];
   const surfaces: IAutoMovieInspectionLegendEntry[] = surfaceLegend(
     request,
-    meshes.filter(({ path }: { path: string }): boolean => selects(path))
-      .length,
+    shownMeshes.length,
   );
 
   const undo: (() => void)[] = [];
@@ -254,7 +325,7 @@ export function applyInspection(
     });
     for (const { path, object } of drawn)
       if (
-        !selects(path) ||
+        !selectsObject(path, object) ||
         (!request.surface && AutoMovieRenderThreeKind.isMesh(object))
       ) {
         masks.set(object, object.layers.mask);
@@ -272,8 +343,15 @@ export function applyInspection(
     if (request.color.length !== 0)
       undo.push(
         AutoMovieRenderInspectionMaterial.colorObjects({
-          meshes: meshes.filter(({ path }: { path: string }): boolean =>
-            selects(path),
+          meshes: shownMeshes.map(
+            ({
+              path,
+              mesh,
+            }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): AutoMovieRenderInspectionMaterial.IColorObjectsMesh => ({
+              path,
+              identity: identityOf(mesh),
+              mesh,
+            }),
           ),
           shade: request.shade,
           color: request.color,
@@ -317,6 +395,16 @@ export function applyInspection(
     );
     undo.push((): void => overlay.dispose());
     group.add(overlay.object);
+
+    // Underlay: the reference image on the floor, in the inspection's own group.
+    if (request.underlay !== null && underlayTexture !== null) {
+      const plane: createInspectionUnderlay.IResult = createInspectionUnderlay(
+        request.underlay,
+        underlayTexture,
+      );
+      undo.push(plane.dispose);
+      group.add(plane.object);
+    }
 
     // Section: the cut and the restore of the clipping state it borrows belong to the section owner.
     const renderer: IAutoMovieRenderSectionRenderer = props.renderer ?? {
@@ -415,9 +503,6 @@ export function applyInspection(
         ),
       ];
     }
-    const shownObjects: IAutoMovieRenderInspectionPath[] = drawn.filter(
-      (entry: IAutoMovieRenderInspectionPath): boolean => selects(entry.path),
-    );
 
     return {
       legend,
@@ -435,7 +520,7 @@ export function applyInspection(
             marks: placed(),
             choose: (path: string): boolean =>
               request.label.some((pattern: string): boolean =>
-                matchInspectionPath(path, pattern),
+                matchInspectionIdentity(path, identify(path), pattern),
               ),
           }),
           camera,

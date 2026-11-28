@@ -49,7 +49,9 @@ export namespace AutoMovieEngineMotionClip {
    * rotations and rigid root translation/rotation reproduce FK at bake times;
    * bone/root scale is ignored as in resolvePose, expressions are omitted, and
    * inter-sample quaternion interpolation approximates clinical easing rather
-   * than preserving it exactly.
+   * than preserving it exactly. An optional tolerance keeps per track only the
+   * bake samples, plus the motion's keyframe times, that its playback needs to
+   * stay within the bound at every one of them.
    */
   export function motionToClip(
     props: IAutoMovieMotionToClip.IProps,
@@ -60,10 +62,13 @@ export namespace AutoMovieEngineMotionClip {
   /**
    * Lower admitted imported node tracks into clinical keyframes at the sorted
    * union of source key times. Every mapped node needs a rotation track; only
-   * hips translation is supported, all tracks share step or linear
-   * interpolation, and unsupported/missing/duplicate content throws. Key
-   * orientations are retained within clinical inversion tolerance; inter-key
-   * linear clinical interpolation generally differs from quaternion slerp.
+   * hips translation is supported, all tracks share step, linear or
+   * cubic-spline interpolation, and unsupported/missing/duplicate content
+   * throws. Key orientations are retained within clinical inversion tolerance;
+   * inter-key linear clinical interpolation generally differs from quaternion
+   * slerp. A cubic-spline clip gains linear keyframes between its keys until
+   * the lowered motion stays within the props' tolerance of the glTF cubic
+   * Hermite source at every reference sample.
    */
   export function importedNodeClipToAutoMovieMotion(
     props: IAutoMovieImportedNodeMotionProps,

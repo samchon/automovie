@@ -18,7 +18,7 @@ import { HumanSwingLeap } from "../../carrier/internal/HumanSwingLeap";
 import { HumanSwingPump } from "../../carrier/internal/HumanSwingPump";
 import { measureSurfaceGlide } from "../../carrier/internal/measureSurfaceGlide";
 import { swungArms } from "../../carrier/internal/swungArms";
-import { normalizeSnowGlide } from "../../carrier/snow/internal/admitSnowGlide";
+import { normalizeSnowGlide } from "../../carrier/snow/internal/normalizeSnowGlide";
 import { planSnowGlide } from "../../carrier/snow/internal/planSnowGlide";
 import { HumanSurfaceData } from "./HumanSurfaceData";
 

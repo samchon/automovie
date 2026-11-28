@@ -1,4 +1,5 @@
 import type { IAutoMovieProfile } from "../core/IAutoMovieProfile";
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
@@ -69,6 +70,19 @@ export interface IAutoMovieModel {
 
   /** Materials referenced by the parts. */
   materials: IAutoMovieMaterial[];
+
+  /**
+   * The material class this model sounds as when it takes part in a contact
+   * event. Omitted, the production mixer plays it as `"soft"`, a damped thud.
+   */
+  acoustic?: AutoMovieAcousticMaterial;
+
+  /**
+   * The class a performer's feet sound as when they strike the surface under
+   * them: `"wood"` for a hard heel, `"soft"` for a bare foot or a rubber sole.
+   * Read only for a model that performs; omitted, its feet sound as `"soft"`.
+   */
+  footwear?: AutoMovieAcousticMaterial;
 
   /**
    * Images the model carries for its own texture bindings, such as maps

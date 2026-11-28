@@ -48,7 +48,10 @@ export class AutoMovieEngineXpbdWorld {
   /** Colliders in creation order. */
   public readonly colliders: AutoMovieEngineXpbdCollider[] = [];
 
-  /** Joints in creation order. */
+  /**
+   * Joints in creation order. Add them through `createJoint` or `adoptJoint`,
+   * which also record the joined pair the contact pass skips.
+   */
   public readonly joints: AutoMovieEngineXpbdJoint[] = [];
 
   /** The substep, seconds. */
@@ -89,6 +92,16 @@ export class AutoMovieEngineXpbdWorld {
    * The next handle.
    */
   private counter: number = 0;
+
+  /*
+   * Each jointed body's joined partners, both directions, recorded once when
+   * a joint joins the world, so a step looks a pair up without rebuilding a
+   * key set every substep.
+   */
+  private readonly joined: Map<
+    AutoMovieEngineXpbdBody,
+    Set<AutoMovieEngineXpbdBody>
+  > = new Map();
 
   /**
    * Create an empty world.
@@ -142,14 +155,15 @@ export class AutoMovieEngineXpbdWorld {
     restitution: number,
     sensor: boolean,
   ): AutoMovieEngineXpbdCollider {
-    const collider: AutoMovieEngineXpbdCollider = new AutoMovieEngineXpbdCollider(
-      this.counter++,
-      body,
-      shape,
-      friction,
-      restitution,
-      sensor,
-    );
+    const collider: AutoMovieEngineXpbdCollider =
+      new AutoMovieEngineXpbdCollider(
+        this.counter++,
+        body,
+        shape,
+        friction,
+        restitution,
+        sensor,
+      );
     this.colliders.push(collider);
     return collider;
   }
@@ -174,8 +188,20 @@ export class AutoMovieEngineXpbdWorld {
       child,
       joint,
     );
-    this.joints.push(created);
+    this.adoptJoint(created);
     return created;
+  }
+
+  /**
+   * Append a joint already built with its handle, at the end of the creation
+   * order, as a snapshot restore rebuilds one; the joined pair never collides.
+   *
+   * @param joint The joint, its bodies this world's; held, not copied.
+   */
+  public adoptJoint(joint: AutoMovieEngineXpbdJoint): void {
+    this.joints.push(joint);
+    link(this.joined, joint.parent, joint.child);
+    link(this.joined, joint.child, joint.parent);
   }
 
   /**
@@ -187,22 +213,28 @@ export class AutoMovieEngineXpbdWorld {
    * keeps the contacts it found for the readers until the next step.
    *
    * @param filter Whether two colliders may touch; every pair when absent.
+   * @param predicted Called once every body stands at its predicted pose and
+   *   before contacts are detected there, so a caller may make a kinematic body
+   *   dynamic that a predicted pose reaches; such a body must freeze its own
+   *   inverse inertia.
    */
-  public step(filter?: AutoMovieEngineXpbdWorld.Filter): void {
+  public step(
+    filter?: AutoMovieEngineXpbdWorld.Filter,
+    predicted?: () => void,
+  ): void {
     const h: number = this.timestep;
     for (const body of this.bodies) {
       AutoMovieEngineXpbdIntegration.predict(body, this.gravity, h);
       if (body.dynamic) body.freezeInverseInertia();
     }
-    const joined: Set<string> = new Set(
-      this.joints.map((joint: AutoMovieEngineXpbdJoint): string =>
-        key(joint.parent, joint.child),
-      ),
-    );
+    predicted?.();
     this.found = AutoMovieEngineXpbdWorld.detect(
       this.colliders,
-      (a: AutoMovieEngineXpbdCollider, b: AutoMovieEngineXpbdCollider): boolean =>
-        !joined.has(key(a.body, b.body)) &&
+      (
+        a: AutoMovieEngineXpbdCollider,
+        b: AutoMovieEngineXpbdCollider,
+      ): boolean =>
+        this.joined.get(a.body)?.has(b.body) !== true &&
         (filter === undefined || filter(a, b)),
       this.allowedError,
     );
@@ -221,7 +253,11 @@ export class AutoMovieEngineXpbdWorld {
       respondXpbdArticulation(this.joints, this.found),
     );
     for (const body of dynamic) AutoMovieEngineXpbdIntegration.derive(body, h);
-    solveXpbdContactVelocities(this.found, h, AutoMovieEngineVector3.length(this.gravity));
+    solveXpbdContactVelocities(
+      this.found,
+      h,
+      AutoMovieEngineVector3.length(this.gravity),
+    );
     AutoMovieEngineXpbdJoint.motors(
       this.joints,
       h,
@@ -291,7 +327,9 @@ export class AutoMovieEngineXpbdWorld {
       new TextDecoder().decode(bytes),
       AutoMovieEngineXpbdSnapshot.revive,
     );
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(state.gravity);
+    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
+      state.gravity,
+    );
     AutoMovieEngineXpbdSnapshot.read(state, world);
     return world;
   }
@@ -502,7 +540,7 @@ export namespace AutoMovieEngineXpbdWorld {
    * @param band Depth below a support plane still counted as touching, metres.
    * @returns The contacts, in pair order; sensors included, flagged by their
    *   colliders.
-  */
+   */
   export function detect(
     colliders: readonly AutoMovieEngineXpbdCollider[],
     filter: Filter,
@@ -521,7 +559,7 @@ export namespace AutoMovieEngineXpbdWorld {
    * @param trees The pass's articulated response (`respondXpbdArticulation`): a
    *   jointed body's correction moves its whole tree along its joints' free
    *   axes; each body alone when absent.
-  */
+   */
   export function positions(
     contacts: readonly IContact[],
     h: number,
@@ -538,7 +576,7 @@ export namespace AutoMovieEngineXpbdWorld {
    *
    * @param contacts The step's contacts, the points of one pair adjacent.
    * @returns One array per pair; the contacts are the given records.
-  */
+   */
   export function manifolds(contacts: readonly IContact[]): IContact[][] {
     return solveXpbdContacts.manifolds(contacts);
   }
@@ -548,8 +586,10 @@ export namespace AutoMovieEngineXpbdWorld {
    *
    * @param points The offsets, at least one.
    * @returns Their mean.
-  */
-  export function centroid(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
+   */
+  export function centroid(
+    points: readonly IAutoMovieVector3[],
+  ): IAutoMovieVector3 {
     return solveXpbdContacts.centroid(points);
   }
 
@@ -559,7 +599,7 @@ export namespace AutoMovieEngineXpbdWorld {
    * @param body The body.
    * @param offset The offset in its frame, metres.
    * @returns The world arm, metres.
-  */
+   */
   export function arm(
     body: AutoMovieEngineXpbdBody,
     offset: IAutoMovieVector3,
@@ -569,10 +609,14 @@ export namespace AutoMovieEngineXpbdWorld {
 }
 
 /*
- * An unordered body-pair key.
+ * Record `to` among `from`'s joined partners.
  */
-function key(a: AutoMovieEngineXpbdBody, b: AutoMovieEngineXpbdBody): string {
-  return a.handle < b.handle
-    ? `${a.handle}:${b.handle}`
-    : `${b.handle}:${a.handle}`;
+function link(
+  joined: Map<AutoMovieEngineXpbdBody, Set<AutoMovieEngineXpbdBody>>,
+  from: AutoMovieEngineXpbdBody,
+  to: AutoMovieEngineXpbdBody,
+): void {
+  const partners: Set<AutoMovieEngineXpbdBody> | undefined = joined.get(from);
+  if (partners === undefined) joined.set(from, new Set([to]));
+  else partners.add(to);
 }

@@ -20,8 +20,8 @@ import { validateInfluence } from "./validateInfluence";
 
 /*
  * Apply world-space aim, parent and analytic/iterative IK in producer order,
- * updating matrices and recomposing affected descendants. Springs and malformed
- * two-bone chains remain deferred. Geometry must be admitted
+ * updating matrices and recomposing affected descendants. Malformed two-bone
+ * chains remain deferred. Geometry must be admitted
  * nondegenerate and TRS-decomposable; partial influence and epsilon
  * reach shells are numerical policies rather than anatomical ROM guarantees.
  */

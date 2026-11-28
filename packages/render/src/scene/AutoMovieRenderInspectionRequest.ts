@@ -88,6 +88,9 @@ export namespace AutoMovieRenderInspectionRequest {
    * | `trail`         | Path patterns of the objects whose travel is drawn, separated by commas                                                                                                  | No trail           |
    * | `reach`         | Seconds a trail samples before and after the drawn second, positive                                                                                                      | 1                  |
    * | `ticks`         | Trail samples per second, positive                                                                                                                                       | 5                  |
+   * | `grid`          | `x0,z0,x1,z1`, a floor rectangle in metres, with optional `@step=` a positive spacing (1) and `@y=` the floor height (0); at most 1,000 steps along each axis            | No grid            |
+   * | `underlay`      | `name:x0,z0,x1,z1`, a supplied reference image from its top-left to its bottom-right floor corner, with optional `@y=` (0) and `@opacity=` in (0, 1] (0.5)               | No underlay        |
+   * | `pick`          | `u:v` points separated by commas, fractions of the picture from its top-left corner in [0, 1]                                                                            | No point           |
    *
    * A switch is on for the empty string, `1` or `true` and off for `0` or
    * `false`. Any other text, an unknown shade or a number out of range throws

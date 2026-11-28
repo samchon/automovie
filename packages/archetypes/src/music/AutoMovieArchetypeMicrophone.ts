@@ -12,20 +12,20 @@ import { AutoMovieArchetypeMicrophoneData } from "./internal/AutoMovieArchetypeM
 /** Constructs the microphone archetype from its recipe. */
 export namespace AutoMovieArchetypeMicrophone {
   /**
-   * A microphone: a handheld vocal microphone, or a tripod boom stand that holds
-   * one.
+   * A microphone: a handheld vocal microphone, or a tripod boom stand that
+   * holds one.
    *
    * A handheld microphone lies along `+X`, its tail at the origin and its
    * grille's tip toward `+X`: `grip` is its handle, held round, and `head` the
    * grille's tip, the working point whose `+Y` runs along the microphone toward
    * the mouth it is sung into.
    *
-   * A boom stand stands on its tripod at the origin, its boom reaching out along
-   * `+Z` toward whoever sings at it: `height` is the upright's top, a slider
-   * whose travel raises the upper tube, the boom and the clip from the stand's
-   * lowest height to its highest; no source read says where the stand is gripped,
-   * so it declares no grip; `clip` the socket at the boom's tip where a
-   * microphone's adapter seats, riding `height`.
+   * A boom stand stands on its tripod at the origin, its boom reaching out
+   * along `+Z` toward whoever sings at it: `height` is the upright's top, a
+   * slider whose travel raises the upper tube, the boom and the clip from the
+   * stand's lowest height to its highest; no source read says where the stand
+   * is gripped, so it declares no grip; `clip` the socket at the boom's tip
+   * where a microphone's adapter seats, riding `height`.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -59,6 +59,7 @@ export namespace AutoMovieArchetypeMicrophone {
       AutoMovieArchetypeMicrophone.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: kind === "handheld" ? "microphone" : "microphone stand",
       draw,

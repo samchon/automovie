@@ -13,17 +13,18 @@ import { AutoMovieArchetypeSpinningRodData } from "./internal/AutoMovieArchetype
 export namespace AutoMovieArchetypeSpinningRod {
   /**
    * A spinning rod with its reel: the rod standing on its butt along `+Y`, the
-   * reel hanging under it toward `-Z` just above the grip, its handle on the left
-   * (`-X`) turning about the reel's axis across the rod.
+   * reel hanging under it toward `-Z` just above the grip, its handle on the
+   * left (`-X`) turning about the reel's axis across the rod.
    *
    * - `grip`: the rod's grip the rod hand takes.
    * - `tip`: the rod's end the line runs from.
-   * - `crank`: the reel's handle articulation, turning in degrees about its frame's
-   *   `+Y`, the axis across the rod; the arm and the knob turn with it.
+   * - `crank`: the reel's handle articulation, turning in degrees about its
+   *   frame's `+Y`, the axis across the rod; the arm and the knob turn with
+   *   it.
    * - `handle`: the knob the other hand turns, riding `crank`.
    *
-   * @param params Any dimension the author fixes inside its band, and an optional
-   *   scene id.
+   * @param params Any dimension the author fixes inside its band, and an
+   *   optional scene id.
    * @param seed The seed that draws every dimension left free inside its band;
    *   absent, the middle of each band.
    * @returns The rod.
@@ -50,6 +51,7 @@ export namespace AutoMovieArchetypeSpinningRod {
       AutoMovieArchetypeSpinningRod.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       id: params.id,
       name: "spinning rod",
       draw,

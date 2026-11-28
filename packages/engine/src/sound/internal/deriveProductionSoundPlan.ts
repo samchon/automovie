@@ -1,21 +1,20 @@
 import {
   IAutoMovieAcousticResponseProfile,
   IAutoMovieCamera,
-  IAutoMovieCompiledFormation,
-  IAutoMovieCompiledInstanceSet,
   IAutoMovieCompiledShotSource,
+  type IAutoMovieComputeModelRestExtent,
   type IAutoMovieDeriveProductionSoundPlan,
   IAutoMovieFilmTimeline,
   IAutoMovieFilmTimelineSegment,
-  IAutoMovieFormationBounds,
+  type IAutoMovieFootfall,
+  type IAutoMovieModel,
+  type IAutoMoviePreparedSpace,
   type IAutoMovieProductionDialogueLine,
   IAutoMovieProductionSoundCue,
   IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
   type IAutoMovieResolvedCamera,
   type IAutoMovieSampledChannel,
-  type IAutoMovieSampledFormationMotion,
-  IAutoMovieSceneNode,
   IAutoMovieShotContract,
   IAutoMovieShotEventContract,
   IAutoMovieSoundPropagationProfile,
@@ -25,19 +24,20 @@ import {
 import { resolveCameraAt } from "../../film/internal/resolveCameraAt";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { transformFormationBounds } from "../../populationRuntime/formation/internal/transformFormationBounds";
-import { transformFormationPoint } from "../../populationRuntime/formation/internal/transformFormationPoint";
 import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
+import { prepareSpace } from "../../space/internal/prepareSpace";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { assertProductionScoreDucking } from "./assertProductionScoreDucking";
+import { deriveProductionSoundContact } from "./deriveProductionSoundContact";
+import { deriveProductionSoundFootfall } from "./deriveProductionSoundFootfall";
 import { deriveSoundPropagation } from "./deriveSoundPropagation";
 import { productionCaptionDialogueLine } from "./productionCaptionDialogueLine";
 import { resolveProductionSoundEventCues } from "./resolveProductionSoundEventCues";
+import { sampleSoundSubject } from "./sampleSoundSubject";
 
 /*
- * Lower semantic shot events and authored cues/dialogue onto one finished-film
- * sound clock.
+ * Lower semantic shot events, the shots' recorded footfalls and authored
+ * cues/dialogue onto one finished-film sound clock.
  */
 export function deriveProductionSoundPlan(
   props: IAutoMovieDeriveProductionSoundPlan.IProps,
@@ -46,6 +46,10 @@ export function deriveProductionSoundPlan(
     props.scoreDucking;
   assertProductionScoreDucking(scoreDucking);
   const events: IAutoMovieProductionSoundPlan["events"] = [];
+  const extents: Map<
+    IAutoMovieModel,
+    IAutoMovieComputeModelRestExtent.IResult
+  > = new Map();
   props.timeline.segments.forEach(
     (segment: IAutoMovieFilmTimelineSegment, segmentIndex: number): void => {
       const contract: IAutoMovieShotContract | undefined = props.contracts.get(
@@ -65,37 +69,30 @@ export function deriveProductionSoundPlan(
         throw new Error(
           `Sound planning cannot find shot "${segment.shot}" camera "${compiled.shot.camera}".`,
         );
-      for (const sample of compiled.eventSamples) {
-        const event: IAutoMovieShotEventContract | undefined =
-          contract.events.find(
-            (candidate: IAutoMovieShotEventContract): boolean =>
-              candidate.id === sample.id,
-          );
-        if (event === undefined)
-          throw new Error(
-            `Compiled shot "${segment.shot}" sampled undeclared event "${sample.id}".`,
-          );
+      const view: IAutoMovieCamera = camera;
+      const motion: IAutoMovieCompiledShotSource["shot"]["cameraMotion"] =
+        compiled.shot.cameraMotion;
+      // Every audible occurrence lowers through the same listener, spatial
+      // spread and propagation, whether a contract declared it or the
+      // performance recorded a footfall.
+      function lower(occurrence: IAutoMovieSoundOccurrence): void {
         const sourceFrame: number = Math.round(
-          sample.time * props.timeline.fps,
+          occurrence.time * props.timeline.fps,
         );
         if (
           sourceFrame < segment.sourceInFrame ||
           sourceFrame >= segment.sourceOutFrame
         )
-          continue;
+          return;
         const frame: number =
           segment.startFrame + sourceFrame - segment.sourceInFrame;
         const listener: IAutoMovieResolvedCamera = resolveCameraAt(
-          camera.transform,
-          compiled.shot.cameraMotion,
-          camera.id,
-          sample.time,
+          view.transform,
+          motion,
+          view.id,
+          occurrence.time,
         );
-        const mass: IAutoMovieSoundMass = resolveSourceMass(
-          compiled,
-          event.subjects,
-          sample.time,
-        );
+        const mass: IAutoMovieSoundMass = occurrence.mass();
         const emitter: IAutoMovieVector3 = mass.centroid;
         const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           emitter,
@@ -115,11 +112,13 @@ export function deriveProductionSoundPlan(
           distanceMeters,
           spreadRadiusMeters,
         );
+        const contact: IAutoMovieProductionSoundEvent.IContact | undefined =
+          occurrence.contact?.();
         events.push({
-          id: `${segmentIndex}:${segment.shot}:${event.id}`,
+          id: `${segmentIndex}:${segment.shot}:${occurrence.id}`,
           shot: segment.shot,
-          event: event.id,
-          kind: event.kind,
+          event: occurrence.id,
+          kind: occurrence.kind,
           frame,
           timeSeconds: frame / props.timeline.fps,
           emitter,
@@ -142,11 +141,65 @@ export function deriveProductionSoundPlan(
                   profile: props.propagationProfile,
                 }),
               }),
+          ...(contact === undefined ? {} : { contact }),
           seed: soundSeed(
-            `${props.timeline.inputFingerprint}|${segmentIndex}|${segment.shot}|${event.id}|${frame}`,
+            `${props.timeline.inputFingerprint}|${segmentIndex}|${segment.shot}|${occurrence.id}|${frame}`,
           ),
         });
       }
+
+      for (const sample of compiled.eventSamples) {
+        const event: IAutoMovieShotEventContract | undefined =
+          contract.events.find(
+            (candidate: IAutoMovieShotEventContract): boolean =>
+              candidate.id === sample.id,
+          );
+        if (event === undefined)
+          throw new Error(
+            `Compiled shot "${segment.shot}" sampled undeclared event "${sample.id}".`,
+          );
+        lower({
+          id: event.id,
+          kind: event.kind,
+          time: sample.time,
+          mass: (): IAutoMovieSoundMass =>
+            resolveSourceMass(compiled, event.subjects, sample.time),
+          ...(event.kind === "contact"
+            ? {
+                contact: (): IAutoMovieProductionSoundEvent.IContact =>
+                  deriveProductionSoundContact(
+                    compiled,
+                    event,
+                    sample.time,
+                    extents,
+                  ),
+              }
+            : {}),
+        });
+      }
+
+      const footfalls: readonly IAutoMovieFootfall[] =
+        compiled.shot.footfalls ?? [];
+      // One prepared space serves every footfall of the shot.
+      const space: IAutoMovieCompiledShotSource["scene"]["space"] =
+        compiled.scene.space;
+      const prepared: IAutoMoviePreparedSpace | null =
+        footfalls.length === 0 || space === undefined || space === null
+          ? null
+          : prepareSpace(space);
+      for (const footfall of footfalls)
+        lower({
+          id: footfall.id,
+          kind: "contact",
+          time: footfall.time,
+          mass: (): IAutoMovieSoundMass => ({
+            centroid: footfall.point,
+            count: 1,
+            variance: 0,
+          }),
+          contact: (): IAutoMovieProductionSoundEvent.IContact =>
+            deriveProductionSoundFootfall(compiled, footfall, prepared),
+        });
     },
   );
   events.sort(
@@ -213,6 +266,38 @@ export function deriveProductionSoundPlan(
 }
 
 /*
+ * One audible instant of a shot before it is placed on the film: a sampled
+ * contract event or a recorded footfall. Its source mass and contact are
+ * derived only once the instant survives the segment's trim.
+ */
+interface IAutoMovieSoundOccurrence {
+  /*
+   * Event-contract id or footfall id, unique within the shot.
+   */
+  id: string;
+
+  /*
+   * Procedural sound family.
+   */
+  kind: IAutoMovieShotEventContract["kind"];
+
+  /*
+   * Shot-local second.
+   */
+  time: number;
+
+  /*
+   * Where the sound comes from and how much of it there is.
+   */
+  mass: () => IAutoMovieSoundMass;
+
+  /*
+   * What struck what, for a contact; absent for other kinds.
+   */
+  contact?: () => IAutoMovieProductionSoundEvent.IContact;
+}
+
+/*
  * One subject's contribution to an event's sound source: where its members are
  * centered, how many there are, and how far they lie from that center.
  *
@@ -239,13 +324,9 @@ interface IAutoMovieSoundMass {
 
 /*
  * Where an event's sound comes from, how much of it there is, and how far it is
- * spread: the extended incoherent source its subjects add up to.
- *
- * A subject is a scene node (one member, no size), a formation, or an instance
- * set (a member count and a compiled bounding box). Only the count and the box
- * are read, never the individual slots: a compact formation deliberately never
- * stores its members, and a source that had to expand a hundred thousand of
- * them to be heard would not be heard at all.
+ * spread: the extended incoherent source its subjects add up to. Each subject
+ * is sampled as a source by sampleSoundSubject, which owns a group's own
+ * uniform-box radius.
  *
  * ## Combining subjects
  *
@@ -255,18 +336,6 @@ interface IAutoMovieSoundMass {
  * Given each modeled group variance, the parallel-axis identity combines it:
  *
  *     variance = sum_i n_i * (variance_i + |centroid_i - centroid|^2) / sum_i n_i
- *
- * ## A group's own radius
- *
- * The compiled runtime publishes a member count and an axis-aligned box, so the
- * members are approximated as uniformly distributed over that box. Count and
- * bounds alone do not determine an actual distribution. For half-extents `h`,
- * the mean squared distance from the center is `(hx^2 + hy^2 + hz^2)/3`, one
- * third of the squared half-diagonal.
- *
- * A formation's box is transformed by its live cue first
- * (transformFormationBounds), because a cue that rescales spacing
- * changes the bounding-box approximation used by the mix.
  *
  * Throwing when nothing resolves also covers the degenerate group: a subject
  * table that names only empty sets contributes no sources, and no sources is
@@ -283,74 +352,13 @@ function resolveSourceMass(
   );
   const resolved: IAutoMovieSoundMass[] = subjects.flatMap(
     (subject: string): IAutoMovieSoundMass[] => {
-      const node: IAutoMovieSceneNode | undefined = compiled.scene.nodes.find(
-        (candidate: IAutoMovieSceneNode): boolean => candidate.id === subject,
+      const source: sampleSoundSubject.ISample | undefined = sampleSoundSubject(
+        compiled,
+        subject,
+        time,
+        sampled,
       );
-      if (node !== undefined) {
-        const translation: number[] | undefined = sampled.get(
-          `node:${subject}:translation`,
-        )?.value;
-        return [
-          {
-            centroid:
-              translation === undefined
-                ? node.transform.translation
-                : {
-                    x: translation[0]!,
-                    y: translation[1]!,
-                    z: translation[2]!,
-                  },
-            count: 1,
-            variance: 0,
-          },
-        ];
-      }
-      const formation: IAutoMovieCompiledFormation | undefined =
-        compiled.formations.find(
-          (candidate: IAutoMovieCompiledFormation): boolean =>
-            candidate.id === subject,
-        );
-      if (formation !== undefined) {
-        const motion: IAutoMovieSampledFormationMotion =
-          AutoMovieEnginePopulationFormation.sampleFormationMotion(
-            compiled.formationMotions ?? [],
-            formation.id,
-            time,
-          );
-        return [
-          {
-            centroid: transformFormationPoint(
-              formation.centroid,
-              formation.anchor,
-              motion,
-              formation.facingDeg,
-            ),
-            count: formation.count,
-            variance: boxVariance(
-              transformFormationBounds(
-                formation.bounds,
-                formation.anchor,
-                motion,
-                formation.facingDeg,
-              ),
-            ),
-          },
-        ];
-      }
-      const instances: IAutoMovieCompiledInstanceSet | undefined =
-        compiled.instanceSets.find(
-          (candidate: IAutoMovieCompiledInstanceSet): boolean =>
-            candidate.id === subject,
-        );
-      return instances === undefined
-        ? []
-        : [
-            {
-              centroid: instances.centroid,
-              count: instances.count,
-              variance: boxVariance(instances.bounds),
-            },
-          ];
+      return source === undefined ? [] : [source];
     },
   );
   const count: number = resolved.reduce(
@@ -380,22 +388,6 @@ function resolveSourceMass(
       return sum + mass.count * (mass.variance + offset * offset);
     }, 0) / count;
   return { centroid, count, variance };
-}
-
-/*
- * The mean squared distance from the center of an axis-aligned box to a point
- * drawn uniformly inside it: `(hx^2 + hy^2 + hz^2)/3` over its half-extents.
- *
- * Each axis is independent and uniform over `[-h, h]`, whose second moment is
- * `h^2/3`; summing the three gives the whole. A degenerate box (one slot, or a
- * line of them) contributes zero on collapsed axes; a single member whose
- * bounds include visible geometry can still have nonzero modeled spread.
- */
-function boxVariance(bounds: IAutoMovieFormationBounds): number {
-  const x: number = (bounds.max.x - bounds.min.x) / 2;
-  const y: number = (bounds.max.y - bounds.min.y) / 2;
-  const z: number = (bounds.max.z - bounds.min.z) / 2;
-  return (x * x + y * y + z * z) / 3;
 }
 
 /*

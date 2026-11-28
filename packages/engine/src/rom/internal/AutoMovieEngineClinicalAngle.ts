@@ -1,6 +1,6 @@
 import type { IAutoMovieAxisFrame } from "@automovie/interface";
 
-import { rigToClinical } from "./axisFrameConversion";
+import { axisFrameConversion } from "./axisFrameConversion";
 
 /*
  * Own clinical angle conversion and its prepared readers.
@@ -64,14 +64,18 @@ export namespace AutoMovieEngineClinicalAngle {
     if (known !== undefined && known.frame === frame)
       return frame === undefined
         ? rig
-        : rigToClinical(rig, known.sign, known.neutral);
+        : axisFrameConversion.rigToClinical(rig, known.sign, known.neutral);
     if (frame === undefined) {
       if (state !== undefined) state.reading = { frame, sign: 1, neutral: 0 };
       return rig;
     }
     const sign: number = frame.sign;
     const neutral: number = frame.neutral;
-    const result: number = rigToClinical(rig, sign, neutral);
+    const result: number = axisFrameConversion.rigToClinical(
+      rig,
+      sign,
+      neutral,
+    );
     if (state !== undefined) state.reading = { frame, sign, neutral };
     return result;
   }

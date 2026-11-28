@@ -190,6 +190,8 @@ function draw<Id extends DrawContact>(
     session.dimensions(ScenicContainerRecipe.BANDS[kind]);
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic:
+      kind === "moldedCrate" || kind === "cargoPod" ? "plastic" : "wood",
     id: params.id,
     name: NAMES[kind],
     draw: session,

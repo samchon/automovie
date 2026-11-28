@@ -1,8 +1,6 @@
-import {
-  HumanQuadraticCholesky
-} from "../../../../../packages/motions/src/posture/internal/HumanQuadraticCholesky";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanQuadraticCholesky } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticCholesky";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a five-row banded factor of small integers. */
@@ -39,6 +37,28 @@ function banded(dense: readonly (readonly number[])[], band: number): IFactor {
   };
 }
 
+/**
+ * The upper factor by the textbook triangular recurrence over every term of the
+ * band, in increasing t, as dense rows: the bits the factor must give.
+ */
+function recurrence(
+  dense: readonly (readonly number[])[],
+  band: number,
+): number[][] {
+  const n: number = dense.length;
+  const u: number[][] = dense.map((row: readonly number[]): number[] => [
+    ...row,
+  ]);
+  for (let i: number = 0; i < n; ++i)
+    for (let j: number = Math.max(0, i - band); j <= i; ++j) {
+      let v: number = dense[j]![i]!;
+      for (let t: number = Math.max(0, i - band); t < j; ++t)
+        v -= u[t]![i]! * u[t]![j]!;
+      u[j]![i] = i === j ? Math.sqrt(Math.max(v, 1e-300)) : v / u[j]![j]!;
+    }
+  return u;
+}
+
 /** UᵀU of a dense upper-triangular U. */
 function gram(u: readonly (readonly number[])[]): number[][] {
   return u.map((_: readonly number[], i: number): number[] =>
@@ -71,6 +91,10 @@ function gram(u: readonly (readonly number[])[]): number[][] {
  *    2) up to i, the same numbers as the band.
  * 3. The singular [[1, 1], [1, 1]] leaves a zero radicand on its second row: the
  *    1e-300 floor gives the pivot 1e-150, and `dependent` the pivot 1e32.
+ * 4. A factor with zeros inside its band, whose terms the factor skips, is the
+ *    textbook recurrence's over every term to the bit. In [[4, -2, 0], [-2, 5,
+ *    -0], [0, -0, 3]] the entry U(1, 2) is (-0 - (-1)(+0)) / 2 = +0, the sign
+ *    only the full sum gives.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines in-place upper-band factorization, packed forward rows and dependent-pivot behavior.
  * @evidence contracts/development/testing.md#behavioral-verification Factors exact tridiagonal, chosen half-bandwidth and singular matrices under ordinary and dependent modes.
@@ -141,5 +165,42 @@ export function test_motions_posture_quadratic_cholesky(): void {
     "the floor and the dependent pivot",
     nclose(floored / 1e-150, 1, ROUNDING) &&
       HumanQuadraticCholesky(banded(singular, 1), 1e-12).system[1]![0] === 1e32,
+  );
+
+  // 4. Zeros inside the band.
+  const sparse: number[][] = gram([
+    [1.1, 0, 0.3, 0, 0, 0],
+    [0, 1.7, 0, -0.2, 0, 0],
+    [0, 0, 0.9, 0, 0.6, 0],
+    [0, 0, 0, 1.3, 0, 0],
+    [0, 0, 0, 0, 2.1, -0.7],
+    [0, 0, 0, 0, 0, 0.8],
+  ]);
+  const wide: number = 3;
+  const skipped: IFactor = HumanQuadraticCholesky(banded(sparse, wide));
+  const full: number[][] = recurrence(sparse, wide);
+  TestValidator.predicate(
+    "the factor is the full recurrence's to the bit",
+    skipped.system.every((row: Float64Array, i: number): boolean =>
+      row.every((v: number, j: number): boolean =>
+        Object.is(v, full[i]![i + j]!),
+      ),
+    ),
+  );
+  TestValidator.predicate(
+    "a -0 entry of zero terms factors to +0",
+    Object.is(
+      HumanQuadraticCholesky(
+        banded(
+          [
+            [4, -2, 0],
+            [-2, 5, -0],
+            [0, -0, 3],
+          ],
+          2,
+        ),
+      ).system[1]![1],
+      0,
+    ),
   );
 }

@@ -12,13 +12,13 @@ import { AutoMovieArchetypeBoxingGloveData } from "./internal/AutoMovieArchetype
 /** Constructs the boxing glove archetype from its recipe. */
 export namespace AutoMovieArchetypeBoxingGlove {
   /**
-   * A boxing glove, lying on its palm with the fist toward `+Z` and the cuff back
-   * along `-Z`.
+   * A boxing glove, lying on its palm with the fist toward `+Z` and the cuff
+   * back along `-Z`.
    *
    * `wear` is the socket the hand goes into: the fist's hollow where the palm's
-   * middle sits, `+Y` out of the cuff's mouth along `-Z`, the way the hand comes
-   * in. `face` is the striking face, the knuckle end of the fist, `+Y` out along
-   * `+Z`, the way a punch lands.
+   * middle sits, `+Y` out of the cuff's mouth along `-Z`, the way the hand
+   * comes in. `face` is the striking face, the knuckle end of the fist, `+Y`
+   * out along `+Z`, the way a punch lands.
    *
    * @param params The glove's weight and any dimension the author fixes.
    * @param seed The seed that draws the weight when it is not given and every
@@ -57,6 +57,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
       AutoMovieArchetypeBoxingGlove.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name: `boxing glove ${weight.name}`,
       draw,

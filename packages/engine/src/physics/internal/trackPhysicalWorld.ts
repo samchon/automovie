@@ -28,6 +28,7 @@ import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import { copyPhysicalTarget } from "./copyPhysicalTarget";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
+import { physicalBodyWithdrawn } from "./physicalBodyWithdrawn";
 import { physicalGravityTorques } from "./physicalGravityTorques";
 import { physicalRecoveryLifted } from "./physicalRecoveryLifted";
 import { physicalRecoveryRequested } from "./physicalRecoveryRequested";
@@ -89,13 +90,7 @@ export function trackPhysicalWorld(
       : sampled;
     // Fully dynamic withdrawal has no authored pose authority. Retain native
     // contacts, passive constraints and force cleanup without rebuilding goals.
-    if (
-      body.mode.kind !== "kinematic" &&
-      physicalTrackingWithdrawn(target) &&
-      target.dynamicSegments === undefined &&
-      bound.dynamic.get(body.id)?.size === body.profile.segments.length &&
-      !hasPhysicalHandoff(bound.handoffs.get(body.id))
-    ) {
+    if (physicalBodyWithdrawn(body, target, bound)) {
       if (!bound.released.has(body.id))
         releasePhysicalTracking(world, body, bound);
       continue;

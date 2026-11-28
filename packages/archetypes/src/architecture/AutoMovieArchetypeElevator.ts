@@ -16,28 +16,28 @@ export namespace AutoMovieArchetypeElevator {
    * centre-opening door.
    *
    * The car's floor is at the landing's level, `y = 0`, and the inside face of
-   * its closed door lies in the plane `z = 0`, the car behind it toward `-Z` and
-   * the landing toward `+Z`; a person enters walking `-Z`. The front returns
-   * flank the door at the depth the regulation gives between the door's face and
-   * the front return. Each door leaf slides out toward its own side by half the
-   * clear width, opening the entrance.
+   * its closed door lies in the plane `z = 0`, the car behind it toward `-Z`
+   * and the landing toward `+Z`; a person enters walking `-Z`. The front
+   * returns flank the door at the depth the regulation gives between the door's
+   * face and the front return. Each door leaf slides out toward its own side by
+   * half the clear width, opening the entrance.
    *
    * A landing call station, KONE's faceplate, stands on the `+X` front return's
-   * landing face at the drawn call height; `call` is its button. Its place across
-   * the return is a construction estimate, since no source read places it. The
-   * car is built for static use: riding it between floors is standing on a moving
-   * support, which no motion law covers yet (#3491). The car's own buttons are
-   * not declared, since no source read places them.
+   * landing face at the drawn call height; `call` is its button. Its place
+   * across the return is a construction estimate, since no source read places
+   * it. The car is built for static use: riding it between floors is standing
+   * on a moving support, which no motion law covers yet (#3491). The car's own
+   * buttons are not declared, since no source read places them.
    *
    * @param params The car's and the door's heights and any dimension the author
    *   fixes.
    * @param seed The seed that draws each height not given and every dimension
-   *   left free inside its band; absent, the least heights and the middle of each
-   *   band.
+   *   left free inside its band; absent, the least heights and the middle of
+   *   each band.
    * @returns The lift car.
-   * @throws {AutoMovieArchetypeRefusal} For a car height the guide does not list,
-   *   a door height it does not list or one not below the car's, or a fixed
-   *   dimension outside its band.
+   * @throws {AutoMovieArchetypeRefusal} For a car height the guide does not
+   *   list, a door height it does not list or one not below the car's, or a
+   *   fixed dimension outside its band.
    */
   export function create(
     params: AutoMovieArchetypeElevator.IParams = {},
@@ -93,6 +93,7 @@ export namespace AutoMovieArchetypeElevator {
       AutoMovieArchetypeElevator.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `lift car ${car.name} mm, door ${door.name} mm`,
       draw,

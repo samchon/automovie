@@ -308,6 +308,8 @@ function draw<Id extends AutoMovieArchetypeLight.Affordance>(
     session.dimensions(LightRecipe.BANDS[kind], LightRecipe.BANDS);
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: kind === "candle" ? "wax" : "composite",
+    acoustic:
+      kind === "fireTorch" ? "wood" : kind === "candle" ? "soft" : "metal",
     id: params.id,
     name: NAMES[kind],
     draw: session,

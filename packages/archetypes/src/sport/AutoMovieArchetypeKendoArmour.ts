@@ -11,19 +11,19 @@ import { AutoMovieArchetypeKendoArmourData } from "./internal/AutoMovieArchetype
 /** Constructs the kendo armour archetype from its recipe. */
 export namespace AutoMovieArchetypeKendoArmour {
   /**
-   * A piece of kendo armour (bogu), worn on one body region: the helmet (`men`),
-   * the trunk protector (`do`), the padded gauntlet (`kote`) or the waist flaps
-   * (`tare`).
+   * A piece of kendo armour (bogu), worn on one body region: the helmet
+   * (`men`), the trunk protector (`do`), the padded gauntlet (`kote`) or the
+   * waist flaps (`tare`).
    *
-   * Each piece stands as worn by a body standing at the origin facing `+Z`, `+Y`
-   * up and the wearer's left toward `+X`. `wear` is the socket the body region
-   * goes into, `+Y` toward it: the men's padded inside top rests on the head's
-   * crown, the do's inside centre on the solar plexus, the kote's inside back on
-   * the back of the hand with the fingers along `+Y`, and the tare's belt on the
-   * lower abdomen. The struck regions the rules name are surfaces facing out of
-   * the piece: the men's top (`men`) and its throat flap (`tsuki`), the do's
-   * right and left sides (`migiDo`, `hidariDo`) and the kote's wrist cuff
-   * (`kote`). The tare is protection and names none.
+   * Each piece stands as worn by a body standing at the origin facing `+Z`,
+   * `+Y` up and the wearer's left toward `+X`. `wear` is the socket the body
+   * region goes into, `+Y` toward it: the men's padded inside top rests on the
+   * head's crown, the do's inside centre on the solar plexus, the kote's inside
+   * back on the back of the hand with the fingers along `+Y`, and the tare's
+   * belt on the lower abdomen. The struck regions the rules name are surfaces
+   * facing out of the piece: the men's top (`men`) and its throat flap
+   * (`tsuki`), the do's right and left sides (`migiDo`, `hidariDo`) and the
+   * kote's wrist cuff (`kote`). The tare is protection and names none.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -53,6 +53,7 @@ export namespace AutoMovieArchetypeKendoArmour {
       AutoMovieArchetypeKendoArmour.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name: `kendo ${kind}`,
       draw,

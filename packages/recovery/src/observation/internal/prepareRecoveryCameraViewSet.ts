@@ -18,7 +18,7 @@ export function prepareRecoveryCameraViewSet(
   >,
   maximumPixels: number,
   maximumSeedPixels: number,
-): IRecoveryCameraViewSet {
+): prepareRecoveryCameraViewSet.IViewSet {
   if (!input.objectId.trim())
     throw new Error("camera-admission: a scene identity is required");
 
@@ -43,6 +43,14 @@ export function prepareRecoveryCameraViewSet(
   return { charts: input.views.map(createRecoveryCameraChart), pixels };
 }
 
+/** Named shapes and data of `prepareRecoveryCameraViewSet`. */
+export namespace prepareRecoveryCameraViewSet {
+  export interface IViewSet {
+    charts: IAutoMovieRecoveryCameraChartCreation.IResult[];
+    pixels: number;
+  }
+}
+
 function validView(view: IAutoMovieRecoveryCameraView): boolean {
   return (
     view.id.trim() !== "" &&
@@ -54,9 +62,4 @@ function validView(view: IAutoMovieRecoveryCameraView): boolean {
     view.camera.focalPx[1] > 0 &&
     (view.camera.uncertaintyPx === null || view.camera.uncertaintyPx >= 0)
   );
-}
-
-export interface IRecoveryCameraViewSet {
-  charts: IAutoMovieRecoveryCameraChartCreation.IResult[];
-  pixels: number;
 }

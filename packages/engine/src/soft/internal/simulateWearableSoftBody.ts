@@ -8,6 +8,7 @@ import {
   type IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftCollider,
   type IAutoMovieSoftNodeTransform,
+  IAutoMovieSoftSkin,
   IAutoMovieVector3,
   type IAutoMovieWearableSoftActorPose,
   type IAutoMovieWearableSoftFrame,
@@ -18,9 +19,10 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { simulateSoftBodyWithBoundaries } from "./simulateSoftBodyWithBoundaries";
 
 /*
- * Resolve admitted node/bone moving anchors and body capsules from complete
- * absolute primary-motion snapshots, then replay cloth. This exported resolver
- * currently has portable test consumers and no production/viewer live host.
+ * Resolve admitted node/bone moving anchors, body capsules and the skin actor's
+ * bones from complete absolute primary-motion snapshots, then replay cloth.
+ * This exported resolver currently has portable test consumers and no
+ * production/viewer live host.
  */
 export function simulateWearableSoftBody(
   props: IAutoMovieSimulateWearableSoftBody.IProps,
@@ -43,7 +45,22 @@ export function simulateWearableSoftBody(
       ): IAutoMovieSoftCollider.IBodyCapsule[] =>
         collider.kind === "body-capsule" ? [collider] : [],
     );
-  if (movingAnchors.length === 0 && bodyCapsules.length === 0)
+  const skin: IAutoMovieSoftSkin | null = props.domain.skin ?? null;
+  const skinBones: AutoMovieHumanoidBone[] =
+    skin === null
+      ? []
+      : [
+          ...new Set(
+            skin.particles.flatMap(
+              (entry: IAutoMovieSoftSkin.IParticle): AutoMovieHumanoidBone[] =>
+                entry.weights.map(
+                  (weight: IAutoMovieSoftSkin.IWeight): AutoMovieHumanoidBone =>
+                    weight.bone,
+                ),
+            ),
+          ),
+        ];
+  if (movingAnchors.length === 0 && bodyCapsules.length === 0 && skin === null)
     throw new Error(
       `soft body "${props.domain.id}" declares no moving boundary; use the static solver`,
     );
@@ -52,16 +69,7 @@ export function simulateWearableSoftBody(
     (
       frame: IAutoMovieWearableSoftFrame,
       index: number,
-    ): {
-      step: number;
-      anchors: { particle: number; position: IAutoMovieVector3 }[];
-      capsules: {
-        id: string;
-        from: { x: number; y: number; z: number };
-        to: { x: number; y: number; z: number };
-        radius: number;
-      }[];
-    } => {
+    ): IAutoMovieSoftBodyBoundarySample => {
       if (frame.step !== index)
         throw new Error(
           `wearable soft frame[${index}] must name absolute step ${index}`,
@@ -153,6 +161,9 @@ export function simulateWearableSoftBody(
             };
           },
         ),
+        ...(skin === null
+          ? {}
+          : { bones: skinPose(actors, skin.actor, skinBones, index) }),
       };
     },
   );
@@ -168,10 +179,32 @@ export function simulateWearableSoftBody(
       maxSubjects: props.maxSubjects,
       anchorsPerStep: movingAnchors.length,
       capsulesPerStep: bodyCapsules.length,
+      bonesPerStep: skinBones.length,
       boundaryRecords:
-        boundaries.length * (movingAnchors.length + bodyCapsules.length),
+        boundaries.length *
+        (movingAnchors.length + bodyCapsules.length + skinBones.length),
     },
   };
+}
+
+/*
+ * Read the skin actor's resolved frame of every bone the skin weights name.
+ */
+function skinPose(
+  actors: ReadonlyMap<string, IAutoMovieWearableSoftActorPose>,
+  name: string,
+  bones: readonly AutoMovieHumanoidBone[],
+  step: number,
+): IAutoMovieResolvedBone[] {
+  const actor: IAutoMovieWearableSoftActorPose | undefined = actors.get(name);
+  if (actor === undefined)
+    throw new Error(
+      `wearable soft frame[${step}] is missing skin actor "${name}"`,
+    );
+  return bones.map(
+    (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
+      resolvedBone(actor.bones, bone, step),
+  );
 }
 
 /*

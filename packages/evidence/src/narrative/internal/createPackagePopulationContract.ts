@@ -10,10 +10,7 @@ import type { IPackagePopulationContractProps } from "./IPackagePopulationContra
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
 import { createUnitFiles } from "./utilities/createUnitFiles";
-import {
-  type IWorkContractAddress,
-  workContractAddress,
-} from "./workContractAddress";
+import { workContractAddress } from "./workContractAddress";
 
 /*
  * Creates one population obligation claim per selected layer.
@@ -26,7 +23,9 @@ import {
 export function createPackagePopulationContract(
   props: IPackagePopulationContractProps,
 ): IEvidenceClaim[] {
-  const address: IWorkContractAddress = workContractAddress(props.document);
+  const address: workContractAddress.IAddress = workContractAddress(
+    props.document,
+  );
   if (address.family !== "obligations")
     throw new Error(
       `${props.document}: a population obligation must be one exact work/obligations/...md document.`,

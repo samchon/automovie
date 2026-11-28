@@ -1,6 +1,7 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieHeightRule } from "../geometry/IAutoMovieHeightRule";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieSurfaceKind } from "./AutoMovieSurfaceKind";
 
 /**
@@ -95,6 +96,13 @@ export interface IAutoMovieSurface {
    * Alpha is null or one. Omission preserves the guide-only support mesh.
    */
   color?: IAutoMovieColor;
+
+  /**
+   * The class this patch sounds as when a foot or a body strikes it: a parquet
+   * floor is `"wood"`, a paved yard `"stone"`. Omitted, the production mixer
+   * plays it as `"soft"`, a damped thud.
+   */
+  acoustic?: AutoMovieAcousticMaterial;
 
   /**
    * Inclusive shot-local second at which this patch becomes eligible for a

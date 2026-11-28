@@ -256,6 +256,11 @@ export namespace AutoMovieMotionHumanObject {
   /**
    * Create a soft cord on a model span's own endpoints and rest length. The
    * owning prop and returned cord both belong in the performance props.
+   *
+   * The cord declares geodesic tethers at its rest length, so no particle runs
+   * farther from the model's attachments, or from a gripping hand while it
+   * holds, than the cord's length between them, however few sweeps its solver
+   * runs.
    */
   export function cord(
     model: IAutoMovieMotionHumanObject.ISpanModel,

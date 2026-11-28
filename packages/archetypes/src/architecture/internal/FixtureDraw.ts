@@ -183,6 +183,7 @@ export namespace FixtureDraw {
     const builder: AutoMovieArchetypeBuilder<Id, D> =
       new AutoMovieArchetypeBuilder({
         material: "composite",
+        acoustic: "metal",
         id: params.id,
         name,
         draw,

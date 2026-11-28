@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeOvalBall {
       d,
     }: ReturnType<
       typeof BallBuild.draw<AutoMovieArchetypeOvalBall.Affordance>
-    > = BallBuild.draw(kind, params, seed, "composite");
+    > = BallBuild.draw(kind, params, seed, "composite", "soft");
     const diameter: number = d.diameter!;
 
     const radius: number = diameter / 2;

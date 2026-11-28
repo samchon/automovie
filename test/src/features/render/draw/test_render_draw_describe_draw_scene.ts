@@ -21,6 +21,8 @@ import { describeDrawScene } from "../../../../../packages/render/src/draw/inter
  *    not manufacture a mark at zero.
  * 4. An authored route kind is accepted by the capture planner when the subject
  *    provides the source. Neither description nor planning samples the source.
+ * 5. A request that sets a grid and asks `marks=grid` is planned on a subject that
+ *    supplies no grid, since the instrument measures the grid kinds.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Publishes declared late inspection kinds without seeking or creating opening marks.
  * @evidence contracts/development/testing.md#behavioral-verification Calls draw-scene description on empty-opening metadata, opening-only marks and mixed declarations with duplicates.
@@ -126,4 +128,16 @@ export function test_render_draw_describe_draw_scene(): void {
     /Mark pattern "trail\/route"/u,
   );
   assert.deepEqual([seeks, sourceReads], [0, 0]);
+
+  // A grid capture is planned on any subject: the instrument measures its kinds.
+  assert.equal(
+    AutoMovieRenderCapture.plan({
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams("at=1&grid=-1,-1,1,1&marks=grid"),
+      ),
+      subject: legacy,
+      cuts: [],
+    }).cells.length,
+    1,
+  );
 }

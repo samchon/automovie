@@ -1,8 +1,8 @@
 import type { IAutoMovieMark } from "@automovie/interface";
-import type { IAutoMovieRenderReplaceDrawInspectionProps } from "../IAutoMovieRenderReplaceDrawInspectionProps";
 
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import { applyInspection } from "../../scene/inspection/internal/applyInspection";
+import type { IAutoMovieRenderReplaceDrawInspectionProps } from "../IAutoMovieRenderReplaceDrawInspectionProps";
 
 /*
  * End the old inspection before placement and bind a new one to its actual
@@ -14,7 +14,9 @@ import { applyInspection } from "../../scene/inspection/internal/applyInspection
  * When placement or inspection fails; the previous handle has
  * already been restored.
  */
-export async function replaceDrawInspection(props: IAutoMovieRenderReplaceDrawInspectionProps): Promise<IAutoMovieRenderInspectionHandle> {
+export async function replaceDrawInspection(
+  props: IAutoMovieRenderReplaceDrawInspectionProps,
+): Promise<IAutoMovieRenderInspectionHandle> {
   props.previous?.restore();
   const marks: readonly IAutoMovieMark[] = await props.place();
   return applyInspection({
@@ -22,6 +24,7 @@ export async function replaceDrawInspection(props: IAutoMovieRenderReplaceDrawIn
     request: props.request,
     marks,
     markKinds: props.markKinds ?? [],
+    ...(props.references === undefined ? {} : { references: props.references }),
     ...(props.renderer === undefined ? {} : { renderer: props.renderer }),
   });
 }

@@ -34,7 +34,14 @@ export function createSignPost(
     builder,
     d,
   }: StreetFixtureDraw.IFixture<AutoMovieArchetypeSignPost.Affordance> =
-    StreetFixtureDraw.begin("signPost", "sign post", "composite", params, seed);
+    StreetFixtureDraw.begin(
+      "signPost",
+      "sign post",
+      "composite",
+      params,
+      seed,
+      "metal",
+    );
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const bottom: number = d.height!;
   const size: number = d.head!;

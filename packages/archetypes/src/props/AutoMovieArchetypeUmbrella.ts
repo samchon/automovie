@@ -18,17 +18,17 @@ export namespace AutoMovieArchetypeUmbrella {
    * ferrule's tip at its closed length. `grip` is the straight handle a hand
    * closes round, taken from `-Z`. Open, its canopy is a disc of the open
    * diameter whose top is the shaft's top, and `canopy` is the canopy's top,
-   * facing up, where the rain falls; closed, it is the shaft and the handle with
-   * its ribs furled along the shaft, and declares no canopy: its `runner` slides
-   * up the shaft and swings the ribs out through their stretchers
-   * (`AutoMovieArchetypeUmbrellaRunner`), so an act opens it. A folding umbrella
-   * is not made: no maker read gives its shaft's open length.
+   * facing up, where the rain falls; closed, it is the shaft and the handle
+   * with its ribs furled along the shaft, and declares no canopy: its `runner`
+   * slides up the shaft and swings the ribs out through their stretchers
+   * (`AutoMovieArchetypeUmbrellaRunner`), so an act opens it. A folding
+   * umbrella is not made: no maker read gives its shaft's open length.
    *
    * @param params Whether it is open, its model, and any dimension the author
    *   fixes.
-   * @param seed The seed that picks the model when none is given and draws every
-   *   dimension left free inside its band; absent, the first model and the middle
-   *   of each band.
+   * @param seed The seed that picks the model when none is given and draws
+   *   every dimension left free inside its band; absent, the first model and
+   *   the middle of each band.
    * @returns The umbrella.
    * @throws {AutoMovieArchetypeRefusal} For a model BLUNT's comparison does not
    *   list, or a fixed dimension outside its band.
@@ -66,6 +66,7 @@ export namespace AutoMovieArchetypeUmbrella {
       AutoMovieArchetypeUmbrella.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: params.open === true ? "open umbrella" : "umbrella",
       draw,

@@ -12,15 +12,16 @@ import { AutoMovieArchetypeHeavyBagData } from "./internal/AutoMovieArchetypeHea
 /** Constructs the heavy bag archetype from its recipe. */
 export namespace AutoMovieArchetypeHeavyBag {
   /**
-   * A hanging heavy bag: a cylinder of the drawn height and diameter hanging from
-   * its hook.
+   * A hanging heavy bag: a cylinder of the drawn height and diameter hanging
+   * from its hook.
    *
-   * It hangs from its `hook` at the origin, the middle of its top, the bag below
-   * it along `-Y`; the chain is the placement's, since no listing read gives its
-   * length; the side struck faces `+Z`. `target` is the bag's face at its middle
-   * height, a surface along `+Z` a punch or a kick lands on, `+X` across the bag
-   * and its depth the bag's height; `hook` is the hanging point, `+Y` up. Where
-   * the hook hangs, a ceiling's or a stand's, is the placement's.
+   * It hangs from its `hook` at the origin, the middle of its top, the bag
+   * below it along `-Y`; the chain is the placement's, since no listing read
+   * gives its length; the side struck faces `+Z`. `target` is the bag's face at
+   * its middle height, a surface along `+Z` a punch or a kick lands on, `+X`
+   * across the bag and its depth the bag's height; `hook` is the hanging point,
+   * `+Y` up. Where the hook hangs, a ceiling's or a stand's, is the
+   * placement's.
    *
    * A bag swinging after a hit is the force law of #3417, not this archetype's.
    *
@@ -51,6 +52,7 @@ export namespace AutoMovieArchetypeHeavyBag {
       AutoMovieArchetypeHeavyBag.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "soft",
       id: params.id,
       name: "heavy bag",
       draw,

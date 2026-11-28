@@ -99,11 +99,16 @@ export function inspectFilmProduction(props: {
   });
   const motion: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     observeMotion(props, layersAt);
-  const targets: Parameters<
-    typeof AutoMovieRenderInspectionCamera.observePlaced
-  >[0]["targets"] = production.inspectionCamera?.(sample) ?? [];
+  const required: IFilmProduction.IInspectionCamera | undefined =
+    production.inspectionCamera?.(sample);
   const camera: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
-    AutoMovieRenderInspectionCamera.observePlaced({ sample, targets });
+    AutoMovieRenderInspectionCamera.observePlaced({
+      sample,
+      targets: required?.targets ?? [],
+      ...(required?.nearSurface === undefined
+        ? {}
+        : { nearSurface: required.nearSurface }),
+    });
   const human: FilmVerdictPacket =
     sample.mode === "viewer" || props.verdicts === undefined
       ? { findings: [], coverage: [] }

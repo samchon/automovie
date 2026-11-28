@@ -18,9 +18,13 @@ import { physicalShapeSupport } from "./physicalShapeSupport";
  * GJK walks simplices of `A - B` toward the origin until a tetrahedron encloses
  * it; EPA then grows that polytope by the support point beyond its face nearest
  * the origin until the support no longer passes the face by more than the
- * tolerance. The nearest face's distance is the depth, its outward normal the
- * direction, and the origin's barycentric coordinates on it weight the two
- * shapes' support points into their witnesses. Null when GJK finds the shapes
+ * tolerance, within fixed bounds on its points, faces and horizon and never
+ * past a face that turns toward the origin, so every pair stops. The shapes
+ * are polytopes, where the tolerance is reached; a round shape comes as its
+ * core (`physicalShapePairContact`). The nearest face's distance is the depth,
+ * its outward normal the direction, and the origin's barycentric coordinates
+ * on it weight the two shapes' support points into their witnesses. Null when
+ * GJK finds the shapes
  * apart or merely touching, where no tetrahedron encloses the origin.
  * Parameter poseA: The first shape's parent pose, world metres.
  * Parameter shapeA: The first shape.
@@ -60,20 +64,34 @@ export function physicalShapePenetration(
     [1, 3, 2],
   ]
     .map((t: number[]): IFace | null => face(vertices, t[0]!, t[1]!, t[2]!))
-    .flatMap((f: IFace | null): IFace[] => (f === null ? [] : [f]));
+    .flatMap((f: IFace | null): IFace[] =>
+      f === null ? [] : [f.distance >= 0 ? f : flip(f)],
+    );
+
+  // The expansion stops as Jolt's does (`EPAPenetrationDepth.h`,
+  // `GetPenetrationDepthStepEPA`, and `EPAConvexHullBuilder.h`, Jolt Physics
+  // in Godot 7c97c2977, MIT): when the support no longer passes the nearest
+  // face by the tolerance; when the hull holds `MAXIMUM_POINTS` points, would
+  // hold more than `MAXIMUM_FACES` faces or meets a horizon longer than
+  // `MAXIMUM_EDGES`; or when a new face, wound outward from its horizon
+  // edge, faces the origin, a defect of rounding after which the polytope is
+  // no longer convex and every later face could be wrong. Each case keeps
+  // the last nearest face. Every pair therefore stops after a bounded,
+  // input-determined amount of work. The tolerance is reachable because only
+  // polytopes come here (`physicalShapePairContact` hands EPA a round shape's
+  // core): their support along a face's normal is one of finitely many
+  // vertices, and once those beyond the nearest face are in the hull the gap
+  // is rounding, far below `1e-10` times the difference's scale.
   let nearest: IFace | null = null;
-  for (
-    let iteration: number = 0;
-    iteration < 128 && faces.length > 0;
-    iteration++
-  ) {
+  while (faces.length > 0) {
     nearest = faces.reduce(
       (best: IFace, f: IFace): IFace => (f.distance < best.distance ? f : best),
     );
     const v: IVertex = support(nearest.normal);
     if (
       AutoMovieEngineVector3.dot(v.p, nearest.normal) - nearest.distance <
-      tolerance
+        tolerance ||
+      vertices.length >= MAXIMUM_POINTS
     )
       break;
     const index: number = vertices.push(v) - 1;
@@ -97,11 +115,25 @@ export function physicalShapePenetration(
         if (twin >= 0) edges.splice(twin, 1);
         else edges.push([i, j]);
       }
-    faces = faces.filter((f: IFace): boolean => !visible.includes(f));
+    if (edges.length > MAXIMUM_EDGES) break;
+    const added: IFace[] = [];
+    let defect: boolean = false;
     for (const [i, j] of edges) {
-      const added: IFace | null = face(vertices, i, j, index);
-      if (added !== null) faces.push(added);
+      const f: IFace | null = face(vertices, i, j, index);
+      if (f === null) continue;
+      if (f.distance < 0) {
+        defect = true;
+        break;
+      }
+      added.push(f);
     }
+    if (defect) break;
+    const next: IFace[] = [
+      ...faces.filter((f: IFace): boolean => !visible.includes(f)),
+      ...added,
+    ];
+    if (next.length > MAXIMUM_FACES) break;
+    faces = next;
   }
   if (nearest === null) return null;
 
@@ -211,8 +243,23 @@ interface IFace {
 }
 
 /*
- * A face on three vertices, wound outward from the origin; null when
- * degenerate.
+ * The most points the hull may hold, as Jolt's `cMaxPoints`.
+ */
+const MAXIMUM_POINTS: number = 128;
+
+/*
+ * The most faces the hull may hold, as Jolt's `cMaxTriangles`.
+ */
+const MAXIMUM_FACES: number = 256;
+
+/*
+ * The longest horizon one new point may open, as Jolt's `cMaxEdgeLength`.
+ */
+const MAXIMUM_EDGES: number = 128;
+
+/*
+ * A face on three vertices as wound, its unit normal by the right-hand rule and
+ * its signed distance from the origin along it; null when degenerate.
  */
 function face(
   vertices: readonly IVertex[],
@@ -228,16 +275,20 @@ function face(
   const length: number = AutoMovieEngineVector3.length(n);
   if (length <= 0) return null;
   n = { x: n.x / length, y: n.y / length, z: n.z / length };
-  const distance: number = AutoMovieEngineVector3.dot(n, pa);
-  return distance >= 0
-    ? { a, b, c, normal: n, distance }
-    : {
-        a,
-        b: c,
-        c: b,
-        normal: AutoMovieEngineVector3.scale(n, -1),
-        distance: -distance,
-      };
+  return { a, b, c, normal: n, distance: AutoMovieEngineVector3.dot(n, pa) };
+}
+
+/*
+ * A face wound the other way.
+ */
+function flip(f: IFace): IFace {
+  return {
+    a: f.a,
+    b: f.c,
+    c: f.b,
+    normal: AutoMovieEngineVector3.scale(f.normal, -1),
+    distance: -f.distance,
+  };
 }
 
 /*

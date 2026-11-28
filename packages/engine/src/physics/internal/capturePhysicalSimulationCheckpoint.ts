@@ -17,7 +17,9 @@ import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "../IAu
  * the open contact episodes by pair key and the softened tracking's end
  * seconds by body/bone key, both read; and the completed step.
  */
-export function capturePhysicalSimulationCheckpoint(input: IAutoMovieEnginePhysicalSimulationCheckpointCapture): void {
+export function capturePhysicalSimulationCheckpoint(
+  input: IAutoMovieEnginePhysicalSimulationCheckpointCapture,
+): void {
   const { cache, world, bound, active, softened, step } = input;
   cache.checkpoints.set(step, world.takeSnapshot());
   cache.controllerCheckpoints.set(step, {
@@ -50,6 +52,8 @@ export function capturePhysicalSimulationCheckpoint(input: IAutoMovieEnginePhysi
     contactTargets: structuredClone(Object.fromEntries(bound.contactTargets)),
     handoffs: structuredClone(Object.fromEntries(bound.handoffs)),
     ownershipCount: cache.ownership.length,
+    settled: structuredClone(Object.fromEntries(bound.settled)),
+    still: [...bound.still],
   });
   cache.balanceCheckpoints.set(step, structuredClone(cache.recovery));
 }

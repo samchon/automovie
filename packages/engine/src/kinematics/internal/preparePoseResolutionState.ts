@@ -10,6 +10,7 @@ import type {
 
 import "../../math/AutoMovieEngineQuaternion";
 import "../../math/AutoMovieEngineVector3";
+import { PreparePoseResolutionStateData } from "./PreparePoseResolutionStateData";
 import { composePoseFrames } from "./composePoseFrames";
 import { preparePoseBoneDemand } from "./preparePoseBoneDemand";
 import { preparePoseJointResolution } from "./preparePoseJointResolution";
@@ -17,7 +18,6 @@ import { preparePosePlacement } from "./preparePosePlacement";
 import { preparePoseReading } from "./preparePoseReading";
 import { preparePoseResolutionChanges } from "./preparePoseResolutionChanges";
 import type { preparePoseTupleScan } from "./preparePoseTupleScan";
-import { PreparePoseResolutionStateData } from "./PreparePoseResolutionStateData";
 
 /*
  * Own the dynamic FK rows of one operation on one immutable prepared rig.
@@ -25,10 +25,12 @@ import { PreparePoseResolutionStateData } from "./PreparePoseResolutionStateData
  * A pose is admitted record by record, in order, by the joint admission; its
  * completed selection is a numeric row of articulations
  * (`preparePoseResolutionChanges`), and its frames are composed from that row
- * and the root in one parent-first pass on the rig's numeric tables
- * (`composePoseFrames`), again only when the selection or the root changed. A
- * public bone record is made from the composed rows for each bone a read
- * demands, and for no other.
+ * and the root on the rig's numeric tables (`composePoseFrames`). A read
+ * recomposes only the demanded rows that are not valid: a changed root
+ * invalidates every row, and a changed articulation only its bone's
+ * depth-first subtree, so a fit that edits one limb reuses every ancestor and
+ * every other limb bit for bit. A public bone record is made from the composed
+ * rows for each bone a read demands, and for no other.
  */
 export function preparePoseResolutionState(
   nodes: readonly INode[],
@@ -100,7 +102,12 @@ export function preparePoseResolutionState(
       state.joints.begin();
       scan(state.joints);
       state.changes.complete();
-      preparePosePlacement(state, pose, PreparePoseResolutionStateData.IDENTITY, PreparePoseResolutionStateData.ORIGIN);
+      preparePosePlacement(
+        state,
+        pose,
+        PreparePoseResolutionStateData.IDENTITY,
+        PreparePoseResolutionStateData.ORIGIN,
+      );
       return readFrames(
         tables,
         indices,
@@ -119,9 +126,10 @@ export function preparePoseResolutionState(
  */
 export namespace preparePoseResolutionState {
   /*
-   * Immutable rest data and the parent-first index of one reachable bone.
+   * Immutable rest data and the depth-first pre-order index of one reachable
+   * bone.
    *
-   * The static producer numbers rooted bones in traversal order; -1 is a
+   * The static producer numbers rooted bones in depth-first pre-order; -1 is a
    * null-parent root. Rest offsets use parent-frame metres and rotations retain
    * their exact quaternion components. No pose or rig-specific case is stored.
    */
@@ -137,9 +145,10 @@ export namespace preparePoseResolutionState {
     parent: number;
 
     /*
-     * Exclusive end of this actual depth-first rooted subtree.
+     * Rows of this bone's depth-first subtree, itself included: the subtree is
+     * [index, index + span).
      */
-    subtreeEnd: number;
+    span: number;
 
     /*
      * Snapshot of the parent-frame rest translation in metres.
@@ -269,7 +278,12 @@ export namespace preparePoseResolutionState {
       fallback,
       rows,
     );
-    preparePosePlacement(state, source, PreparePoseResolutionStateData.IDENTITY, PreparePoseResolutionStateData.ORIGIN);
+    preparePosePlacement(
+      state,
+      source,
+      PreparePoseResolutionStateData.IDENTITY,
+      PreparePoseResolutionStateData.ORIGIN,
+    );
     const demanded: readonly number[] | undefined =
       requested === undefined
         ? undefined
@@ -328,7 +342,6 @@ function createState(
     composed: -1,
     placed: -1,
     rows: new Uint8Array(tables.count),
-    completed: 0,
     rootRotation: PreparePoseResolutionStateData.IDENTITY,
     rootTranslation: PreparePoseResolutionStateData.ORIGIN,
     rootRevision: 0,
@@ -341,7 +354,12 @@ function createState(
  */
 function admitPose(state: IState, pose: IAutoMoviePose): IState {
   admitEdits(state, pose.joints);
-  preparePosePlacement(state, pose, PreparePoseResolutionStateData.IDENTITY, PreparePoseResolutionStateData.ORIGIN);
+  preparePosePlacement(
+    state,
+    pose,
+    PreparePoseResolutionStateData.IDENTITY,
+    PreparePoseResolutionStateData.ORIGIN,
+  );
   return state;
 }
 
@@ -359,8 +377,8 @@ function admitEdits(
 }
 
 /*
- * Compose the frames when the selection or the root changed, then make a fresh
- * record per demanded bone, parent first.
+ * Recompose the demanded rows the selection or the root invalidated, then make
+ * a fresh record per demanded bone, parent first.
  */
 function readFrames<
   T extends
@@ -380,15 +398,8 @@ function readFrames<
     (requested === undefined
       ? undefined
       : preparePoseBoneDemand(indices, tables.count, requested));
-  const version: number = state.changes.version();
-  if (state.composed !== version || state.placed !== state.rootRevision) {
-    if (demanded !== undefined && demanded.length < tables.count)
-      state.rows.fill(0);
-    state.completed = 0;
-    state.composed = version;
-    state.placed = state.rootRevision;
-  }
-  if (state.completed < tables.count) composeDemand(state, tables, demanded);
+  invalidateFrames(state, tables);
+  composeDemand(state, tables, demanded);
   const count: number = demanded?.length ?? tables.count;
   for (let ordinal: number = 0; ordinal < count; ++ordinal)
     append(
@@ -403,8 +414,50 @@ function readFrames<
 }
 
 /*
- * Compose newly required parent-first rows, sharing completed ancestors across
- * reads.
+ * Clear the valid mark of every row whose frame a full composition at the
+ * current selection and root would no longer give.
+ *
+ * A row's frame depends on its own articulation, its parent's frame and, at a
+ * root, the root placement, nothing else. So a changed root invalidates every
+ * row, and a changed articulation at row r invalidates exactly r's subtree,
+ * which depth-first pre-order makes the interval [r, r + span). Every other
+ * valid row keeps a frame bit-identical to a full composition, since the
+ * kernel's arithmetic per row is fixed (Godot marks the same nested-set
+ * interval in `Skeleton3D::_make_bone_global_pose_subtree_dirty`,
+ * scene/3d/skeleton_3d.cpp, MIT).
+ */
+function invalidateFrames(
+  state: IState,
+  tables: composePoseFrames.ITables,
+): void {
+  const changed: Uint8Array = state.changes.changed;
+  const version: number = state.changes.version();
+  if (state.placed !== state.rootRevision) {
+    state.rows.fill(0);
+    changed.fill(0);
+    state.placed = state.rootRevision;
+    state.composed = version;
+    return;
+  }
+  // Marks are set only by a completion that advances the version.
+  if (state.composed === version) return;
+  state.composed = version;
+  const spans: Int32Array = tables.spans;
+  for (let index: number = 0; index < tables.count; ) {
+    if (changed[index] === 0) {
+      ++index;
+      continue;
+    }
+    const end: number = index + spans[index]!;
+    state.rows.fill(0, index, end);
+    index = end;
+  }
+  changed.fill(0);
+}
+
+/*
+ * Compose the demanded rows that are not valid, sharing every valid ancestor
+ * and unchanged subtree across reads.
  */
 function composeDemand(
   state: IState,
@@ -430,47 +483,49 @@ function composeDemand(
     }
     ancestors = state.ancestors;
   }
-  if (state.completed === 0) {
-    const length: number = ancestors?.length ?? count;
-    composePoseFrames(
-      tables,
-      state.changes.selected,
-      state.rootRotation,
-      state.rootTranslation,
-      state.frames,
-      0,
-      length,
-      ancestors,
-    );
-    if (ancestors !== undefined)
-      for (const index of ancestors) state.rows[index] = 1;
-    state.completed = length;
+  const rows: Uint8Array = state.rows;
+  if (ancestors === undefined) {
+    // The invalid rows are a union of subtree intervals. Each run of them is
+    // composed in row order: a run's parents are valid rows before it or rows
+    // of the run already composed.
+    for (let from: number = 0; from < count; ) {
+      if (rows[from] === 1) {
+        ++from;
+        continue;
+      }
+      let to: number = from + 1;
+      while (to < count && rows[to] === 0) ++to;
+      composePoseFrames(
+        tables,
+        state.changes.selected,
+        state.rootRotation,
+        state.rootTranslation,
+        state.frames,
+        from,
+        to,
+      );
+      rows.fill(1, from, to);
+      from = to;
+    }
     return;
   }
 
-  // A second demand at this pose adds only the parents and outputs still
-  // missing. The closure's order makes every parent available to the kernel.
+  // A demand composes only its closure's invalid rows. The closure is in row
+  // order, so every parent is valid or composed before its child.
   const missing: number[] = [];
-  const length: number = ancestors?.length ?? count;
-  for (let ordinal: number = 0; ordinal < length; ++ordinal) {
-    const index: number =
-      ancestors === undefined ? ordinal : ancestors[ordinal]!;
-    if (state.rows[index] === 0) missing.push(index);
-  }
-  if (missing.length !== 0) {
-    composePoseFrames(
-      tables,
-      state.changes.selected,
-      state.rootRotation,
-      state.rootTranslation,
-      state.frames,
-      0,
-      missing.length,
-      missing,
-    );
-    for (const index of missing) state.rows[index] = 1;
-    state.completed += missing.length;
-  }
+  for (const index of ancestors) if (rows[index] === 0) missing.push(index);
+  if (missing.length === 0) return;
+  composePoseFrames(
+    tables,
+    state.changes.selected,
+    state.rootRotation,
+    state.rootTranslation,
+    state.frames,
+    0,
+    missing.length,
+    missing,
+  );
+  for (const index of missing) rows[index] = 1;
 }
 
 /*
@@ -523,17 +578,19 @@ interface IState {
   frames: composePoseFrames.IFrames;
 
   /*
-   * The selection's version the frames were composed at; -1 before any.
+   * The selection's version the valid marks were last brought to; -1 before
+   * any.
    */
   composed: number;
 
   /*
-   * The root's revision the frames were composed at.
+   * The root's revision the valid marks were last brought to.
    */
   placed: number;
 
   /*
-   * Rows completed for this selection and root.
+   * 1 for each row whose frame equals a full composition at the current
+   * selection and root, else 0.
    */
   rows: Uint8Array;
 
@@ -546,11 +603,6 @@ interface IState {
    * The rooted indices required by that bound demand.
    */
   ancestors?: readonly number[];
-
-  /*
-   * The number of completed rows for this selection and root.
-   */
-  completed: number;
 
   /*
    * Private immutable root quaternion, reused only while actual scalars match.

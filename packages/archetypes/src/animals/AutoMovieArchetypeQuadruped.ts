@@ -417,6 +417,13 @@ export namespace AutoMovieArchetypeQuadruped {
      * upright when absent.
      */
     leanIn?: true;
+    /**
+     * Swing the tail about its dock behind the hindquarters, lagging a start,
+     * swinging forward at a halt, outward in a turn and under the trunk's bob
+     * and the pelvis's turn, then settling, instead of carrying it rigidly with
+     * them; rigid when absent.
+     */
+    tailFollow?: true;
     /** The legs in order, at least one. */
     legs: readonly IRideLeg[];
   }

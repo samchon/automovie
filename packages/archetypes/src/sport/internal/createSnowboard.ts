@@ -43,6 +43,7 @@ export function createSnowboard(
     "mass"
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "plastic",
     id: params.id,
     name: "snowboard",
     draw,

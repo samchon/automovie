@@ -99,12 +99,6 @@ function mapDriver(
         output: mapChannel(driver.output),
         source: mapChannel(driver.source),
       };
-    case "spring":
-      return {
-        ...driver,
-        chain: driver.chain.map(mapNode),
-        center: driver.center === null ? null : mapNode(driver.center),
-      };
     default: {
       const unknown: IMapDriverUnknown = driver as { type?: unknown };
       throw new Error(`unknown driver type "${String(unknown.type)}"`);

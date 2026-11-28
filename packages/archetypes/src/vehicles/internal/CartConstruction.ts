@@ -72,6 +72,7 @@ export function CartConstruction(
     AutoMovieArchetypeCart.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: kind === "trolley" || kind === "wheelbarrow" ? "metal" : "wood",
     id: params.id,
     name: CartRecipe.NAMES[kind],
     draw,

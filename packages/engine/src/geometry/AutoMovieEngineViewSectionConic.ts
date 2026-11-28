@@ -9,10 +9,7 @@ import type {
 import { AutoMovieEngineConicArc } from "./AutoMovieEngineConicArc";
 import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
-import {
-  GAUSS_LEGENDRE_8_NODES,
-  GAUSS_LEGENDRE_8_WEIGHTS,
-} from "./internal/gaussLegendre8";
+import { gaussLegendre8 } from "./internal/gaussLegendre8";
 
 /**
  * Prepares, measures and diagnoses the actual conic/G2 source without replacing
@@ -393,10 +390,10 @@ export namespace AutoMovieEngineViewSectionConic {
     const half: number = (b - a) / 2;
     const middle: number = (a + b) / 2;
     let sum: number = 0;
-    for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; i++)
+    for (let i: number = 0; i < gaussLegendre8.NODES.length; i++)
       sum +=
-        GAUSS_LEGENDRE_8_WEIGHTS[i]! *
-        speed(middle + GAUSS_LEGENDRE_8_NODES[i]! * half);
+        gaussLegendre8.WEIGHTS[i]! *
+        speed(middle + gaussLegendre8.NODES[i]! * half);
     return half * sum;
   }
 }

@@ -14,10 +14,10 @@ export namespace AutoMovieArchetypeJumpRope {
   /**
    * A skipping rope:two handles joined by a cord, laid straight on the floor.
    *
-   * It lies along `X` centred over the origin, a handle at each end and the cord
-   * between them. `leftGrip` (at `+X`) and `rightGrip` (at `-X`) are the handles,
-   * taken from above, each along `X`; the cord is rigid and straight here, its
-   * swing the act's.
+   * It lies along `X` centred over the origin, a handle at each end and the
+   * cord between them. `leftGrip` (at `+X`) and `rightGrip` (at `-X`) are the
+   * handles, taken from above, each along `X`; the cord is rigid and straight
+   * here, its swing the act's.
    *
    * @param params The cable, the handle and any dimension the author fixes.
    * @param seed The seed that draws the cable and the handle when they are not
@@ -71,6 +71,7 @@ export namespace AutoMovieArchetypeJumpRope {
       AutoMovieArchetypeJumpRope.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       id: params.id,
       name: `skipping rope ${handle.name}, ${cable.name} cable`,
       draw,

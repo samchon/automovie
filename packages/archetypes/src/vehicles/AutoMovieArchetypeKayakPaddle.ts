@@ -46,6 +46,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
     > = new AutoMovieArchetypeBuilder({
       name: "kayak paddle",
       material: "composite",
+      acoustic: "plastic",
       id: params.id,
       draw,
     });

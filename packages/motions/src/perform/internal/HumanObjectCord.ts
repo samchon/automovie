@@ -17,7 +17,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Build a one-wide, world-space soft body from a model's declared span.
+ * Build a one-wide, world-space soft body from a model's declared span,
+ * tethered so that no particle runs farther from what holds it than the cord's
+ * length between them.
  */
 export function HumanObjectCord(
   model: IAutoMovieMotionHumanObject.ISpanModel,
@@ -130,6 +132,12 @@ export function HumanObjectCord(
     wind: null,
     selfCollision: props.selfCollision ?? false,
     contact: { thickness: declaration.radius, friction: props.friction },
+    // The span's declared length is the cord's length, so no particle may be
+    // farther from what holds it than the cord runs between them: the model's
+    // two attachments, or a hand's grip on an interior particle while it
+    // holds. Without the tethers a heavy cord at few sweeps sags past its
+    // length near what holds it.
+    tethers: { distance: "geodesic", stretch: 1 },
   };
   const validation: IAutoMovieValidation =
     AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });

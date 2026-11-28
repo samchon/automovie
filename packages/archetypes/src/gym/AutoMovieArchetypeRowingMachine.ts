@@ -22,9 +22,9 @@ export namespace AutoMovieArchetypeRowingMachine {
    * The rail runs along `Z` centred over the origin, its front (the flywheel's
    * end) toward `+Z`, so the rower sits facing `+Z`. `seat` is the seat at its
    * catch-most place near the feet, `+Z` the way the rower faces; `handle` the
-   * bar the hands pull, along `X` in front of the stretchers at rest on its hook;
-   * `leftFoot` and `rightFoot` the stretchers' plates, tilted back toward the
-   * rower.
+   * bar the hands pull, along `X` in front of the stretchers at rest on its
+   * hook; `leftFoot` and `rightFoot` the stretchers' plates, tilted back toward
+   * the rower.
    *
    * @param params The legs and any dimension the author fixes.
    * @param seed The seed that draws the legs when they are not given and every
@@ -63,6 +63,7 @@ export namespace AutoMovieArchetypeRowingMachine {
       AutoMovieArchetypeRowingMachine.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `rowing machine on ${legs.name} legs`,
       draw,

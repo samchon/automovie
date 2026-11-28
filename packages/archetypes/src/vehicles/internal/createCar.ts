@@ -54,6 +54,7 @@ export function createCar(
     AutoMovieArchetypeCar.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "metal",
     id: params.id,
     name: kind,
     draw,

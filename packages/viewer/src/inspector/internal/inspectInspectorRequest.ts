@@ -23,6 +23,9 @@ export function inspectInspectorRequest(
     renderer: props.renderer,
     ...(props.marks === undefined ? {} : { marks: props.marks }),
     markKinds: props.instance.markKinds ?? [],
+    ...(props.instance.references === undefined
+      ? {}
+      : { references: props.instance.references }),
   });
 }
 

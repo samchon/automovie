@@ -5,7 +5,6 @@ import {
 import {
   type IAutoMovieDriver,
   IAutoMovieIKDriver,
-  IAutoMovieSpringDriver,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -79,8 +78,7 @@ function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
  * 5. A pole with a null node falls back to the limb's current bend plane.
  * 6. A null-node pole with a roll angle twists the bend plane around the goal.
  * 7. A `ccd` driver is consumed by the world pass (S2: iterative IK now runs
- *    in-engine); only the wrong-length two-bone chain and the stateful `spring`
- *    remain deferred.
+ *    in-engine); only the wrong-length two-bone chain remains deferred.
  * 8. Invalid influence and pole angle values reject before the analytic solve
  *    reads world matrices.
  * 9. Zero-length upper or lower bone segments reject before angle solving.
@@ -183,20 +181,10 @@ export function test_resolve_ik_driver(): void {
     vclose(at(w6, "m"), { x: 0.75, y: 0, z: Math.sqrt(1 - 0.75 ** 2) }, 1e-4),
   );
 
-  // 7. ccd consumed in-engine (S2); wrong-length two-bone + spring defer
-  const spring: IAutoMovieSpringDriver = {
-    type: "spring",
-    chain: ["a", "b"],
-    stiffness: 1,
-    drag: 0.5,
-    gravityPower: 1,
-    gravityDir: { x: 0, y: -1, z: 0 },
-    hitRadius: 0.1,
-    center: null,
-  };
+  // 7. ccd consumed in-engine (S2); the wrong-length two-bone chain defers
   const deferred: IAutoMovieDriver[] =
     AutoMovieEngineResolve.resolveWorldDrivers(
-      [ik({ solver: "ccd" }), ik({ chain: ["r", "m"] }), spring],
+      [ik({ solver: "ccd" }), ik({ chain: ["r", "m"] })],
       new Map([
         ["r", W({ x: 0, y: 0, z: 0 })],
         ["m", W({ x: 1, y: 0, z: 0 })],
@@ -206,7 +194,7 @@ export function test_resolve_ik_driver(): void {
       new Map(),
       new Map(),
     );
-  TestValidator.equals("only short + spring deferred", deferred.length, 2);
+  TestValidator.equals("only the short chain deferred", deferred.length, 1);
   TestValidator.predicate(
     "ccd is no longer among the deferred",
     deferred.every(

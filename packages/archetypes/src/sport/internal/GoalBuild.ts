@@ -93,6 +93,7 @@ export namespace GoalBuild {
       AutoMovieArchetypeGoal.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name:
         net.name === undefined ? NAMES[kind] : `${net.name}'s ${NAMES[kind]}`,

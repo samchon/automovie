@@ -1,5 +1,5 @@
-import type { IAutoMovieCaptureCell } from "./IAutoMovieCaptureCell";
 import type { IAutoMoviePlaybackEvent } from "../production/IAutoMoviePlaybackEvent";
+import type { IAutoMovieCaptureCell } from "./IAutoMovieCaptureCell";
 import type { IAutoMovieCaptureLayout } from "./IAutoMovieCaptureLayout";
 import type { IAutoMovieCapturePlanRequest } from "./IAutoMovieCapturePlanRequest";
 import type { IAutoMovieCaptureSubject } from "./IAutoMovieCaptureSubject";
@@ -7,9 +7,9 @@ import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieCaptureWindow } from "./IAutoMovieCaptureWindow";
 
 /**
- * A whole capture as data, built by `planCapture` before anything is
- * drawn: every cell in drawing order, the times and windows they came from, and
- * the sheet layout.
+ * A whole capture as data, built by `planCapture` before anything is drawn:
+ * every cell in drawing order, the times and windows they came from, and the
+ * sheet layout.
  *
  * Every refusal the request and the subject decide has already been made, so a
  * plan only fails to draw where the host's draw function fails, and the record
@@ -32,8 +32,8 @@ export interface IAutoMovieCapturePlan {
   playedCue?: Readonly<IAutoMoviePlaybackEvent>;
 
   /**
-   * Every still, in drawing order: by selection, then time, then view, then
-   * pass.
+   * Every still, in drawing order: by build-up stage when the plan draws
+   * stages, then selection, then time, then view, then pass.
    */
   cells: IAutoMovieCaptureCell[];
 

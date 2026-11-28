@@ -1,4 +1,5 @@
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieAffordance,
   IAutoMovieBody,
   IAutoMovieMaterial,
@@ -9,8 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ArchetypeBody } from "./internal/ArchetypeBody";
-import { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeDrawSession } from "./AutoMovieArchetypeDrawSession";
@@ -23,6 +22,8 @@ import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
+import { ArchetypeBody } from "./internal/ArchetypeBody";
+import { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { archetypeAffordance } from "./internal/archetypeAffordance";
 import { poseArchetype } from "./internal/poseArchetype";
 import { reposeArchetype } from "./internal/reposeArchetype";
@@ -103,6 +104,13 @@ export class AutoMovieArchetype<
   /** The few flat materials the parts cite. */
   public readonly materials: IAutoMovieMaterial[];
 
+  /**
+   * The class the model sounds as when struck, so its contacts get their foley
+   * without the production declaring one; undefined for a body that is no
+   * struck solid.
+   */
+  public readonly acoustic: AutoMovieAcousticMaterial | undefined;
+
   /** Always null: no binary payload backs an archetype. */
   public readonly asset: null = null;
 
@@ -140,6 +148,7 @@ export class AutoMovieArchetype<
     this.body = ArchetypeBody<Physical>(props);
     this.affordances = posed.affordances;
     this.materials = props.materials;
+    this.acoustic = props.acoustic;
     this.#rest = props;
     this.#state = { ...state };
   }

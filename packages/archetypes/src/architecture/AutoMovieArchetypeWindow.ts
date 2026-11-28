@@ -17,7 +17,10 @@ import { AutoMovieArchetypeWindowData } from "./internal/AutoMovieArchetypeWindo
 
 /** Constructs a composite window with a movable glazed sash and fixed sill. */
 export namespace AutoMovieArchetypeWindow {
-  /** Selects a hinged casement, vertically hung sash or horizontally sliding sash. */
+  /**
+   * Selects a hinged casement, vertically hung sash or horizontally sliding
+   * sash.
+   */
   export type Kind = "casement" | "hung" | "sliding";
 
   /**
@@ -113,6 +116,7 @@ export namespace AutoMovieArchetypeWindow {
       id: params.id,
       name: `${kind} window`,
       material: "composite",
+      acoustic: "glass",
       draw,
     });
     builder.box(

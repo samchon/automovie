@@ -3,13 +3,14 @@ import type {
   IAutoMovieCameraInspection,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
-import type { Mesh } from "three";
+import type { Mesh, Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../../draw/IAutoMovieRenderDrawScene";
 import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
+import { measureCameraNearSurface } from "./measureCameraNearSurface";
 import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
 import { observeCameraInspection } from "./observeCameraInspection";
 
@@ -26,8 +27,17 @@ import { observeCameraInspection } from "./observeCameraInspection";
  * A subject whose bounds cross a side of the frame gets an optional
  * `camera-frame-edge` check: a cut by the frame edge is often the intended
  * composition, so it is a `frame-edge-cut` warning that never blocks delivery.
- * Parameter props: The placed sample and the requirements active at its time.
- * Returns: Findings and one coverage row per check and requirement.
+ *
+ * A sample with requirements also gets one frame-level `camera-near-surface`
+ * check, keyed `frame`: surfaces nearer than a distance that are under no
+ * required subject must not cover more than a share of the frame. Without an
+ * authored `nearSurface` limit it runs at 1 m and half the frame as an optional
+ * `camera-near-surface-dominates` warning; an authored limit makes it required
+ * and a breach an error.
+ * Parameter props: The placed sample, the requirements active at its time and
+ * the optional near-surface limit.
+ * Returns: Findings and one coverage row per check and requirement, and one
+ * near-surface row per frame.
  */
 export function observePlacedCamera(
   props: AutoMovieRenderInspectionCamera.IObservePlacedProps,
@@ -302,7 +312,177 @@ export function observePlacedCamera(
             },
     );
   }
+
+  // The frame itself: a near surface that is no required subject may own it.
+  coverage.push(
+    reportNearSurface(findings, {
+      sample,
+      subjects: [...distinct.values()].flatMap(
+        (
+          requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
+        ): Object3D[] =>
+          requirement.target === undefined ? [] : [requirement.target],
+      ),
+      authored: props.nearSurface,
+      triangleBudget: preview
+        ? PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET
+        : Number.MAX_SAFE_INTEGER,
+    }),
+  );
   return { findings, coverage };
+}
+
+/*
+ * The near-surface limit a frame takes when the source authors none.
+ *
+ * A frame dominated by a near surface is a composition defect the source may
+ * intend, like a cut by the frame edge, so the unauthored check warns and never
+ * blocks delivery. 1 m keeps a close-up or over-the-shoulder subject out of the
+ * count, since subjects are excluded, while a wall within arm's reach of the
+ * lens counts; half the frame is the share at which one surface owns the
+ * picture.
+ */
+const DEFAULT_NEAR_SURFACE: AutoMovieRenderInspectionCamera.INearSurfaceLimit =
+  { distance: 1, maxCoverage: 0.5 };
+
+/*
+ * Viewer-only cap, per painted frame, on the near-mesh triangles the
+ * near-surface check reads. Not yet measured against a frame budget; it stays
+ * a quarter of the near-clip allowance, since only meshes reaching inside the
+ * distance pay.
+ */
+const PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET: number = 50_000;
+
+/*
+ * Measure the frame's near non-subject surfaces, push a finding when they cover
+ * more than the limit, and return the check's coverage row.
+ *
+ * An authored limit makes the row required and a breach an error; the default
+ * limit leaves the row optional and a breach a warning. An authored limit
+ * outside its domain, or a scene whose materials an override hides, leaves the
+ * row unsupported; a budget stop leaves it deferred. Meshes the measure had to
+ * skip inside the distance leave the row unsupported, naming them, and make a
+ * breach the measured surfaces still show a candidate.
+ */
+function reportNearSurface(
+  findings: IAutoMovieInspectionDiagnostics.IFinding[],
+  props: IReportNearSurfaceProps,
+): IAutoMovieInspectionDiagnostics.ICoverage {
+  const {
+    sample,
+    subjects,
+    authored,
+    triangleBudget,
+  }: IReportNearSurfaceProps = props;
+  const limit: AutoMovieRenderInspectionCamera.INearSurfaceLimit =
+    authored ?? DEFAULT_NEAR_SURFACE;
+  const row: IRow = {
+    check: "camera-near-surface",
+    key: "frame",
+    required: authored !== undefined,
+  };
+  if (limit.distance <= 0 || limit.maxCoverage < 0 || limit.maxCoverage > 1)
+    return {
+      ...row,
+      success: false,
+      type: "unsupported",
+      reason:
+        "The authored near-surface distance must be positive and its maximum coverage in [0, 1].",
+    };
+  if (sample.scene.overrideMaterial !== null)
+    return {
+      ...row,
+      success: false,
+      type: "unsupported",
+      reason: "An override material hides which surfaces draw opaque.",
+    };
+  const measured: AutoMovieRenderInspectionCamera.INearSurfaceResult =
+    measureCameraNearSurface({
+      scene: sample.scene,
+      camera: sample.camera,
+      subjects,
+      distance: limit.distance,
+      triangleBudget,
+    });
+  if (!measured.success)
+    return {
+      ...row,
+      success: false,
+      type: "deferred",
+      reason: measured.reason,
+    };
+  const {
+    fraction,
+    nodes,
+    rays,
+    skipped,
+  }: AutoMovieRenderInspectionCamera.INearSurface = measured.value;
+  if (fraction > limit.maxCoverage && nodes.length !== 0)
+    findings.push({
+      check: row.check,
+      key: row.key,
+      code: "camera-near-surface-dominates",
+      paths: nodes.map(
+        (node: AutoMovieRenderInspectionCamera.INearSurfaceNode): string =>
+          node.path,
+      ),
+      category: authored === undefined ? "warning" : "error",
+      confidence: skipped.length === 0 ? "confirmed" : "candidate",
+      message: `Surfaces nearer than ${limit.distance} m that are no required subject cover ${(fraction * 100).toFixed(1)}% of the delivery frame, most of it ${nodes[0]!.path}.`,
+      witness: {
+        point: nodes[0]!.point,
+        rank: fraction,
+        measurements: [
+          {
+            name: "near-surface-coverage",
+            value: fraction,
+            limit: limit.maxCoverage,
+            unit: "fraction",
+          },
+          {
+            name: "near-surface-distance",
+            value: limit.distance,
+            unit: "metres",
+          },
+          { name: "near-surface-rays", value: rays, unit: "rays" },
+        ],
+      },
+    });
+  // A mesh the CPU cannot read may cover the frame or hide a counted surface
+  // behind a subject, so the measured fraction does not settle the check.
+  return skipped.length === 0
+    ? { ...row, success: true }
+    : {
+        ...row,
+        success: false,
+        type: "unsupported",
+        reason: `Instanced, batched or GPU-displaced meshes inside ${limit.distance} m cannot be read on the CPU: ${skipped.join(", ")}.`,
+      };
+}
+
+/*
+ * The frame, its subjects and the limit of one near-surface check.
+ */
+interface IReportNearSurfaceProps {
+  /*
+   * The settled sample.
+   */
+  sample: AutoMovieRenderInspectionCamera.IObservePlacedProps["sample"];
+
+  /*
+   * Resolved roots of the required subjects.
+   */
+  subjects: Object3D[];
+
+  /*
+   * The source-authored limit, if any.
+   */
+  authored: AutoMovieRenderInspectionCamera.INearSurfaceLimit | undefined;
+
+  /*
+   * Most near-mesh triangles to read.
+   */
+  triangleBudget: number;
 }
 
 /*

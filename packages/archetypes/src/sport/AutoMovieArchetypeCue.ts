@@ -63,6 +63,7 @@ export namespace AutoMovieArchetypeCue {
       AutoMovieArchetypeCue.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: `pool cue, ${buttModel.name} butt, ${shaft.name} shaft`,
       draw,

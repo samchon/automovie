@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -33,7 +37,11 @@ export function createTrackedRails(
         for (const [x, y] of PROFILE) {
           const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             frame.translation,
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: x + offset, y, z: 0 }),
+            AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+              x: x + offset,
+              y,
+              z: 0,
+            }),
           );
           positions.push(point.x, point.y, point.z);
         }
@@ -88,6 +96,7 @@ export function createTrackedRails(
     id,
     name: "Tracked ride rails",
     origin: "generated",
+    acoustic: "metal",
     parts,
     skeleton: null,
     body: null,

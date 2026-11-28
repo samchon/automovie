@@ -39,6 +39,7 @@ export type * from "./IAutoMoviePhysicalHandoff";
 export type * from "./IAutoMoviePhysicalHullFaces";
 export type * from "./IAutoMoviePhysicalHullMass";
 export type * from "./IAutoMoviePhysicalHullNearest";
+export type * from "./IAutoMoviePhysicalImpulseEvent";
 export type * from "./IAutoMoviePhysicalJoint";
 export type * from "./IAutoMoviePhysicalJointAxis";
 export type * from "./IAutoMoviePhysicalJointEffort";

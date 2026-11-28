@@ -1,3 +1,4 @@
+import type { IAutoMovieBuildup } from "../buildup/IAutoMovieBuildup";
 import type { IAutoMovieFilmSound } from "../production/IAutoMovieFilmSound";
 import type { IAutoMoviePlaybackEvent } from "../production/IAutoMoviePlaybackEvent";
 import type { IAutoMoviePlaybackTimeline } from "../production/IAutoMoviePlaybackTimeline";
@@ -63,6 +64,13 @@ export interface IAutoMovieCaptureSubject
 
   /** Source events projected through the subject's actual played sequence. */
   playedCues?: readonly IAutoMoviePlaybackEvent[];
+
+  /**
+   * The stages the subject assembles in, which a request's `stages` draws one
+   * cell per stage of. Every part's pattern must match a drawable's path or one
+   * of its `identities`. Absent declares no build-up.
+   */
+  buildup?: IAutoMovieBuildup;
 }
 
 export namespace IAutoMovieCaptureSubject {

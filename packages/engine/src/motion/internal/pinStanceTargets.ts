@@ -14,6 +14,11 @@ import { contactMask } from "./contactMask";
  * it remains supported at the same height. A run beginning at frame zero
  * resumes an authoritative opening target; otherwise its first foot supplies XZ
  * and sampled ground supplies Y. Parallel times/FK arrays are caller-admitted.
+ *
+ * A run entered from a swing sample records the foot's touchdown velocity: its
+ * displacement from that sample to the run's first, over the step between
+ * them. The record reuses the samples that detected the stance, so a footstep
+ * is heard where and as fast as the planting saw it land.
  */
 export function pinStanceTargets(
   props: IAutoMoviePinStanceTargets.IProps,
@@ -48,11 +53,26 @@ export function pinStanceTargets(
           : { ...carried };
       for (let f: number = run.start; f <= run.end; ++f)
         targets[f]!.set(leg.foot, target);
+      // The sample before a run is in swing by construction, so the step into
+      // the run's first sample is the foot's approach to the ground.
+      const swing: IAutoMovieVector3 | undefined =
+        run.start === 0
+          ? undefined
+          : resolved[run.start - 1]!.get(leg.foot)?.worldPosition;
       plants.push({
         foot: leg.foot,
         start: times[run.start]!,
         end: times[run.end]!,
         position: target,
+        ...(swing === undefined
+          ? {}
+          : {
+              touchdown: stepVelocity(
+                swing,
+                startFoot,
+                times[run.start]! - times[run.start - 1]!,
+              ),
+            }),
       });
     }
   }
@@ -76,6 +96,9 @@ function pinTimedStanceTargets(
   const boundaries: Set<number> = new Set(support.boundaries);
   for (const { foot } of props.legs) {
     let active: IAutoMovieFootPlant | null = null;
+    // The previous sample's foot while it was in swing, or undefined while it
+    // was in stance or unsampled: only a run entered from swing touches down.
+    let swing: IAutoMovieVector3 | undefined;
     props.times.forEach((time: number, i: number): void => {
       const point: IAutoMovieVector3 | undefined =
         props.resolved[i]!.get(foot)?.worldPosition;
@@ -88,6 +111,7 @@ function pinTimedStanceTargets(
         point.y > height + props.tolerance
       ) {
         active = null;
+        swing = point;
         return;
       }
       if (active !== null && boundaries.has(time)) {
@@ -109,14 +133,45 @@ function pinTimedStanceTargets(
           carried === undefined
             ? { x: point.x, y: height, z: point.z }
             : { ...carried };
-        active = { foot, start: time, end: time, position: target };
+        active = {
+          foot,
+          start: time,
+          end: time,
+          position: target,
+          ...(swing === undefined
+            ? {}
+            : {
+                touchdown: stepVelocity(
+                  swing,
+                  point,
+                  time - props.times[i - 1]!,
+                ),
+              }),
+        };
         plants.push(active);
       }
+      swing = undefined;
       active.end = time;
       targets[i]!.set(foot, active.position);
     });
   }
   return { plants, targets };
+}
+
+/*
+ * The foot's mean velocity over one sample step, from its swing sample to its
+ * first stance sample.
+ */
+function stepVelocity(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  seconds: number,
+): IAutoMovieVector3 {
+  return {
+    x: (to.x - from.x) / seconds,
+    y: (to.y - from.y) / seconds,
+    z: (to.z - from.z) / seconds,
+  };
 }
 
 /*

@@ -29,7 +29,7 @@ export function createSandbag(
     builder,
     d,
   }: ObstacleDraw.IObstacle<AutoMovieArchetypeSandbag.Affordance> =
-    ObstacleDraw.begin("sandbag", "sandbag", "composite", params, seed);
+    ObstacleDraw.begin("sandbag", "sandbag", "composite", params, seed, "soft");
   const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
   const length: number = d.length!;
   const height: number = d.height!;

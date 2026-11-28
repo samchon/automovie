@@ -8,6 +8,7 @@ import {
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalControllerCheckpoint,
+  IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
@@ -24,9 +25,10 @@ import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
  * A hand-written run of one body at 120 Hz: one contact episode ends before
  * step 10, a second opens after it and is still open at step 20, and the
  * ownership ledger, recovery state, softened tracking and the binding's release
- * set and recovery plan change between the steps. After step 20 the open
- * episode gains samples and ends later, a third episode opens, ownership and
- * recovery change again and the binding's plan and release set move.
+ * set, recovery plan, settled pose and stillness count change between the
+ * steps. After step 20 the open episode gains samples and ends later, a third
+ * episode opens, ownership and recovery change again and the binding's plan,
+ * release set, settled pose and stillness count move.
  *
  * Scenarios:
  *
@@ -35,7 +37,8 @@ import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
  * 2. Restoring the one captured at 20, mid-episode, gives them as they stood at
  *    20: the open episode with its end and its samples at 20 only.
  * 3. The controller record restored at 20 holds the open pair, the softened
- *    tracking, the release set and the recovery plan as they stood at 20.
+ *    tracking, the release set, the recovery plan, the settled pose and the
+ *    stillness count as they stood at 20.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines what a captured checkpoint owns before and inside a contact episode while later simulation state changes.
  * @evidence contracts/development/testing.md#behavioral-verification Captures typed runs at intervals 10 and 20, grows the open episode and changes ownership, recovery and binding state, then restores both.
@@ -73,6 +76,8 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
     ["ball", plan(10)],
   ]);
   const released: Set<string> = new Set();
+  const settled: IAutoMovieEnginePhysicalBinding["settled"] = new Map();
+  const still: IAutoMovieEnginePhysicalBinding["still"] = new Map();
   // The binding's parts a checkpoint keeps; the run's other parts are not read.
   const bound: IAutoMovieEnginePhysicalSimulationCheckpointCapture["bound"] = {
     released,
@@ -81,6 +86,8 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
     supportPlanned: new Map(),
     contactTargets: new Map(),
     handoffs: new Map(),
+    settled,
+    still,
   };
   const active: Map<string, IAutoMovieContactReceipt> = new Map();
   const softened: Map<string, number> = new Map();
@@ -121,6 +128,8 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
   softened.set("ball/root", 0.3);
   released.add("ball");
   planned.set("ball", plan(20));
+  settled.set("rock", { root: structuredClone(HELD) });
+  still.set("ball", 3);
   cache.ownership.push({
     body: "ball",
     bone: "root",
@@ -144,6 +153,8 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
   cache.recovery.ball.last = "recovery";
   cache.recovery.ball.offsets.root!.x = 0.5;
   planned.set("ball", plan(99));
+  settled.get("rock")!.root!.position.x = 7;
+  still.set("ball", 9);
   released.add("other");
   softened.set("ball/root", 0.9);
 
@@ -188,6 +199,8 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
         softened: record.softened,
         released: record.released,
         balanceTargets: record.balanceTargets,
+        settled: record.settled,
+        still: record.still,
       }),
     },
     {
@@ -198,6 +211,8 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
         softened: [["ball/root", 0.3]],
         released: ["ball"],
         balanceTargets: { ball: plan(20) },
+        settled: { rock: { root: HELD } },
+        still: [["ball", 3]],
       }),
     },
   );
@@ -235,3 +250,11 @@ function sample(
     compression: 0,
   };
 }
+
+/** A settled body's held record. */
+const HELD: IAutoMoviePhysicalSegmentState = {
+  position: { x: 1, y: 0.1, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+  velocity: { x: 0, y: 0, z: 0 },
+  angularVelocity: { x: 0, y: 0, z: 0 },
+};

@@ -55,6 +55,7 @@ export namespace AutoMovieArchetypeClimbingHold {
       id: params.id,
       name: "climbing hold",
       material: "composite",
+      acoustic: "plastic",
       draw,
     });
     builder.box(

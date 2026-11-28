@@ -66,6 +66,11 @@ export namespace AutoMovieArchetypeEnvironment {
     /**
      * Optional swing, in seconds on the compiled shot clock and positive
      * degrees about the door's own hinge.
+     *
+     * A swing of at least 90 degrees opens the doorway when the leaf passes 90
+     * degrees: from that second its threshold is walkable and, between two
+     * rooms, its passage connector is open. A door without such a swing stays
+     * closed, with neither.
      */
     readonly swing?: IBuildingDoorOpeningSwing;
   }

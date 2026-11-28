@@ -50,6 +50,7 @@ export namespace AutoMovieArchetypeRing {
       AutoMovieArchetypeRing.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: "ring",
       draw,

@@ -5,12 +5,15 @@ import type {
   IAutoMovieDrawResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionTrail,
   IAutoMovieInspectionView,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
+import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
@@ -66,7 +69,9 @@ import { selectDrawSubject } from "./selectDrawSubject";
  *    observes the settled scene before the fresh inspection is applied, and no
  *    seek occurs between this application and drawing. The subject's
  *    `beforeDraw` runs right after this and every other placement, a layer's
- *    and each sample's, before any pass's render mode applies;
+ *    and each sample's, before any pass's render mode applies. The request's
+ *    picked points are then answered by `AutoMovieRenderInspection.pick` on
+ *    the settled scene through the view's camera at the call's second;
  * 5. Draws through the camera `AutoMovieRenderInspectionCamera.resolveView` gives, mark lines
  *    at the supersampling factor's width: the `beauty` shade by
  *    `AutoMovieDrawBeauty`, whose stages give a subject's optics and shading
@@ -305,6 +310,7 @@ async function drawCall(
   // 4. The second itself, once the subject is ready: the shown layer, placed
   // by `seekShot` when it is a transition's outgoing shot.
   let diagnostics: IAutoMovieInspectionDiagnostics | undefined;
+  let picks: IAutoMovieInspectionPick[] | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
   const handle: IAutoMovieRenderInspectionHandle = await placement.inspect(
     { ...call.request, stroke: call.request.stroke * factor },
@@ -318,6 +324,19 @@ async function drawCall(
         picture.byShot,
       );
       scene.beforeDraw?.(renderer, call.seconds);
+      // Picks read the delivered surfaces, before the inspection swaps
+      // materials or layers, through the camera the picture is drawn with.
+      if (call.request.pick.length !== 0) {
+        const camera: THREE.Camera = cameraAt(call.seconds);
+        picks = call.request.pick.map(
+          (point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick =>
+            AutoMovieRenderInspection.pick({
+              scene: scene.scene,
+              camera,
+              point,
+            }),
+        );
+      }
     },
     (trails): void => {
       const sourceTrails = trails.filter((trail) => trail.motion !== undefined);
@@ -355,6 +374,7 @@ async function drawCall(
     resolved,
     shade,
     diagnostics,
+    picks,
     motionTrails,
     mouths: placement.mouths(),
   });

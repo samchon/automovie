@@ -12,8 +12,8 @@ import { readErrorCode } from "../../file/internal/readErrorCode";
 import { loadProductionModule } from "../../production/internal/loadProductionModule";
 import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
 import type { IAutoMovieCliReviewObservation } from "../IAutoMovieCliReviewObservation";
+import { readReviewFileOperation } from "./readReviewFileOperation";
 import { readReviewObservation } from "./readReviewObservation";
-import { readReviewFileOperation } from "./readReviewOptions";
 import { sameReviewFile } from "./sameReviewFile";
 
 /*

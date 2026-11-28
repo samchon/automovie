@@ -12,7 +12,7 @@ Assign one writer per changing body and one owner for each film's screenplay, co
 
 Give additional authorized workers disjoint write scopes. Use reviewers who meet the [independence criteria](../review/independent-reading.md).
 
-Before declaring a stall, check processes, artifacts and errors. Record failures and resume from the last valid output. When inputs change, start a new result and repeat affected checks.
+Before declaring a stall, check processes, artifacts and errors. Record failures and resume from the last valid output, such as `automovie capture --resume` for an interrupted drawn capture. When inputs change, start a new result and repeat affected checks.
 
 Send package or scaffold defects to their owner with a reproducer. Continue independent work. After repair, reinstall and verify the failing entry point before resuming that stage.
 

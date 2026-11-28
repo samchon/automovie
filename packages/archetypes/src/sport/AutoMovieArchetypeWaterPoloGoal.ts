@@ -11,11 +11,11 @@ import { AutoMovieArchetypeWaterPoloGoalData } from "./internal/AutoMovieArchety
 /** Constructs the water polo goal archetype from its recipe. */
 export namespace AutoMovieArchetypeWaterPoloGoal {
   /**
-   * One floating water polo goal for deep water. The front of the aperture is Z =
-   * 0, the waterline is Y = 0 and the playing area lies along +Z. The recorded
-   * goal mouth is the inside opening from water to crossbar, without counting the
-   * posts or the net. Frame and aperture dimensions follow the federation. Net
-   * thickness, floats and the assembly mass are staged.
+   * One floating water polo goal for deep water. The front of the aperture is Z
+   * = 0, the waterline is Y = 0 and the playing area lies along +Z. The
+   * recorded goal mouth is the inside opening from water to crossbar, without
+   * counting the posts or the net. Frame and aperture dimensions follow the
+   * federation. Net thickness, floats and the assembly mass are staged.
    *
    * @param params Optional scene identity and fixed aperture overrides.
    * @param seed Provenance seed. The reference dimensions are fixed.
@@ -41,6 +41,7 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
       id: params.id,
       name: "floating water polo goal",
       material: "composite",
+      acoustic: "metal",
       draw,
     });
     const half: number = d.width / 2;

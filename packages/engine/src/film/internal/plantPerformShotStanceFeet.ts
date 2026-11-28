@@ -63,7 +63,8 @@ import { prepareStageSupport } from "../staging/internal/prepareStageSupport";
  * supplied.
  * Parameter admission: Shot duration in seconds and collector for explicit support.
  * Omission retains ordinary unscoped planting.
- * Returns: One entry per planted actor, plants in world metres.
+ * Returns: One entry per planted actor, plants in world metres and touchdown
+ * velocities in world metres per second.
  */
 export function plantPerformShotStanceFeet(
   props: IAutoMoviePlantPerformShotStanceFeet.IProps,
@@ -300,6 +301,15 @@ export function plantPerformShotStanceFeet(
         (plant: IAutoMovieFootPlant): IAutoMovieBeatEndFootPlant => ({
           ...plant,
           position: toWorld(plant.position),
+          // A velocity turns with the actor but does not move with it.
+          ...(plant.touchdown === undefined
+            ? {}
+            : {
+                touchdown: AutoMovieEngineQuaternion.rotateVector(
+                  rotation,
+                  plant.touchdown,
+                ),
+              }),
         }),
       ),
     });

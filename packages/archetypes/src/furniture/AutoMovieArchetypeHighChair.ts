@@ -13,16 +13,17 @@ export namespace AutoMovieArchetypeHighChair {
   /**
    * Build a high chair with a seat shell, back and four splayed legs.
    *
-   * The floor is model Y zero and the chair faces `+Z`. The ANTILOP footprint is
-   * 0.56 by 0.59 metres and the seat is 0.54 metres high. The model exposes one
-   * seat contact and its supporting geometry.
+   * The floor is model Y zero and the chair faces `+Z`. The ANTILOP footprint
+   * is 0.56 by 0.59 metres and the seat is 0.54 metres high. The model exposes
+   * one seat contact and its supporting geometry.
    *
    * @param params Optional object ID and finite dimensions inside their bands.
    *   The ID defaults to `highChair`.
    * @param seed Numeric seed for omitted dimensions. Without it, the mass
    *   defaults to 3.25 kilograms.
    * @returns The chair with its `seat` at the front edge of the physical seat.
-   * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is outside its band.
+   * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is outside its
+   *   band.
    */
   export function create(
     params: AutoMovieArchetypeHighChair.IParams = {},
@@ -45,6 +46,7 @@ export namespace AutoMovieArchetypeHighChair {
       AutoMovieArchetypeHighChair.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       id: params.id,
       name: "high chair",
       draw,

@@ -11,9 +11,9 @@ import { TestValidator } from "@nestia/e2e";
  *
  * 1. The request that asks for nothing writes as no values.
  * 2. Requests with explicit seconds, with an even range and events, with several
- *    views and passes, with a sweep and margin, with a budget, with a round
- *    compared at a tolerance, and with inspection keys each read back equal
- *    after writing.
+ *    views and passes, with a sweep, margin and stages, with a budget, with a
+ *    round compared at a tolerance, and with inspection keys each read back
+ *    equal after writing.
  * 3. One pass is written through `shade` and several through `passes`, never both.
  * 4. A written request read through `URLSearchParams`, the page's own form, reads
  *    back equal too.
@@ -53,6 +53,7 @@ export function test_capture_request_round_trip(): void {
     [
       ["sweep", "hero/*"],
       ["margin", "0.02"],
+      ["stages", "plain"],
       ["parts", "hero"],
     ],
     [

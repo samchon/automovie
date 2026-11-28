@@ -13,8 +13,8 @@ import { AutoMovieArchetypeBalanceBeamData } from "./internal/AutoMovieArchetype
 export namespace AutoMovieArchetypeBalanceBeam {
   /**
    * A competition balance beam with a narrow flat bearing surface, shaped sides
-   * and two floor stands. The beam runs along Z with its base at floor level and
-   * its top socket at the centre of the bearing surface.
+   * and two floor stands. The beam runs along Z with its base at floor level
+   * and its top socket at the centre of the bearing surface.
    *
    * @param params Fixed dimensions within the admitted model bands and its id.
    * @param seed Draws any unspecified size inside its band; absent selects the
@@ -66,6 +66,7 @@ export namespace AutoMovieArchetypeBalanceBeam {
       AutoMovieArchetypeBalanceBeam.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: "balance beam",
       draw,

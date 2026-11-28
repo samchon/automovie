@@ -2,6 +2,7 @@ import type {
   IAutoMovieContactReceipt,
   IAutoMovieDecodePhysicalPlayback,
   IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalImpulseEvent,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalRecoveryState,
@@ -10,21 +11,21 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { admitPhysicalPlaybackMetadata as admitPhysicalPlaybackMetadataImplementation } from "./internal/admitPhysicalPlaybackMetadata";
 import { encodePhysicalPlayback } from "./internal/encodePhysicalPlayback";
+import { physicalPlaybackInterpolation as Interpolation } from "./internal/physicalPlaybackInterpolation";
 import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
 import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
  * Compact precomputed playback, loaded without initializing the native solver.
- * One little-endian Float64 record stores each segment's pose and velocities. A
- * SHA-256 trailer detects damaged data; the caller's expected input identity
- * independently rejects stale performances. Loading checks the byte budget
- * before copying, then admits frame/segment counts before scanning records.
- * WebCrypto is required, as provided by Node 22 and secure browser contexts
- * (localhost).
+ * One little-endian Float64 record stores each segment's pose and velocities,
+ * and a run of frames repeating one record, as a settled body's, stores it once
+ * (`IAutoMoviePhysicalPlayback.IHeader.held`). A SHA-256 trailer detects
+ * damaged data; the caller's expected input identity independently rejects
+ * stale performances. Loading checks the byte budget before copying, then
+ * admits frame/segment counts before scanning records. WebCrypto is required,
+ * as provided by Node 22 and secure browser contexts (localhost).
  */
 export class AutoMovieEnginePhysicalPlayback {
   /**
@@ -45,6 +46,16 @@ export class AutoMovieEnginePhysicalPlayback {
   private static readonly stride: number = 13 * 8;
 
   /*
+   * Each segment's first record index, in segment-major order.
+   */
+  private readonly bases: number[];
+
+  /*
+   * Each segment's held runs, in frame order.
+   */
+  private readonly runs: IAutoMoviePhysicalPlayback.IHeld[][];
+
+  /*
    * Only an admitted owned archive can construct a playback reader.
    */
   private constructor(
@@ -57,7 +68,23 @@ export class AutoMovieEnginePhysicalPlayback {
     /*
      * Aligned first Float64 record byte.
      */ private readonly offset: number,
-  ) {}
+  ) {
+    const frames: number = Math.round(header.duration * header.rate) + 1;
+    this.runs = header.segments.map(
+      (): IAutoMoviePhysicalPlayback.IHeld[] => [],
+    );
+    for (const run of header.held) this.runs[run.segment]!.push(run);
+    this.bases = [];
+    let base: number = 0;
+    for (const runs of this.runs) {
+      this.bases.push(base);
+      base += runs.reduce(
+        (stored: number, run: IAutoMoviePhysicalPlayback.IHeld): number =>
+          stored - (run.to - run.from),
+        frames,
+      );
+    }
+  }
 
   /** Exact sampled-input identity retained by the producer. */
   public get identity(): string {
@@ -91,6 +118,10 @@ export class AutoMovieEnginePhysicalPlayback {
    */
   public get supportWrenches(): readonly IAutoMoviePhysicalSupportWrench[] {
     return this.header.supportWrenches;
+  }
+  /** The authored impulses the producer applied, velocity breaks for `at`. */
+  public get impulses(): readonly IAutoMoviePhysicalImpulseEvent[] {
+    return this.header.impulses;
   }
   /**
    * Read the segment's last recorded authority change at local film seconds.
@@ -165,9 +196,11 @@ export class AutoMovieEnginePhysicalPlayback {
   /**
    * Sample stored world-space poses and velocities at local film seconds.
    *
-   * Rejects time outside [0,duration]. Positions and linear/ angular velocities
-   * interpolate linearly; rotations take the shortest quaternion arc. Returns a
-   * fresh frame without advancing a solver.
+   * Rejects time outside [0,duration]. Reads what the producer's cache reads
+   * there, bit for bit: a stored instant or a held run exactly, and between
+   * records each segment's velocity-consistent cubic, or its chord over a
+   * contact episode or after an impulse (`IAutoMoviePhysicsCache.at`). Returns
+   * a fresh frame without advancing a solver.
    */
   public at(seconds: number): IAutoMoviePhysicalFrame {
     if (seconds < 0 || seconds > this.duration)
@@ -183,7 +216,7 @@ export class AutoMovieEnginePhysicalPlayback {
     ): IAutoMoviePhysicalSegmentState => {
       const offset: number =
         this.offset +
-        (frame * this.header.segments.length + index) *
+        (this.bases[index]! + this.stored(index, frame)) *
           AutoMovieEnginePhysicalPlayback.stride;
       function number(field: number): number {
         return view.getFloat64(offset + field * 8, true);
@@ -195,43 +228,36 @@ export class AutoMovieEnginePhysicalPlayback {
         angularVelocity: { x: number(10), y: number(11), z: number(12) },
       };
     };
+    const breaks: Interpolation.IBreaks = Interpolation.breaks(
+      this.header.contacts,
+      this.header.impulses,
+      this.rate,
+      low,
+    );
     const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
-    for (const [index, [body, bone]] of this.header.segments.entries()) {
-      const a: IAutoMoviePhysicalSegmentState = read(low, index);
-      const b: IAutoMoviePhysicalSegmentState = read(high, index);
-      (bodies[body] ??= Object.create(null))[bone] = {
-        position: AutoMovieEngineVector3.add(
-          a.position,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(b.position, a.position),
-            fraction,
-          ),
-        ),
-        rotation: AutoMovieEngineQuaternion.slerp(
-          a.rotation,
-          b.rotation,
-          fraction,
-        ),
-        velocity: AutoMovieEngineVector3.add(
-          a.velocity,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(b.velocity, a.velocity),
-            fraction,
-          ),
-        ),
-        angularVelocity: AutoMovieEngineVector3.add(
-          a.angularVelocity,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(
-              b.angularVelocity,
-              a.angularVelocity,
-            ),
-            fraction,
-          ),
-        ),
-      };
-    }
+    for (const [index, [body, bone]] of this.header.segments.entries())
+      (bodies[body] ??= Object.create(null))[bone] = Interpolation.segment(
+        read(low, index),
+        read(high, index),
+        1 / this.rate,
+        fraction,
+        Interpolation.broken(breaks, body, bone),
+      );
     return { seconds, bodies };
+  }
+
+  /*
+   * A frame's record index within its segment's stored records: a held frame
+   * reads its run's first record, and every earlier run's omitted frames
+   * shift the later ones.
+   */
+  private stored(segment: number, frame: number): number {
+    let index: number = frame;
+    for (const run of this.runs[segment]!) {
+      if (frame <= run.from) break;
+      index -= Math.min(frame, run.to) - run.from;
+    }
+    return index;
   }
 }
 

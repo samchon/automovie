@@ -3,6 +3,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieMotion } from "./IAutoMovieMotion";
+import type { IAutoMovieMotionKeyTolerance } from "./IAutoMovieMotionKeyTolerance";
 
 /** Data and callback contracts shared by the MotionToClip operations. */
 export namespace IAutoMovieMotionToClip {
@@ -32,6 +33,19 @@ export namespace IAutoMovieMotionToClip {
 
     /** Bake samples per second. Defaults to `24`. */
     sampleRate?: number;
+
+    /**
+     * Optional key-reduction bound. Absent, every track keeps every bake
+     * sample.
+     *
+     * Given, the reference grid is the bake grid plus the motion's own keyframe
+     * times inside the clip, and each track keeps only the samples its channel
+     * needs. Every grid sample stays within the bound of the track's playback:
+     * geodesic angle against slerp for rotations, distance against linear
+     * interpolation for the root translation. Both ends and the keyframe times
+     * are always kept, and tracks may then differ in their times.
+     */
+    tolerance?: IAutoMovieMotionKeyTolerance;
 
     /**
      * Node-id prefix applied to every lowered node AND every clip channel ref

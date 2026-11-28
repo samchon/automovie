@@ -74,6 +74,7 @@ export function BoatConstruction(
     AutoMovieArchetypeBoat.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "wood",
     id: params.id,
     name: kind === "launch" ? "pulling boat" : kind,
     draw,

@@ -33,8 +33,32 @@ export interface IAutoMovieSoftBodyBudget {
   /** Diagonal distance constraints. */
   shear: number;
 
-  /** Second-neighbour distance constraints. */
+  /**
+   * Second-neighbour distance constraints; zero on a sheet whose dihedral bends
+   * replace them.
+   */
   bend: number;
+
+  /**
+   * Dihedral bend constraints, one per lattice edge two triangles share; zero
+   * unless the sheet declares dihedral compliance.
+   */
+  dihedral: number;
+
+  /**
+   * Tethers a sweep projects at most: every particle but the fewest that can be
+   * held at once, or zero without declared tethers or anchors.
+   */
+  tethers: number;
+
+  /** Skinned particles a sweep projects; zero without a skin. */
+  skinned: number;
+
+  /**
+   * Bone weights a step blends into the skinned positions, and the bone offsets
+   * the bind stores; zero without a skin.
+   */
+  skinWeights: number;
 
   /** Declared colliders. */
   colliders: number;
@@ -48,7 +72,11 @@ export interface IAutoMovieSoftBodyBudget {
   /** Highest absolute step a sample may integrate to. */
   maxSteps: number;
 
-  /** Constraint gathers a worst-case seek costs. */
+  /**
+   * Particle gathers a worst-case seek's constraints cost: two per distance
+   * constraint and tether, four per dihedral bend and one per skinned particle,
+   * once per sweep and step.
+   */
   worstCaseGathers: number;
 
   /**

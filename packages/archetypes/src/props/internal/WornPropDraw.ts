@@ -208,6 +208,7 @@ export namespace WornPropDraw {
     const builder: AutoMovieArchetypeBuilder<Id, Dimension> =
       new AutoMovieArchetypeBuilder({
         material: "composite",
+        acoustic: "plastic",
         id: params.id,
         name: kind,
         draw,

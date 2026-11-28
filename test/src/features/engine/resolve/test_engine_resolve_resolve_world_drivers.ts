@@ -60,7 +60,8 @@ const AIM: IAutoMovieDriver = {
 
 /**
  * `resolveWorldDrivers` applies the drivers that act on the composed world
- * (aim, parent and IK) and returns the ones it leaves, the springs.
+ * (aim, parent and IK) and returns the ones it leaves, such as a two-bone chain
+ * that is not three nodes long.
  *
  * Scenarios, on the arm scene (root -> mid -> tip along +X, goal at (0, 2, 0),
  * ball at (0, 0, 3)):
@@ -72,12 +73,12 @@ const AIM: IAutoMovieDriver = {
  *    place (0, 2, 0).
  * 3. A two-bone IK of the arm to the goal at distance 2 lands the tip on the goal
  *    and keeps both segments 1 m.
- * 4. A spring driver is returned, untouched.
+ * 4. A two-bone IK over two nodes is returned, untouched.
  * 5. An aim influence outside [0, 1] and an IK chain through a node that is not
  *    there are refused.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names world-space aim, parenting and IK, deferred springs, and invalid influence or chain nodes.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `resolveWorldDrivers` for typed arm and ball fixtures with one active driver at a time. It reads the mutated world maps and compares the deferred spring identity and refusal cases.
+ * @evidence contracts/development/common.md#meaningful-documentation Names world-space aim, parenting and IK, a deferred short two-bone chain, and invalid influence or chain nodes.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `resolveWorldDrivers` for typed arm and ball fixtures with one active driver at a time. It reads the mutated world maps and compares the deferred chain's identity and refusal cases.
  * @evidence contracts/development/testing.md#independent-expectations The quarter turn around Z moves the arm from +X to +Y and leaves the ball at (0, 0, 3). Copying the goal translation moves the ball to (0, 2, 0). To reach that same point the two-bone solver must preserve two 1 m segments.
  */
 export function test_engine_resolve_resolve_world_drivers(): void {
@@ -140,25 +141,24 @@ export function test_engine_resolve_resolve_world_drivers(): void {
       Math.abs(Math.hypot(tip.x - mid.x, tip.y - mid.y, tip.z - mid.z) - 1) <=
         STRETCHED,
   );
-  const spring: IAutoMovieDriver = {
-    type: "spring",
+  const short: IAutoMovieDriver = {
+    type: "ik",
     chain: ["mid", "tip"],
-    stiffness: 0,
-    drag: 0,
-    gravityPower: 0,
-    gravityDir: { x: 0, y: -1, z: 0 },
-    hitRadius: 0.1,
-    center: null,
+    goal: "goal",
+    pole: null,
+    solver: "twoBone",
+    iterations: null,
+    influence: 1,
   };
   const scene = prepare();
   TestValidator.predicate(
-    "the spring is returned",
+    "the two-node two-bone chain is returned",
     AutoMovieEngineResolve.resolveWorldDrivers(
-      [spring],
+      [short],
       scene.world,
       scene.local,
       scene.children,
-    )[0] === spring,
+    )[0] === short,
   );
   TestValidator.predicate(
     "refusals",

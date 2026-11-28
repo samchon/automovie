@@ -46,6 +46,7 @@ export namespace AutoMovieArchetypeBellFrame {
       id: params.id,
       name: "bell frame",
       material: "composite",
+      acoustic: "metal",
       draw,
     });
     const wood: string = "#674d3a";

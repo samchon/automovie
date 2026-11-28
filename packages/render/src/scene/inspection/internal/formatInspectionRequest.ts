@@ -1,6 +1,9 @@
 import type {
   IAutoMovieInspectionColorAssignment,
+  IAutoMovieInspectionGrid,
+  IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionRequest,
+  IAutoMovieInspectionUnderlay,
   IAutoMovieSectionPlane,
 } from "@automovie/interface";
 
@@ -15,8 +18,9 @@ import { parseInspectionRequest } from "./parseInspectionRequest";
  * is the parser's absent value is left out, so the request that asks for
  * nothing is the empty list. Lists are joined by commas, colours written
  * `pattern=rrggbb`, switches are written `1` or `0`, numbers in JavaScript's
- * shortest form that reads back to the same number, and a cut always in its
- * general `px,py,pz:nx,ny,nz` form. For every request the parser returns,
+ * shortest form that reads back to the same number, a cut always in its
+ * general `px,py,pz:nx,ny,nz` form, and a grid and an underlay with every
+ * option written. For every request the parser returns,
  * parsing the written values gives an equal request.
  *
  * ```ts
@@ -70,5 +74,29 @@ export function formatInspectionRequest(
     values.push(["reach", String(request.reach)]);
   if (request.ticks !== absent.ticks)
     values.push(["ticks", String(request.ticks)]);
+  if (request.grid !== null) {
+    const grid: IAutoMovieInspectionGrid = request.grid;
+    values.push([
+      "grid",
+      `${grid.min.x},${grid.min.z},${grid.max.x},${grid.max.z}@step=${grid.step}@y=${grid.y}`,
+    ]);
+  }
+  if (request.underlay !== null) {
+    const underlay: IAutoMovieInspectionUnderlay = request.underlay;
+    values.push([
+      "underlay",
+      `${underlay.name}:${underlay.min.x},${underlay.min.z},${underlay.max.x},${underlay.max.z}@y=${underlay.y}@opacity=${underlay.opacity}`,
+    ]);
+  }
+  if (request.pick.length !== 0)
+    values.push([
+      "pick",
+      request.pick
+        .map(
+          (point: IAutoMovieInspectionPickPoint): string =>
+            `${point.u}:${point.v}`,
+        )
+        .join(","),
+    ]);
   return values;
 }

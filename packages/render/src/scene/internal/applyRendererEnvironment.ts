@@ -118,9 +118,16 @@ export function applyRendererEnvironment(
 function toneMapping(
   curve: IAutoMovieSceneEnvironment["toneMapping"],
 ): THREE.ToneMapping {
-  return curve === "acesFilmic"
-    ? THREE.ACESFilmicToneMapping
-    : THREE.NoToneMapping;
+  switch (curve) {
+    case "none":
+      return THREE.NoToneMapping;
+    case "acesFilmic":
+      return THREE.ACESFilmicToneMapping;
+    case "agx":
+      return THREE.AgXToneMapping;
+    case "neutral":
+      return THREE.NeutralToneMapping;
+  }
 }
 
 function shadowType(

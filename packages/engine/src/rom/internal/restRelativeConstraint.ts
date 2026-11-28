@@ -5,7 +5,7 @@ import {
   type IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { clinicalToRig } from "./axisFrameConversion";
+import { axisFrameConversion } from "./axisFrameConversion";
 
 /*
  * Convert clinical degree interval endpoints by (clinical - neutral) / sign and
@@ -32,7 +32,15 @@ function shift(
   if (range === null) return null;
   if (frame === undefined) return range;
   // r = (clinical − neutral) / sign; a sign of −1 flips the interval, so sort.
-  const a: number = clinicalToRig(range.min, frame.neutral, frame.sign);
-  const b: number = clinicalToRig(range.max, frame.neutral, frame.sign);
+  const a: number = axisFrameConversion.clinicalToRig(
+    range.min,
+    frame.neutral,
+    frame.sign,
+  );
+  const b: number = axisFrameConversion.clinicalToRig(
+    range.max,
+    frame.neutral,
+    frame.sign,
+  );
   return { min: Math.min(a, b), max: Math.max(a, b) };
 }

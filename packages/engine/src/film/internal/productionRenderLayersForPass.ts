@@ -1,6 +1,6 @@
-import type { IAutoMovieFilmBeautyLayer } from "@automovie/interface";
 import {
   AutoMovieGuidePass,
+  type IAutoMovieFilmBeautyLayer,
   type IAutoMovieProductionRenderLayersForPass,
 } from "@automovie/interface";
 

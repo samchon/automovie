@@ -142,7 +142,7 @@ const USAGE: string = `automovie: scaffold an automovie project, and capture, re
 Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
   pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]
-  automovie capture --module <file> [--props <json>] [--backend software|gpu] [--out <dir>] [<request>]
+  automovie capture --module <file> [--props <json>] [--backend software|gpu] [--out <dir>] [--resume] [<request>]
   automovie capture --file <video> [--out <dir>] [<request>]
   automovie capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>
                     (--projection-key <key> | --video-sha256 <hex> --stream <n>) [--view <v>] [--pass <p>] [--limit <n>]
@@ -190,6 +190,8 @@ Options:
   --backend       capture, render: software (SwiftShader, the default) or gpu.
   --timeout-ms    capture, render: budget per browser navigation, subject
                   preparation or draw call (default 120000 ms).
+  --resume        capture --module: reuse the stills an interrupted capture of
+                  the same plan and source proved; draw the rest.
   --checkpoint-dir       render: retain and verify native draw frames here.
   --checkpoint-identity  render: paired lowercase SHA-256 of the exact inputs.
   --out           capture: the folder; default media/capture/<subject>.

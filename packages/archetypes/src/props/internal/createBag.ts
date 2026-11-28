@@ -84,6 +84,8 @@ export function createBag(
     AutoMovieArchetypeBag.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic:
+      kind === "toolbox" ? "metal" : kind === "suitcase" ? "plastic" : "soft",
     id: params.id,
     name: kind,
     draw,
