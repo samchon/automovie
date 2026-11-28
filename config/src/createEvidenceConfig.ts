@@ -1,7 +1,3 @@
-/// <reference types="node" />
-// Each package's lint config evaluates this module in that package's own
-// compiler context, which may not include Node types, so the reference
-// resolves them from this package's own dependency.
 import { type IEvidenceConfig } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
@@ -301,7 +297,12 @@ function resolvePublicSourceFiles(directory: string): string[] {
   }
   if (files.size === 0)
     throw new Error(`No public Evidence declarations found in ${directory}`);
-  return [...files].sort();
+  return [...files].sort(compareOrdinal);
+}
+
+/* Order strings by UTF-16 code unit, independent of locale. */
+function compareOrdinal(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function inside(directory: string, file: string): string | undefined {
