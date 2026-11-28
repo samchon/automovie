@@ -12,12 +12,10 @@
  * ten; empty or constant rows return no isolated roots. Invalid rows throw
  * RangeError.
  */
-export function rootsViewPolynomial(
-  coefficients: readonly number[],
-): number[] {
+export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
   if (coefficients.length > 10)
     throw new RangeError(
-      "source polynomial roots need at most ten finite coefficients (degree at most nine)",
+      "source polynomial roots need at most ten coefficients (degree at most nine)",
     );
   const magnitude: number = Math.max(...coefficients.map(Math.abs));
   if (magnitude === 0) return [];
@@ -28,11 +26,11 @@ export function rootsViewPolynomial(
     const root: number = -c[0]! / c[1]!;
     return root > 0 && root < 1 ? [root] : [];
   }
-  const value: (t: number) => number = (t: number): number => {
+  function value(t: number): number {
     let y: number = 0;
     for (let i: number = c.length - 1; i >= 0; i--) y = y * t + c[i]!;
     return y;
-  };
+  }
   const cuts: number[] = [
     0,
     ...rootsViewPolynomial(
