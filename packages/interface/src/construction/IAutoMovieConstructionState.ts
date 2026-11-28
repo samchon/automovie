@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieConstructionDiagnostic } from "./IAutoMovieConstructionDiagnostic";
 import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
 import type { IAutoMovieConstructionRealization } from "./IAutoMovieConstructionRealization";
@@ -92,10 +93,10 @@ export namespace IAutoMovieConstructionState {
    */
   export interface IOverride {
     /**
-     * Return the chain with the pending endpoint replacement, or a premise
-     * string.
+     * Return the chain with the pending endpoint replacement, or the premise
+     * it broke.
      */
-    apply(chain: IAutoMovieLoftChain): IAutoMovieLoftChain | string;
+    apply(chain: IAutoMovieLoftChain): IAutoMovieResult<IAutoMovieLoftChain>;
 
     /** Whether the part face took it. */
     applied: boolean;

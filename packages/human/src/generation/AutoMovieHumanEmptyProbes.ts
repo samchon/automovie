@@ -33,8 +33,6 @@ export namespace AutoMovieHumanEmptyProbes {
    */
   export type IProbe = IPlaced | IUnplaced;
 
-  export type LegacyProbe = Omit<IPlaced, "type"> | Omit<IUnplaced, "type">;
-
   /** A placed probe. */
   export interface IPlaced {
     type: "placed";
@@ -311,12 +309,7 @@ export namespace AutoMovieHumanEmptyProbes {
    * @param probe The stored side's probe.
    * @returns The twin's probe.
    */
-  export function reflect(input: IProbe | LegacyProbe): IProbe {
-    const probe: IProbe = "type" in input
-      ? input
-      : "point" in input
-        ? { ...input, type: "placed" }
-        : { ...input, type: "unplaced" };
+  export function reflect(probe: IProbe): IProbe {
     const name: string = `${probe.name}.mirror`;
     const derivation: string = `the reflection in the median plane of ${probe.name}, ${probe.derivation}`;
     return probe.type === "placed"

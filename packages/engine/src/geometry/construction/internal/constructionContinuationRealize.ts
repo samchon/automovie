@@ -70,25 +70,22 @@ export function constructionContinuationRealize(
   const previous: IAutoMovieConstructionState.IOverride | undefined =
     state.overrides.get(node.partFace);
   const override: IAutoMovieConstructionState.IOverride = {
-    apply: (chain: IAutoMovieLoftChain): IAutoMovieLoftChain | string => {
+    apply: (chain: IAutoMovieLoftChain): IAutoMovieResult<IAutoMovieLoftChain> => {
       // Both ends of one leaf can belong to enclosing continuation nodes.
       // Preserve their endpoint transformations and their distinct outcomes.
-      const inherited: IAutoMovieLoftChain | string =
-        previous === undefined ? chain : previous.apply(chain);
-      if (typeof inherited === "string") {
-        previous!.error = inherited;
+      const inherited: IAutoMovieResult<IAutoMovieLoftChain> =
+        previous === undefined ? { success: true, value: chain } : previous.apply(chain);
+      if (!inherited.success) {
+        previous!.error = inherited.reason;
         return inherited;
       }
       if (previous !== undefined) previous.applied = true;
-      // The override contract still carries a refusal as its reason text.
-      const continued: IAutoMovieResult<IAutoMovieLoftChain> =
-        AutoMovieEngineConstructionContinuation.apply(
-          hostChain,
-          node.hostEnd,
-          inherited,
-          node.partEnd,
-        );
-      return continued.success ? continued.value : continued.reason;
+      return AutoMovieEngineConstructionContinuation.apply(
+        hostChain,
+        node.hostEnd,
+        inherited.value,
+        node.partEnd,
+      );
     },
     applied: false,
     error: null,
