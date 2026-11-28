@@ -760,7 +760,12 @@ export class AutoMovieEnginePhysicalSimulation {
         bound,
         contacts: cache.contacts,
         recovery: cache.recovery,
+        bounds: new Map(),
       };
+      const simulated: number = owned.bodies.filter(
+        (body: IAutoMoviePhysicalSimulationInput.IBody): boolean =>
+          body.mode.kind !== "kinematic",
+      ).length;
       let solved: number = 0;
       for (let step: number = start + 1; step <= count; step++) {
         signal?.throwIfAborted();
@@ -772,10 +777,13 @@ export class AutoMovieEnginePhysicalSimulation {
           const instant: number = tick / (owned.rate * owned.substeps!);
           settlePhysicalBodies.wake(settling, step, substep, instant);
 
-          // With every body settled after the wake check nothing can move
-          // this substep, so the solver rests and the held poses stand.
+          // With every simulated body settled after the wake check, and no
+          // kinematic body to follow its targets, nothing can move this
+          // substep: the tracker and the solver rest and the held poses stand.
+          // A kinematic body still moves, and the tracker drives it, but the
+          // step then integrates no dynamic body unless the body wakes one
+          // (`settlePhysicalBodies.reach`), and only such a substep is solved.
           if (bound.settled.size === owned.bodies.length) continue;
-          stepped = true;
           trackPhysicalWorld(
             world,
             owned,
@@ -814,6 +822,7 @@ export class AutoMovieEnginePhysicalSimulation {
             }
           // Settled bodies the predicted poses reach wake before detection.
           world.step(filter, (): void => settlePhysicalBodies.reach(settling));
+          if (bound.settled.size < simulated) stepped = true;
           assertPhysicalReturnPath(owned, bound, tick, "after");
           for (const body of owned.bodies)
             for (const segment of body.profile.segments) {

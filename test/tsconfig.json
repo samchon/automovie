@@ -11,6 +11,7 @@
       "node"
     ],
     "paths": {
+      "@automovie/motions": ["./node_modules/@automovie/motions"],
       "#production-check-entry": [
         "../packages/cli/src/production/internal/importProductionCheckEntry.mts"
       ],

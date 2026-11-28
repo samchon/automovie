@@ -38,8 +38,11 @@ import { samplePhysicalTrackingTarget } from "./samplePhysicalTrackingTarget";
  * Every rule reads the run's own state at cached frames and substep starts,
  * never a later input, and a checkpoint carries the held poses and the
  * stillness counts, so a resumed run repeats a continuous one bit for bit. A
- * substep after whose wake check every body is settled needs no solver: the
- * simulation skips it, which ends a settled film's budget early.
+ * substep after whose wake check every simulated body is settled integrates
+ * no dynamic body: with no kinematic body the simulation skips it whole, and
+ * a kinematic body is still tracked and moved there, waking any settled body
+ * its bounds reach, without counting the substep as solved. Either ends a
+ * settled film's budget early.
  */
 export namespace settlePhysicalBodies {
   /*
@@ -71,6 +74,14 @@ export namespace settlePhysicalBodies {
      * The run's recovery state by body.
      */
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>;
+
+    /*
+     * Settled bodies' collider bounds by collider handle, each read once after
+     * its body settles and dropped when it wakes. A settled collider does not
+     * move, so these are the bounds it would read, and a resumed run, which
+     * starts with none, reads the same ones again.
+     */
+    bounds: Map<number, IAutoMoviePhysicalShapeBounds.IResult>;
   }
 
   /*
@@ -87,7 +98,7 @@ export namespace settlePhysicalBodies {
     const { input, bound }: IContext = context;
     if (bound.settled.size === 0) return;
     rouse(
-      bound,
+      context,
       input.bodies
         .filter(
           (body: IAutoMoviePhysicalSimulationInput.IBody): boolean =>
@@ -141,7 +152,7 @@ export namespace settlePhysicalBodies {
       }
     }
     rouse(
-      bound,
+      context,
       [...bound.settled.keys()].filter((id: string): boolean => woken.has(id)),
     );
   }
@@ -330,7 +341,11 @@ export namespace settlePhysicalBodies {
    * reads no motion, and the inverse inertia is frozen as prediction freezes a
    * dynamic body's, which matters when the body wakes after prediction.
    */
-  function rouse(bound: Bound, ids: readonly string[]): void {
+  function rouse(context: IContext, ids: readonly string[]): void {
+    const { bound }: IContext = context;
+    for (const collider of context.world.colliders)
+      if (ids.includes(bound.colliders.get(collider.handle)?.body ?? ""))
+        context.bounds.delete(collider.handle);
     for (const id of ids) {
       for (const [bone, state] of Object.entries(bound.settled.get(id)!)) {
         const rigid: AutoMovieEngineXpbdBody = bound.bodies.get(
@@ -350,7 +365,9 @@ export namespace settlePhysicalBodies {
   }
 
   /*
-   * Every collider but the floor's, in creation order.
+   * Every collider but the floor's, in creation order. A settled body's
+   * colliders keep the bounds first read after it settled (`IContext.bounds`);
+   * every other collider's are read at its current pose.
    */
   function boxes(context: IContext): IBox[] {
     const out: IBox[] = [];
@@ -358,7 +375,14 @@ export namespace settlePhysicalBodies {
       const owner: string | null =
         context.bound.colliders.get(collider.handle)?.body ?? null;
       if (owner === "floor") continue;
-      out.push({ owner, rigid: collider.body, box: collider.bounds() });
+      let box: IAutoMoviePhysicalShapeBounds.IResult | undefined =
+        context.bounds.get(collider.handle);
+      if (box === undefined) {
+        box = collider.bounds();
+        if (owner !== null && context.bound.settled.has(owner))
+          context.bounds.set(collider.handle, box);
+      }
+      out.push({ owner, rigid: collider.body, box });
     }
     return out;
   }

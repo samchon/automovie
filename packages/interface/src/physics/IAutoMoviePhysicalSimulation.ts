@@ -29,8 +29,9 @@ export interface IAutoMoviePhysicalSimulation {
   /**
    * Fixed output intervals the solver recomputed in the run creating this
    * instance, excluding reused intervals. Each counts once despite native
-   * substeps. An interval through which every body stays settled repeats the
-   * held poses without the solver and does not count
+   * substeps. An interval through which every simulated body stays settled
+   * integrates no dynamic body and does not count, even while kinematic bodies
+   * follow their targets through it
    * (`IAutoMoviePhysicalSimulationInput.IInput.settleSeconds`). Exact-identity
    * reuse returns the previous instance and its original count.
    */

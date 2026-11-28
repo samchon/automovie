@@ -285,9 +285,9 @@ export async function test_render_scene_camera_near_surface(): Promise<void> {
       offsets.length,
     );
     mesh.name = name;
-    offsets.forEach((x: number, index: number): void =>
-      mesh.setMatrixAt(index, new THREE.Matrix4().makeTranslation(x, 0, z)),
-    );
+    offsets.forEach((x: number, index: number): void => {
+      mesh.setMatrixAt(index, new THREE.Matrix4().makeTranslation(x, 0, z));
+    });
     return mesh;
   }
 }

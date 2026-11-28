@@ -212,6 +212,11 @@ export class AutoMovieEngineXpbdWorld {
    * velocity pass and finally the joint motors over each articulation. The step
    * keeps the contacts it found for the readers until the next step.
    *
+   * A step with no dynamic body after the prediction only moves the kinematic
+   * bodies to their set poses and finds no contacts: a pair responds only with
+   * a dynamic body in it, and every later pass moves only dynamic bodies, so
+   * the step skips them.
+   *
    * @param filter Whether two colliders may touch; every pair when absent.
    * @param predicted Called once every body stands at its predicted pose and
    *   before contacts are detected there, so a caller may make a kinematic body
@@ -228,6 +233,15 @@ export class AutoMovieEngineXpbdWorld {
       if (body.dynamic) body.freezeInverseInertia();
     }
     predicted?.();
+    if (
+      !this.bodies.some(
+        (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
+      )
+    ) {
+      this.found = [];
+      this.rootTasks.clear();
+      return;
+    }
     this.found = AutoMovieEngineXpbdWorld.detect(
       this.colliders,
       (

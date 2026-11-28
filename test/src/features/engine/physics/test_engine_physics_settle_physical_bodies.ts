@@ -47,6 +47,12 @@ const DURATION: number = 2;
  *    one substep of the strike, so waking on the substep's starting poses left
  *    it kinematic for that substep: the twin rebounded from it as from a wall
  *    and it moved 0.45 mm.
+ * 7. Beside a kinematic arm that holds still and then sweeps into it, the unturned
+ *    box settles and holds; the solver stops counting intervals once only the
+ *    arm moves, though the arm keeps moving; the arm's bounds wake the box,
+ *    which it pushes aside; and a later blow resumed from that run's checkpoint
+ *    inside the settled span equals the fresh run bit for bit. Before kinematic
+ *    bodies were exempt, the arm kept every interval solved.
  */
 export async function test_engine_physics_settle_physical_bodies(): Promise<void> {
   const count: number = DURATION * 120;
@@ -54,11 +60,15 @@ export async function test_engine_physics_settle_physical_bodies(): Promise<void
   const settled: IAutoMoviePhysicalSimulation = await Simulation.compute(input);
   const frames: IAutoMoviePhysicalFrame[] = settled.cache.frames;
   const held: number = firstHeld(frames);
-  const floor: IAutoMovieContactReceipt | undefined =
-    settled.cache.contacts.findLast(
-      (receipt: IAutoMovieContactReceipt): boolean =>
-        receipt.a.body === "floor" || receipt.b.body === "floor",
-    );
+  // The last floor contact, read back from the end of the receipts.
+  let floor: IAutoMovieContactReceipt | undefined;
+  for (let i: number = settled.cache.contacts.length - 1; i >= 0; --i) {
+    const receipt: IAutoMovieContactReceipt = settled.cache.contacts[i]!;
+    if (receipt.a.body === "floor" || receipt.b.body === "floor") {
+      floor = receipt;
+      break;
+    }
+  }
   const record: IAutoMoviePhysicalSegmentState = box(frames[count]!);
   TestValidator.equals(
     "a still box holds its pose, its contact and ends its solver steps early",
@@ -164,6 +174,76 @@ export async function test_engine_physics_settle_physical_bodies(): Promise<void
       Math.abs(box(asleep[200]!).position.x - box(awake[200]!).position.x) <
         0.02,
   );
+
+  // 7.
+  const sweep: IAutoMoviePhysicalSimulationInput.IInput = swept();
+  const swung: IAutoMoviePhysicalSimulation = await Simulation.compute(sweep);
+  const nudged: IAutoMoviePhysicalSimulationInput.IInput =
+    structuredClone(sweep);
+  nudged.impulses.push({
+    step: 230,
+    body: "box",
+    bone: "root",
+    point: { x: 0, y: 0.1, z: 0 },
+    impulse: { x: 0, y: 0, z: 0.5 },
+  });
+  const fresh: IAutoMoviePhysicalSimulation = await Simulation.compute(nudged);
+  const continued: IAutoMoviePhysicalSimulation = await Simulation.compute(
+    nudged,
+    swung,
+  );
+  const frames7: IAutoMoviePhysicalFrame[] = swung.cache.frames;
+  TestValidator.equals(
+    "a kinematic arm neither keeps the solver running nor misses a settled box",
+    {
+      held:
+        JSON.stringify(box(frames7[120]!)) ===
+        JSON.stringify(box(frames7[200]!)),
+      solved: swung.recomputedSteps < count,
+      woken: box(frames7[count]!).position.x > 0.1,
+      resumed: continued.recomputedSteps < fresh.recomputedSteps,
+      frames: JSON.stringify(continued.cache.frames),
+      contacts: JSON.stringify(continued.cache.contacts),
+    },
+    {
+      held: true,
+      solved: true,
+      woken: true,
+      resumed: true,
+      frames: JSON.stringify(fresh.cache.frames),
+      contacts: JSON.stringify(fresh.cache.contacts),
+    },
+  );
+}
+
+/**
+ * The unturned box's scene with a kinematic 0.4 m arm at its height 1 m to its
+ * left, which holds still until 1 s and then sweeps right at 1 m/s, meeting the
+ * settled box at 1.7 s.
+ */
+function swept(): IAutoMoviePhysicalSimulationInput.IInput {
+  const input: IAutoMoviePhysicalSimulationInput.IInput = scene(0);
+  const arm: P = structuredClone(input.bodies[0]!.profile);
+  arm.id = "arm";
+  const shape: P["segments"][number]["shapes"][number] =
+    arm.segments[0]!.shapes[0]!;
+  if (shape.kind === "box") shape.halfExtents = { x: 0.2, y: 0.05, z: 0.05 };
+  const body: IAutoMoviePhysicalSimulationInput.IBody = PhysicalFixtures.body(
+    "arm",
+    arm,
+    DURATION,
+  );
+  body.mode = { kind: "kinematic" };
+  body.targets.forEach(
+    (target: IAutoMoviePhysicalSimulationInput.ITarget, step: number): void => {
+      target.segments.root = {
+        position: { x: -1 + Math.max(0, step / 120 - 1), y: 0.1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      };
+    },
+  );
+  input.bodies.push(body);
+  return input;
 }
 
 /**

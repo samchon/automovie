@@ -238,7 +238,7 @@ function landing(
 }
 
 /** Mix sample rate of every rendered plan. */
-const SAMPLE_RATE: number = 48_000;
+const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
 
 function node(
   id: string,

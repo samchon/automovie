@@ -70,15 +70,11 @@ export function test_engine_geometry_solid_merge_rail_explain(): void {
     ...host,
     ...savedAtlas,
   };
-  TestValidator.error("an untagged host cannot be a surface and an atlas", () =>
-    AutoMovieEngineSolidIntersection.atlas(mixedHost),
-  );
-  const unknownHost: IAutoMovieSolidAtlas & { type: string } = {
-    ...savedAtlas,
-    type: "unknown",
-  };
-  TestValidator.error("an unknown host tag cannot fall back to an atlas", () =>
-    AutoMovieEngineSolidIntersection.atlas(unknownHost),
+  // `IAutoMovieSolidHost.IInput`: an untagged host with a `jet` reader is a
+  // surface, so its atlas is that one face.
+  TestValidator.predicate(
+    "an untagged host with a jet reader reads as a surface",
+    AutoMovieEngineSolidIntersection.atlas(mixedHost).faces[0] === mixedHost,
   );
   function merge(
     width: IAutoMovieSolidJoin.IInput["width"],

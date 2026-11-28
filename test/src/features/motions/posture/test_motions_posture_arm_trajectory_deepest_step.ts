@@ -123,8 +123,6 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
       lower: turn,
       wrist: p,
       hand: turn,
-      centre: p,
-      radius: 0,
     };
   }
   const link: HumanArmTrajectoryLinks.ILink = {
@@ -135,6 +133,8 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
     radius: 0,
     reach: 0,
     offset: 0,
+    // The probe alone is read: the part places no collider solids.
+    solids: [],
   };
   function step(
     from: IAutoMovieVector3,
