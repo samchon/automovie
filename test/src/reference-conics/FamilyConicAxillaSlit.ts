@@ -5,7 +5,7 @@ import {
 } from "@automovie/human";
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-/*
+/**
  * The reference's armpit slit, read for the observers that measure the armscye against it; the figure cuts no slit
  * (`AutoMovieHumanF1`, the arm's port). f1's axilla tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
