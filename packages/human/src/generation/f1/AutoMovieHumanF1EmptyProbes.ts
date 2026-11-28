@@ -19,7 +19,7 @@ const FINGERS: readonly string[] = [
 
 /**
  * What f1's empty probes are read from (`AutoMovieHumanEmptyProbes.list`): its
- * stored cutters (the armpit's slit, each ear's bowl and each nostril), its leg
+ * stored cutters (each ear's bowl and each nostril), its leg
  * family, whose twin is the other leg, and its four fingers across the hand.
  * The thumb stands apart from the fingers and its web is not a gap between
  * parallel walls, and f1's mouth is a height field over the trunk's wall with

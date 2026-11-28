@@ -130,9 +130,6 @@ export namespace IAutoMovieHumanF1 {
     /** The antihelix's tube at the pose. */
     antihelix: IAutoMovieHumanConicLoft.IFamily;
 
-    /** The armpit's slit cutter at the pose, as stored. */
-    axilla: IAutoMovieHumanConicLoft.IFamily;
-
     /** The ear's bowl cutter at the pose, as stored. */
     concha: IAutoMovieHumanConicLoft.IFamily;
 
@@ -226,9 +223,9 @@ export namespace IAutoMovieHumanF1 {
   };
 
   /**
-   * Every stored cutter of the figure: the armpit's slit, each ear's bowl and
-   * each nostril are lofts cut out of the skin (`construction`), so `FAMILIES`
-   * does not hold them. Each is listed as stored, with `cut`, the family the
+   * Every stored cutter of the figure: each ear's bowl and each nostril are
+   * lofts cut out of the skin (`construction`), so `FAMILIES` does not hold
+   * them. Each is listed as stored, with `cut`, the family the
    * figure lofts from it: the nostril is drawn in by its rim and spread past
    * its mouth (`drawnIn`, `spreadOut`), the others are cut as stored. A reader
    * that changes a cutter's stored fields reads through `cut` the wall the

@@ -1,3 +1,4 @@
+import { FamilyConicAxillaSlit } from "./FamilyConicAxillaSlit";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
@@ -1040,7 +1041,7 @@ namespace FamilyConicArmscyeRule {
             }
       return best.owner;
     }
-    const fold: V[] = (pose === "reference" ? AutoMovieHumanF1.CUTTERS[0]!.family : AutoMovieHumanF1.assemble(HANGING).axilla).centres.map((c): V => [c[0], c[1], c[2]]);
+    const fold: V[] = (pose === "reference" ? FamilyConicAxillaSlit : P.place(FamilyConicAxillaSlit, P.frames(HANGING))).centres.map((c): V => [c[0], c[1], c[2]]);
     function foldAt(p: V): { z: number; distance: number } {
       let best: { z: number; distance: number } = { z: NaN, distance: Infinity };
       for (let i: number = 0; i + 1 < fold.length; ++i) {
@@ -1341,7 +1342,7 @@ namespace FamilyConicArmscyeRule {
 
   /** The axilla's slit as its cutter's skin at the reference pose: the cutter lofted at 21 stations, 36 phases each. */
   function slitSkin(): V[] {
-    const cutter: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.CUTTERS[0]!.family;
+    const cutter: IAutoMovieHumanConicLoft.IFamily = FamilyConicAxillaSlit;
     const at = (i: number): number => cutter.knots[0]! + ((cutter.knots[cutter.knots.length - 1]! - cutter.knots[0]!) * i) / 20;
     const cutterLoft = H.create({ ...cutter, tips: undefined, reliefs: undefined }, cutter.knots.length >= 2 ? Array.from({ length: 21 }, (_: unknown, i: number): number => at(i)) : cutter.knots);
     const slit: V[] = [];
@@ -1803,7 +1804,7 @@ namespace FamilyConicArmscyeRule {
    * volume is its tube between its first and last knots.
    */
   function cutterVolume(): (p: V) => boolean {
-    const cutter: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.CUTTERS[0]!.family;
+    const cutter: IAutoMovieHumanConicLoft.IFamily = FamilyConicAxillaSlit;
     const axis: IAxis = H.axis(cutter);
     const stations: number[] = [];
     for (let s: number = cutter.knots[0]!; s <= cutter.knots.at(-1)!; s += 0.5) stations.push(s);
@@ -2358,7 +2359,7 @@ namespace FamilyConicArmscyeRule {
   /** Where a point stands in the trunk's chart and against the axillary fold's line, for a report. */
   function where3(p: V): string {
     const c = trunkChart()(p);
-    const fold: V[] = AutoMovieHumanF1.CUTTERS[0]!.family.centres.map((q): V => [q[0], q[1], q[2]]);
+    const fold: V[] = FamilyConicAxillaSlit.centres.map((q): V => [q[0], q[1], q[2]]);
     let distance: number = Infinity;
     for (let i: number = 0; i + 1 < fold.length; ++i) {
       const e: V = sub(fold[i + 1]!, fold[i]!);

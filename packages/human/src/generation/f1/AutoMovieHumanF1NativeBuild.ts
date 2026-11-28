@@ -443,14 +443,6 @@ export namespace AutoMovieHumanF1NativeBuild {
       original.concha,
       bone.concha,
     );
-    const axilla: IAutoMovieHumanConicLoft.IFamily = make(
-      original.axilla,
-      bone.axilla,
-      (): AutoMovieVector2Tuple => ratio(fullFields.roots.arm, zero.roots.arm),
-      rootPrepared
-        .get(original.body.arm.name)!
-        .cutterAxis(H.axis(original.axilla)),
-    );
     const nostril: IAutoMovieHumanConicLoft.IFamily = make(
       original.nostril,
       bone.nostril,
@@ -525,7 +517,6 @@ export namespace AutoMovieHumanF1NativeBuild {
         digits,
         helix,
         antihelix,
-        axilla,
         concha,
         nostril,
         roots,
@@ -542,7 +533,6 @@ export namespace AutoMovieHumanF1NativeBuild {
               digit: IAutoMovieHumanF1.IDigit,
             ): IAutoMovieHumanConicLoft.IFamily => digit.family,
           ),
-          axilla,
           concha,
           nostril,
         ],

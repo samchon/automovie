@@ -53,9 +53,7 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  *
  * `--measure` writes `measures.txt`, the joints' premises read on the lofted
  * walls at both poses, nothing realized: the thumb capsule's seed line against
- * the hand's wall, the axilla cutter's seed line against the arm's and the
- * trunk's walls (the band it is sought on spans between the two and exists only
- * in a realization), the leg's first ring against the trunk's end ring, and the
+ * the hand's wall, the leg's first ring against the trunk's end ring, and the
  * arm's first sections against the armscye's plane. A signed distance is read
  * in the wall's own section: the point's distance from the course less the
  * wall's along the same ray, positive outside. The arm rings also use a control
@@ -141,7 +139,6 @@ namespace FamilyConicNeutral {
         [
           AutoMovieHumanF1.sourceScope(neutral, "trunk").family,
           AutoMovieHumanF1.sourceScope(neutral, "arm").family,
-          neutral.axilla,
         ].map((family) => [family.name, family]),
       );
       await fs.mkdir(output, { recursive: true });
@@ -763,31 +760,6 @@ namespace FamilyConicNeutral {
           0,
         ),
         hand,
-      );
-    }
-
-    // The axilla: its cutter's seed line, phase 4.6173, shares 0.613 to 0.669 of its stations and 20 mm either side, against the arm's wall
-    // and the trunk's; the seed is sought on the band between them.
-    lines.push(
-      "",
-      "axilla (`cut.axilla`): the cutter's station line at phase 4.6173, cutter station: signed distance from the arm's wall and from the trunk's (the seed is sought at stations 58.5 to 62.5)",
-    );
-    for (const [pose, placed] of poses) {
-      const cutter: IWall = wall(placed.axilla);
-      const points: [number, number[] | string][] = line(
-        cutter.chain,
-        [40, 50, 58.5, 60.5, 62.5, 70, 77],
-        4.6173,
-      );
-      along(
-        pose + ", arm",
-        points,
-        wall({ ...placed.body.arm, tips: undefined, reliefs: undefined }),
-      );
-      along(
-        pose + ", trunk",
-        points,
-        wall({ ...placed.body.trunk, tips: undefined }),
       );
     }
 

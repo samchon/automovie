@@ -401,28 +401,24 @@ export namespace AutoMovieHumanF1NativeRoots {
       seed: IAutoMovieHumanF1NativeRoot.ISeed,
       hostFace: string,
     ): IAutoMovieConstructionSeed {
-      const port: string = family.name.startsWith(original.axilla.name)
-        ? original.body.arm.name +
-          (family.name.endsWith(".mirror") ? ".mirror" : "")
-        : family.name.startsWith(original.nostril.name)
-          ? original.body.nose.name
-          : "";
       const spec: IAutoMovieHumanF1NativeRoot.IRootSpec | undefined =
-        rootPorts.get(port);
+        family.name.startsWith(original.nostril.name)
+          ? rootPorts.get(original.body.nose.name)
+          : undefined;
       const before: IAutoMovieViewPart | undefined = originals.get(family.name);
-      if (spec === undefined || before === undefined)
+      const host: IAutoMovieHumanConicLoft.IFamily | undefined =
+        generated.get("nose");
+      if (spec === undefined || before === undefined || host === undefined)
         throw new Error(
           "dependent cutter has no shared original root/source: " + family.name,
         );
-      const host: IAutoMovieHumanConicLoft.IFamily | undefined =
-        port === original.body.nose.name ? generated.get("nose") : undefined;
       const result: Contact.IResult = Contact.create(
         spec,
         before,
         H.source(family),
         seed,
         hostFace,
-        host === undefined ? undefined : H.source(host),
+        H.source(host),
       );
       seedControls.set(family.name, result.observation);
       return result.seed;
