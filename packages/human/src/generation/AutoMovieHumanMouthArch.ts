@@ -182,7 +182,7 @@ export namespace AutoMovieHumanMouthArch {
   ): IStep {
     const steps: number = 2000;
     const half: number = a.width / 2;
-    const at = (lateral: number): IStep => {
+    function at(lateral: number): IStep {
       const h: number = half / steps;
       const l0: number = Math.max(0, lateral - h);
       const l1: number = Math.min(half, lateral + h);
@@ -200,7 +200,7 @@ export namespace AutoMovieHumanMouthArch {
         along,
         out,
       };
-    };
+    }
     let travelled: number = 0;
     let previous: IStep = at(0);
     for (let i: number = 1; i <= steps; i++) {

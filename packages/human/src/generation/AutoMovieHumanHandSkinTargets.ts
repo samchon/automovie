@@ -57,10 +57,10 @@ export namespace AutoMovieHumanHandSkinTargets {
     makeArm: IAutoMovieHumanHandSkinTargets.SkinTargetsMakeArm,
     key: string,
   ): IAutoMovieHumanHandSkinTargets.ISkinTargetsResult {
-    const found: { breadth: number; girth: number } | undefined =
+    const found: ISkinTargetsFound | undefined =
       TARGETS.get(key);
     if (found !== undefined) return found;
-    const targets: { breadth: number; girth: number } = {
+    const targets: ISkinTargets = {
       breadth: given.breadth,
       girth: circumference,
     };
@@ -74,8 +74,9 @@ export namespace AutoMovieHumanHandSkinTargets {
         targets,
         calibration.diagnostics,
       );
-      const map = (q: readonly [number, number, number]): Vec3 =>
-        AutoMovieHumanHandSkinTargetsData.handPoint(q, measures, law.wrist);
+      function map(q: readonly [number, number, number]): Vec3 {
+        return AutoMovieHumanHandSkinTargetsData.handPoint(q, measures, law.wrist);
+      }
       const fingers: IAutoMovieHumanHandFinger[] = AutoMovieHumanHandSkinTargetsData.digitsOf(
         hand,
         measures,
@@ -139,7 +140,13 @@ export namespace AutoMovieHumanHandSkinTargets {
   /*
    * Knuckle targets already solved, by side and hand inputs.
    */
-  const TARGETS: Map<string, { breadth: number; girth: number }> = new Map();
+  const TARGETS: Map<string, ITargetsEntry> = new Map();
+
+  interface ISkinTargetsFound { breadth: number; girth: number }
+
+  interface ISkinTargets { breadth: number; girth: number }
+
+  interface ITargetsEntry { breadth: number; girth: number }
 }
 
 type Vec3 = AutoMovieVector3Tuple;

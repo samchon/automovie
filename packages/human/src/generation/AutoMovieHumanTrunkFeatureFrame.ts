@@ -115,11 +115,13 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
   export function mirror(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    const flip = (v: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+    function flip(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      return [
       v[0],
       v[1],
       -v[2],
     ];
+    }
 
     return {
       origin: flip(frame.origin),

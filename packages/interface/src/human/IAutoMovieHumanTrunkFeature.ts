@@ -26,7 +26,19 @@ export interface IAutoMovieHumanTrunkFeature {
    * The footprint's extents in the frame's plane: `u` from the first to the
    * second, `v` likewise, mm.
    */
-  reach: {
+  reach: IAutoMovieHumanTrunkFeature.IReach;
+
+  /**
+   * The footprint's centre of height: the place the height reaches its extreme,
+   * `[u, v]`, mm.
+   */
+  apex: [number, number];
+}
+
+/** Named shapes of `IAutoMovieHumanTrunkFeature`. */
+export namespace IAutoMovieHumanTrunkFeature {
+  /** The `reach` of `IAutoMovieHumanTrunkFeature`. */
+  export interface IReach {
     /**
      * Lower and upper lateral footprint coordinates in the feature's frame,
      * millimetres.
@@ -37,11 +49,5 @@ export interface IAutoMovieHumanTrunkFeature {
      * millimetres.
      */
     v: [number, number];
-  };
-
-  /**
-   * The footprint's centre of height: the place the height reaches its extreme,
-   * `[u, v]`, mm.
-   */
-  apex: [number, number];
+  }
 }

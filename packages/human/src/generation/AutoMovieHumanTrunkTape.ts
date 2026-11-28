@@ -8,6 +8,7 @@ import {
 import type {
   IAutoMovieConstructionView,
   IAutoMovieHumanTrunkTape,
+  IAutoMovieResult,
   IAutoMovieViewCurves,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
@@ -51,23 +52,25 @@ export namespace AutoMovieHumanTrunkTape {
     name: string,
     records: IAutoMovieHumanTrunkTape.ParentRecords,
   ): NonNullable<IAutoMovieHumanTrunkTape.IInput["parents"]>[number] {
-    return typeof records === "string"
-      ? { name, points: records }
-      : {
-          name,
-          points: records.map(
-            (row: { point: [number, number] }): [number, number] => row.point,
-          ),
-          provenance: records.map(
-            (row: {
-              station: number;
-              phase: number;
-            }): { station: number; phase: number } => ({
-              station: row.station,
-              phase: row.phase,
-            }),
-          ),
-        };
+    if (!records.success) return { name, points: records };
+    return {
+      name,
+      points: {
+        success: true,
+        value: records.value.map(
+          (row: IAutoMovieHumanTrunkTape.IParentRecordsItem): [number, number] =>
+            row.point,
+        ),
+      },
+      provenance: records.value.map(
+        (
+          row: IAutoMovieHumanTrunkTape.IParentRecordsItem,
+        ): IAutoMovieHumanTrunkTape.IInputParentProvenanceItem => ({
+          station: row.station,
+          phase: row.phase,
+        }),
+      ),
+    };
   }
 
   /**
@@ -99,10 +102,10 @@ export namespace AutoMovieHumanTrunkTape {
     const cuts: [number, number][] = [];
     const owners: Map<
       [number, number],
-      { owner: string; station?: number; phase?: number }
+      ISolveOwnersEntry
     > = new Map();
     for (const parent of input.parents ?? []) {
-      if (typeof parent.points === "string")
+      if (!parent.points.success)
         return {
           shoulder: null,
           diagnostics: [
@@ -110,13 +113,15 @@ export namespace AutoMovieHumanTrunkTape {
               producer: input.producer,
               level: 2,
               contract: "parent tape cut",
-              detail: `${parent.name}: ${parent.points}`,
+              detail: `${parent.name}: ${parent.points.reason}`,
             },
           ],
         };
+      const points: readonly [number, number][] = parent.points.value;
       if (
-        parent.points.some(
-          (point: readonly number[]): boolean => !point.every(Number.isFinite),
+        points.some(
+          (point: readonly number[]): boolean =>
+            point.some((x: number): boolean => Math.abs(x) === Infinity),
         )
       )
         return {
@@ -126,24 +131,24 @@ export namespace AutoMovieHumanTrunkTape {
               producer: input.producer,
               level: 2,
               contract: "parent tape cut",
-              detail: `${parent.name}: nonfinite original cut point`,
+              detail: `${parent.name}: overflowed original cut point`,
             },
           ],
         };
-      cuts.push(...parent.points);
-      parent.points.forEach((point: [number, number], index: number): void => {
-        const source: { station: number; phase: number } | undefined =
+      cuts.push(...points);
+      points.forEach((point: [number, number], index: number): void => {
+        const source: ISolveSource | undefined =
           parent.provenance?.[index];
         owners.set(point, { owner: parent.name, ...source });
       });
     }
     for (const mass of input.masses) {
-      const points: [number, number][] | string = cut(
+      const points: IAutoMovieResult<[number, number][]> = cut(
         mass,
         input.plane.y,
         owners,
       );
-      if (typeof points === "string")
+      if (!points.success)
         return {
           shoulder: null,
           diagnostics: [
@@ -151,11 +156,11 @@ export namespace AutoMovieHumanTrunkTape {
               producer: input.producer,
               level: 2,
               contract: "source tape cut",
-              detail: points,
+              detail: points.reason,
             },
           ],
         };
-      cuts.push(...points);
+      cuts.push(...points.value);
     }
     function sectionPoints(r: number): [number, number][] {
       const section: IAutoMovieViewSection.ISection = input.plane.section(r);
@@ -179,13 +184,13 @@ export namespace AutoMovieHumanTrunkTape {
       if (retained !== undefined) return retained;
       const points: [number, number][] = [];
       for (const parent of input.parentsAt?.(r) ?? []) {
-        if (typeof parent.points === "string") {
-          unavailable = `${parent.name}: ${parent.points}`;
+        if (!parent.points.success) {
+          unavailable = `${parent.name}: ${parent.points.reason}`;
           return [];
         }
-        for (const [index, point] of parent.points.entries()) {
-          if (!point.every(Number.isFinite)) {
-            unavailable = `${parent.name}: nonfinite coupled original cut`;
+        for (const [index, point] of parent.points.value.entries()) {
+          if (point.some((x: number): boolean => Math.abs(x) === Infinity)) {
+            unavailable = `${parent.name}: overflowed coupled original cut`;
             return [];
           }
           points.push(point);
@@ -219,7 +224,7 @@ export namespace AutoMovieHumanTrunkTape {
     const low: number = perimeter(lo);
     const high: number = perimeter(hi);
     if (unavailable !== undefined) return parentError();
-    if (![low, high, input.tape].every(Number.isFinite))
+    if (Math.abs(low) === Infinity || Math.abs(high) === Infinity)
       return {
         shoulder: null,
         diagnostics: [
@@ -227,7 +232,7 @@ export namespace AutoMovieHumanTrunkTape {
             producer: input.producer,
             level: 2,
             contract: "source tape reach",
-            detail: `nonfinite sampled-hull reach [${low}, ${high}] or tape ${input.tape} mm at ${input.plane.y} mm`,
+            detail: `overflowed sampled-hull reach [${low}, ${high}] for tape ${input.tape} mm at ${input.plane.y} mm`,
           },
         ],
       };
@@ -235,12 +240,7 @@ export namespace AutoMovieHumanTrunkTape {
       const base: [number, number][] = sectionPoints(lo);
       const boundary: [number, number][] = [];
       hull([...base, ...cuts, ...additional(lo)], boundary);
-      const witness: {
-        point: [number, number];
-        owner: string;
-        station?: number;
-        phase?: number;
-      }[] = boundary.map(
+      const witness: ISolveWitnessItem[] = boundary.map(
         (
           point: [number, number],
         ): {
@@ -277,12 +277,14 @@ export namespace AutoMovieHumanTrunkTape {
       1e-6,
       100,
     );
-    const residual: number = r === null ? NaN : perimeter(r) - input.tape;
+    const residual: number | null =
+      r === null ? null : perimeter(r) - input.tape;
     if (unavailable !== undefined) return parentError();
     if (
       r === null ||
-      !Number.isFinite(r) ||
-      !Number.isFinite(residual) ||
+      residual === null ||
+      Math.abs(r) === Infinity ||
+      Math.abs(residual) === Infinity ||
       Math.abs(residual) > 1e-6
     )
       return {
@@ -313,9 +315,9 @@ export namespace AutoMovieHumanTrunkTape {
     y: number,
     owners: Map<
       [number, number],
-      { owner: string; station?: number; phase?: number }
+      ICutOwnersEntry
     >,
-  ): [number, number][] | string {
+  ): IAutoMovieResult<[number, number][]> {
     const out: [number, number][] = [];
     const axis: IAutoMovieConstructionView["axis"] = mass.view.axis;
     if (
@@ -328,16 +330,16 @@ export namespace AutoMovieHumanTrunkTape {
       Math.abs(axis.v.z) !== 1 ||
       Math.abs(axis.origin.y * 1000 - y) > ON_PLANE
     )
-      return `${mass.part.name}: tape needs the actual fixed AP chart at the common generating level`;
+      return fail(`${mass.part.name}: tape needs the actual fixed AP chart at the common generating level`);
     const prepared: IAutoMovieViewCurves.IResult = AutoMovieEngineViewCurves.create(
       mass.part,
     );
     if (prepared.diagnostics.length !== 0)
-      return `${mass.part.name}: ${JSON.stringify(prepared.diagnostics)}`;
+      return fail(`${mass.part.name}: ${JSON.stringify(prepared.diagnostics)}`);
     for (const curve of prepared.curves) {
       if (!curve.name.startsWith("side.")) continue;
       if (curve.outline === null)
-        return `${mass.part.name}: unavailable original tape edge ${curve.name}`;
+        return fail(`${mass.part.name}: unavailable original tape edge ${curve.name}`);
       const [s0, s1]: readonly [number, number] = curve.outline.domain;
       const stations: Set<number> = new Set([
         ...curve.outline.knots.map(
@@ -348,9 +350,11 @@ export namespace AutoMovieHumanTrunkTape {
       for (let sample: number = 0; sample <= LINE_SAMPLES; sample++)
         stations.add(s0 + ((s1 - s0) * sample) / LINE_SAMPLES);
       for (const station of stations) {
-        const point: IAutoMovieViewCurves.IReading | string =
+        const pointResult: ReturnType<typeof AutoMovieEngineViewCurves.at> =
           AutoMovieEngineViewCurves.at(curve, mass.part.axis, station);
-        if (typeof point === "string") return `${mass.part.name}: ${point}`;
+        if (!pointResult.success)
+          return fail(`${mass.part.name}: ${pointResult.reason}`);
+        const point: typeof pointResult.value = pointResult.value;
         const position: [number, number] = [point.point[0], point.point[2]];
         out.push(position);
         owners.set(position, {
@@ -361,7 +365,7 @@ export namespace AutoMovieHumanTrunkTape {
         });
       }
     }
-    return out;
+    return { success: true, value: out };
   }
 
   /*
@@ -394,4 +398,24 @@ export namespace AutoMovieHumanTrunkTape {
     vertices?.push(...boundary);
     return AutoMovieEnginePlanarHull.boundaryLength(boundary, 0, 1);
   }
+
+  interface ISolveOwnersEntry { owner: string; station?: number; phase?: number }
+
+  interface ISolveSource { station: number; phase: number }
+
+  interface ISolveWitnessItem {
+    point: [number, number];
+    owner: string;
+    station?: number;
+    phase?: number;
+  }
+
+  interface ICutOwnersEntry { owner: string; station?: number; phase?: number }
+}
+
+/*
+ * A refused tape cut with its reason.
+ */
+function fail(reason: string): IAutoMovieResult.IFailure {
+  return { success: false, reason };
 }

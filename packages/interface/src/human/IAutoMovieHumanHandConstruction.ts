@@ -19,73 +19,11 @@ export namespace IAutoMovieHumanHandConstruction {
   /** Authored fixed contour topology before JSON tuple and literal restoration. */
   export interface IFixedContourInput {
     /** Physical original section coordinates and their closed coefficient loops. */
-    sections: {
-      /**
-       * Physical coordinate of this section or event along the original source
-       * axis, millimetres.
-       */
-      coordinateMm: number;
-      /**
-       * Ordered section boundary loops, retaining the original component
-       * correspondence and orientation.
-       */
-      loops: {
-        /**
-         * Closed source curve in its declared section chart; coefficient and
-         * derivative units follow that curve's parameter.
-         */
-        curve: IAutoMovieHumanHandPalm.IFixedCurveInput;
-        /**
-         * Signed loop winding in its section plane; the contour builder admits
-         * the supported orientation.
-         */
-        winding: number;
-      }[];
-    }[];
+    sections: IFixedContourInputSection[];
     /** Original section-to-section component incidence. */
     intervals?: IAutoMovieContourLoft64["intervals"];
     /** Observed source events with their physical coordinate and incident loops. */
-    events: {
-      /**
-       * Stable source or geometric-part identity used to join the record to its
-       * consumer.
-       */
-      name: string;
-      /**
-       * Physical coordinate of this section or event along the original source
-       * axis, millimetres.
-       */
-      coordinateMm: number;
-      /**
-       * Source-axis coordinate of the section immediately before the event,
-       * millimetres.
-       */
-      beforeMm: number;
-      /**
-       * Source-axis coordinate of the section immediately after the event,
-       * millimetres.
-       */
-      afterMm: number;
-      /** Indices of the incident loops in the section before this event. */
-      before: number[];
-      /** Indices of the incident loops in the section after this event. */
-      after: number[];
-      /**
-       * Source representation or event kind, restored to the owning contour
-       * contract by the Human builder.
-       */
-      kind: string;
-      /**
-       * Whether this event has the declared regular correspondence between its
-       * incident loops.
-       */
-      regular: boolean;
-      /**
-       * Terminal source point in millimetres, or null when the event has no
-       * terminal point.
-       */
-      terminal: number[] | null;
-    }[];
+    events: IFixedContourInputEvent[];
     /** Original physical chord budget in millimetres. */
     chordToleranceMm: number;
   }
@@ -141,18 +79,7 @@ export namespace IAutoMovieHumanHandConstruction {
     lines: IAutoMovieHumanDigitCentreLine[];
 
     /** The thumb's carpometacarpal and metacarpophalangeal joints, this side. */
-    thumb: {
-      /**
-       * Thumb carpometacarpal joint centre in the body's registered frame,
-       * millimetres.
-       */
-      cmc: AutoMovieVector3Tuple;
-      /**
-       * Thumb metacarpophalangeal joint centre in the body's registered frame,
-       * millimetres.
-       */
-      mcp: AutoMovieVector3Tuple;
-    };
+    thumb: IBuiltThumb;
 
     /** The palm's chain, absent when not lofted. */
     palm: IAutoMovieLoftChain | null;
@@ -168,5 +95,90 @@ export namespace IAutoMovieHumanHandConstruction {
      * lofted.
      */
     nails: IAutoMovieHumanNailWindow[];
+  }
+
+  /** One element of `loops` of one element of `sections` of `IFixedContourInput`. */
+  export interface IFixedContourInputSectionLoop {
+    /**
+     * Closed source curve in its declared section chart; coefficient and
+     * derivative units follow that curve's parameter.
+     */
+    curve: IAutoMovieHumanHandPalm.IFixedCurveInput;
+    /**
+     * Signed loop winding in its section plane; the contour builder admits
+     * the supported orientation.
+     */
+    winding: number;
+  }
+
+  /** One element of `events` of `IFixedContourInput`. */
+  export interface IFixedContourInputEvent {
+    /**
+     * Stable source or geometric-part identity used to join the record to its
+     * consumer.
+     */
+    name: string;
+    /**
+     * Physical coordinate of this section or event along the original source
+     * axis, millimetres.
+     */
+    coordinateMm: number;
+    /**
+     * Source-axis coordinate of the section immediately before the event,
+     * millimetres.
+     */
+    beforeMm: number;
+    /**
+     * Source-axis coordinate of the section immediately after the event,
+     * millimetres.
+     */
+    afterMm: number;
+    /** Indices of the incident loops in the section before this event. */
+    before: number[];
+    /** Indices of the incident loops in the section after this event. */
+    after: number[];
+    /**
+     * Source representation or event kind, restored to the owning contour
+     * contract by the Human builder.
+     */
+    kind: string;
+    /**
+     * Whether this event has the declared regular correspondence between its
+     * incident loops.
+     */
+    regular: boolean;
+    /**
+     * Terminal source point in millimetres, or null when the event has no
+     * terminal point.
+     */
+    terminal: number[] | null;
+  }
+
+  /** The `thumb` of `IBuilt`. */
+  export interface IBuiltThumb {
+    /**
+     * Thumb carpometacarpal joint centre in the body's registered frame,
+     * millimetres.
+     */
+    cmc: AutoMovieVector3Tuple;
+    /**
+     * Thumb metacarpophalangeal joint centre in the body's registered frame,
+     * millimetres.
+     */
+    mcp: AutoMovieVector3Tuple;
+  }
+
+  /** One element of `sections` of `IFixedContourInput`. */
+  export interface IFixedContourInputSection {
+    /**
+     * Physical coordinate of this section or event along the original source
+     * axis, millimetres.
+     */
+    coordinateMm: number;
+    /**
+     * Ordered section boundary loops, retaining the original component
+     * correspondence and orientation.
+     */
+    loops: IFixedContourInputSectionLoop[];
   }
 }

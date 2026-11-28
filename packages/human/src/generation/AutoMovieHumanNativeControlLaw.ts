@@ -23,9 +23,17 @@ export namespace AutoMovieHumanNativeControlLaw {
    * @evidence contracts/development/design.md#prohibited-design-shortcuts A junction never certifies its adjacent interval; nonlinear parameter changes cannot silently weaken the interval arm.
    * @evidence contracts/development/common.md#meaningful-documentation Names the two derivative/domain promises and physical units.
    */
-  export type IProtection =
-    | { type: "interval"; domain: readonly [number, number] }
-    | { type: "junction"; station: number };
+  export type IProtection = IIntervalProtection | IJunctionProtection;
+
+  export interface IIntervalProtection {
+    type: "interval";
+    domain: readonly [number, number];
+  }
+
+  export interface IJunctionProtection {
+    type: "junction";
+    station: number;
+  }
   /**
    * Transform a complete planar original by positive directional scale and centre translation.
    *
@@ -44,10 +52,9 @@ export namespace AutoMovieHumanNativeControlLaw {
     scale: AutoMovieVector2Tuple,
   ): IAutoMovieHumanConicSection.IChain {
     if (
-      ![...centre, ...delta, ...scale].every(Number.isFinite) ||
       !scale.every((value: number): boolean => value > 0)
     )
-      throw new Error("section requires finite coordinates and positive scale");
+      throw new Error("section requires a positive scale");
     if (delta[0] === 0 && delta[1] === 0 && scale[0] === 1 && scale[1] === 1)
       return original;
     return {
@@ -84,10 +91,10 @@ export namespace AutoMovieHumanNativeControlLaw {
     rail: number,
     release: number,
   ): IAutoMovieViewAxis.IAxis {
-    if (!(Number.isFinite(rail) && Number.isFinite(release) && release > rail))
-      throw new Error("root release must follow its finite rail");
+    if (release <= rail)
+      throw new Error("root release must follow its rail");
     if (skin === bone) return skin;
-    const weight = (station: number): readonly [number, number, number] => {
+    function weight(station: number): readonly [number, number, number] {
       if (station <= rail) return [0, 0, 0];
       if (station >= release) return [1, 0, 0];
       const length: number = release - rail;
@@ -97,15 +104,13 @@ export namespace AutoMovieHumanNativeControlLaw {
         (30 * t * t * (1 - t) ** 2) / length,
         (60 * t * (1 - t) * (1 - 2 * t)) / length ** 2,
       ];
-    };
-    const compatible = (
+    }
+    function compatible(
       a: IAutoMovieLoftSectionFrame,
       b: IAutoMovieLoftSectionFrame,
-    ): void => {
+    ): void {
       if (
-        ![...a.origin, ...b.origin, ...a.u, ...a.v, ...b.u, ...b.v].every(
-          Number.isFinite,
-        ) ||
+        ![...a.origin, ...b.origin, ...a.u, ...a.v, ...b.u, ...b.v].every((value: number): boolean => Math.abs(value) !== Infinity) ||
         ![0, 1, 2].every(
           (k: number): boolean =>
             Math.abs(a.u[k]! - b.u[k]!) <= 64 * Number.EPSILON &&
@@ -113,9 +118,9 @@ export namespace AutoMovieHumanNativeControlLaw {
         )
       )
         throw new Error(
-          "root skin and bone require the same finite oriented section planes",
+          "root skin and bone require the same oriented section planes",
         );
-    };
+    }
     return {
       at: (station: number): IAutoMovieLoftSectionFrame => {
         // Past the release the course is the bone's alone: the skin course is not read there, so the two need one set of
@@ -136,13 +141,17 @@ export namespace AutoMovieHumanNativeControlLaw {
       },
       jet: (station: number, parameter): IAutoMovieViewAxisJet.IJet | null => {
         if (station >= release) return bone.jet?.(station, parameter) ?? null;
-        const a: IAutoMovieViewAxisJet.IJet | null = skin.jet?.(station) ?? null;
-        const b: IAutoMovieViewAxisJet.IJet | null = bone.jet?.(station) ?? null;
-        if (a === null || b === null) return null;
+        const skinJet: IAutoMovieViewAxisJet.IJet | null =
+          skin.jet?.(station) ?? null;
+        const boneJet: IAutoMovieViewAxisJet.IJet | null =
+          bone.jet?.(station) ?? null;
+        if (skinJet === null || boneJet === null) return null;
+        const a: IAutoMovieViewAxisJet.IJet = skinJet;
+        const b: IAutoMovieViewAxisJet.IJet = boneJet;
         compatible(a.value, b.value);
         const [h, h1, h2]: readonly [number, number, number] = weight(station);
-        const origin = (order: 0 | 1 | 2): [number, number, number] =>
-          [0, 1, 2].map((k: number): number => {
+        function origin(order: 0 | 1 | 2): [number, number, number] {
+          return [0, 1, 2].map((k: number): number => {
             const d: number = b.value.origin[k]! - a.value.origin[k]!;
             const d1: number = b.first.origin[k]! - a.first.origin[k]!;
             const d2: number = b.second.origin[k]! - a.second.origin[k]!;
@@ -152,6 +161,7 @@ export namespace AutoMovieHumanNativeControlLaw {
                 ? a.first.origin[k]! + h1 * d + h * d1
                 : a.second.origin[k]! + h2 * d + 2 * h1 * d1 + h * d2;
           }) as [number, number, number];
+        }
         return AutoMovieEngineViewAxisJet.parameter(
           {
             value: { origin: origin(0), u: b.value.u, v: b.value.v },
@@ -210,21 +220,19 @@ export namespace AutoMovieHumanNativeControlLaw {
         ? request.domain
         : [request.station, request.station];
     if (
-      !(
-        Number.isFinite(held[0]) &&
-        Number.isFinite(held[1]) &&
-        (request.type === "junction" || held[1] > held[0])
-      )
+      request.type !== "junction" && held[1] <= held[0]
     )
       throw new Error(
-        "protected source interval/junction must be finite and ordered",
+        "protected source interval/junction must be ordered",
       );
-    const old: IAutoMovieViewOutline.IOutline | IAutoMovieViewOutline.IFailure =
+    const oldResult: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(original, originalEnds);
-    const next: IAutoMovieViewOutline.IOutline | IAutoMovieViewOutline.IFailure =
+    const nextResult: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(changed, changedEnds);
-    if ("contract" in old) throw new Error(old.detail);
-    if ("contract" in next) throw new Error(next.detail);
+    if (!oldResult.success) throw new Error(oldResult.detail);
+    if (!nextResult.success) throw new Error(nextResult.detail);
+    const old: IAutoMovieViewOutline.IOutline = oldResult.value;
+    const next: IAutoMovieViewOutline.IOutline = nextResult.value;
     const sameParameter: boolean =
       old.parameter === undefined
         ? next.parameter === undefined
@@ -257,7 +265,7 @@ export namespace AutoMovieHumanNativeControlLaw {
         next.parameter,
         Math.min(next.domain[0], held[0]),
       );
-    if (!(Number.isFinite(span) && span > 0))
+    if (Math.abs(span) === Infinity || span <= 0)
       throw new Error("changed native source span is not representable");
 
     // A junction binds a boundary the changed source already holds; it never writes a different value over it. Station is the one
@@ -265,18 +273,18 @@ export namespace AutoMovieHumanNativeControlLaw {
     // a singular parameter endpoint, where no station jet exists, the original's parameter jet is transferred into the changed parameter.
     if (request.type === "junction") {
       const station: number = request.station;
-      const bound: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(old, station);
-      const free: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(next, station);
+      const boundResult = AutoMovieEngineViewOutline.at(old, station);
+      const freeResult = AutoMovieEngineViewOutline.at(next, station);
       const transfer: [number, number] | null =
         AutoMovieEngineViewParameter.transferJet(
           old.parameter,
           next.parameter,
           station,
         );
-      if (typeof bound === "string" || typeof free === "string" || transfer === null)
+      if (!boundResult.success || !freeResult.success || transfer === null)
         throw new Error("protected junction parameter2 unavailable at " + station);
+      const bound = boundResult.value;
+      const free = freeResult.value;
       const boundJet: readonly [number, number] | null = bound.stationJet;
       const freeJet: readonly [number, number] | null = free.stationJet;
       const regular: boolean = boundJet !== null && freeJet !== null;
@@ -302,7 +310,7 @@ export namespace AutoMovieHumanNativeControlLaw {
       if (
         !expected.every(
           (x: number, k: number): boolean =>
-            Number.isFinite(x) && Math.abs(x - actual[k]!) <= limit,
+            Math.abs(x) !== Infinity && Math.abs(x - actual[k]!) <= limit,
         )
       )
         throw new Error(
@@ -332,25 +340,25 @@ export namespace AutoMovieHumanNativeControlLaw {
       (station: number): IAutoMovieViewPart.IKnot => {
         const keep: boolean = station >= held[0] && station <= held[1];
         const owner: IAutoMovieViewOutline.IOutline = keep ? old : next;
-        const read: IAutoMovieViewOutline.IReading | string =
-          AutoMovieEngineViewOutline.at(owner, station);
+        const result = AutoMovieEngineViewOutline.at(owner, station);
         const transfer: [number, number] | null =
           AutoMovieEngineViewParameter.transferJet(
             owner.parameter,
             next.parameter,
             station,
           );
-        if (typeof read === "string" || transfer === null)
+        if (!result.success || transfer === null)
           throw new Error(
             "protected source parameter2 unavailable at " + station,
           );
+        const read = result.value;
         const [a, b]: [number, number] = transfer;
         const first: number = read.parameterJet[0] * a * span;
         const second: number =
           (read.parameterJet[1] * a * a + read.parameterJet[0] * b) *
           span *
           span;
-        if (![read.value, first, second].every(Number.isFinite))
+        if (![read.value, first, second].every((value: number): boolean => Math.abs(value) !== Infinity))
           throw new Error("protected source normalized2 is not representable");
         return {
           site: (keep ? "held." : "new.") + station,

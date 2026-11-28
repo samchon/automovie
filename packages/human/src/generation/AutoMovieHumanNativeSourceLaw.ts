@@ -81,13 +81,13 @@ export namespace AutoMovieHumanNativeSourceLaw {
         features,
         centre,
       );
-    if (![a, b].every(Number.isFinite) || !(a > 0 && b > 0))
-      throw new Error("native root calipers require positive finite factors");
-    const coordinate = (
+    if (a <= 0 || b <= 0)
+      throw new Error("native root calipers require positive factors");
+    function coordinate(
       source: IAutoMovieViewPart.IOutline,
       factor: number,
-    ): IAutoMovieViewPart.IOutline =>
-      factor === 1
+    ): IAutoMovieViewPart.IOutline {
+      return factor === 1
         ? source
         : {
             ...source,
@@ -122,26 +122,30 @@ export namespace AutoMovieHumanNativeSourceLaw {
                   },
                 }),
           };
-    const angle = (
+    }
+    function angle(
       source: IAutoMovieViewPart.IOutline,
-    ): IAutoMovieViewPart.IOutline => {
+    ): IAutoMovieViewPart.IOutline {
       if (a === b) return source;
-      const prepared = AutoMovieEngineViewOutline.create(source);
-      if ("contract" in prepared) throw new Error(prepared.detail);
+      const preparedResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(source);
+      if (!preparedResult.success) throw new Error(preparedResult.detail);
+      const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
       const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
-      const transform = (theta: number): number => {
+      function transform(theta: number): number {
         const raw: number = Math.atan2(
           b * Math.sin(theta),
           a * Math.cos(theta),
         );
         return raw + 2 * Math.PI * Math.round((theta - raw) / (2 * Math.PI));
-      };
+      }
       return {
         ...source,
         knots: source.knots.map(
           (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-            const read = AutoMovieEngineViewOutline.at(prepared, k.station);
-            if (typeof read === "string") throw new Error(read);
+            const readResult = AutoMovieEngineViewOutline.at(prepared, k.station);
+            if (!readResult.success) throw new Error(readResult.reason);
+            const read = readResult.value;
             const theta: number = read.value;
             const [c, s] = [Math.cos(theta), Math.sin(theta)];
             const denominator: number = a * a * c * c + b * b * s * s;
@@ -156,7 +160,7 @@ export namespace AutoMovieHumanNativeSourceLaw {
                 first * read.parameterJet[1]) *
               span *
               span;
-            if (![value, d1, d2].every(Number.isFinite))
+            if ([value, d1, d2].some((x: number): boolean => Math.abs(x) === Infinity))
               throw new Error("native transformed angle2 is not representable");
             return { ...k, value, jet: { first: d1, second: d2 } };
           },
@@ -176,25 +180,28 @@ export namespace AutoMovieHumanNativeSourceLaw {
               },
             }),
       };
-    };
-    const quarters = <T>(
+    }
+    function quarters<T>(
       items: IAutoMovieViewPart.IQuarters<T>,
       map: (item: T, k: number) => T,
-    ): IAutoMovieViewPart.IQuarters<T> =>
-      items.map(map) as IAutoMovieViewPart.IQuarters<T>;
+    ): IAutoMovieViewPart.IQuarters<T> {
+      return items.map(map) as IAutoMovieViewPart.IQuarters<T>;
+    }
     if (original.fullness.kind !== "top")
       throw new Error(
         "native F1 root controls require the actual complete top source",
       );
     const top: IAutoMovieViewPart.ITop = original.fullness;
-    const split = (
+    function split(
       part: IAutoMovieViewPart.ISplit,
-    ): IAutoMovieViewPart.ISplit => ({
+    ): IAutoMovieViewPart.ISplit {
+      return ({
       u: coordinate(part.u, a),
       v: coordinate(part.v, b),
       angle: angle(part.angle),
       shoulder: part.shoulder,
     });
+    }
     return {
       ...original,
       axis,
@@ -291,7 +298,7 @@ function varying(
 
   // T = atan2(v, u) with u = a cos θ and v = b sin θ; T' = (u v' - v u') / r² and
   // T'' = (u v'' - v u'') / r² - 2 (u u' + v v')(u v' - v u') / r⁴, r² = u² + v².
-  const angle = ([t, tx, txx]: IJet3, c: IScaleJet): IJet3 => {
+  function angle([t, tx, txx]: IJet3, c: IScaleJet): IJet3 {
     const [a, b]: AutoMovieVector2Tuple = c.value;
     const [ax, bx]: AutoMovieVector2Tuple = c.first;
     const [axx, bxx]: AutoMovieVector2Tuple = c.second;
@@ -313,61 +320,60 @@ function varying(
       turn / r2,
       (u * vxx - v * uxx) / r2 - (2 * (u * ux + v * vx) * turn) / (r2 * r2),
     ];
-  };
+  }
   const lineBreaks: readonly number[] = [
     ...scale.breaks,
     ...(centre?.breaks ?? []),
   ];
-  const rebuild = (
+  function rebuild(
     source: IAutoMovieViewPart.IOutline,
     ends: IAutoMovieViewOutline.IEnds,
     law: (f: IJet3, c: IScaleJet, e: IScaleJet | null) => IJet3,
-  ): IAutoMovieViewPart.IOutline => {
+  ): IAutoMovieViewPart.IOutline {
     if (source.range !== undefined)
       throw new Error(
         "a requested scalar range has no proven bound under a station-varying native scale",
       );
-    const prepared:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-      source,
-      ends,
-    );
-    if ("contract" in prepared) throw new Error(prepared.detail);
+    const preparedResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(
+        source,
+        ends,
+      );
+    if (!preparedResult.success) throw new Error(preparedResult.detail);
+    const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
     const [from, to]: readonly [number, number] = prepared.domain;
     const gap: number = AutoMovieEngineLoftContract.splineGap([from, to]);
 
     // Each break of the scale or of the centre line strictly inside the domain and clear of every knot (and of the breaks already
     // taken) by the engine's spline gap becomes a knot of its own.
-    const breaks: IAutoMovieViewPart.IKnot[] = [];
+    // Every knot's value is read again from the scaled law below, so a break
+    // carries only its site and station.
+    const breaks: IKnotPlace[] = [];
     for (const s of lineBreaks)
       if (
         s - from >= gap &&
         to - s >= gap &&
         [...source.knots, ...breaks].every(
-          (k: IAutoMovieViewPart.IKnot): boolean =>
-            Math.abs(k.station - s) >= gap,
+          (k: IKnotPlace): boolean => Math.abs(k.station - s) >= gap,
         )
       )
-        breaks.push({ site: "scale." + s, station: s, value: NaN });
+        breaks.push({ site: "scale." + s, station: s });
     const knots: IAutoMovieViewPart.IKnot[] = [...source.knots, ...breaks]
-      .sort(
-        (x: IAutoMovieViewPart.IKnot, y: IAutoMovieViewPart.IKnot): number =>
-          x.station - y.station,
-      )
-      .map((knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-        const read: IAutoMovieViewOutline.IReading | string =
-          AutoMovieEngineViewOutline.at(prepared, knot.station);
+      .sort((x: IKnotPlace, y: IKnotPlace): number => x.station - y.station)
+      .map((knot: IKnotPlace): IAutoMovieViewPart.IKnot => {
+        const result = AutoMovieEngineViewOutline.at(prepared, knot.station);
         const inverse: [number, number] | null =
           AutoMovieEngineViewParameter.inverseJet(prepared.parameter, knot.station);
-        if (typeof read === "string" || inverse === null)
+        if (!result.success || inverse === null)
           throw new Error(
             "native scaled source parameter2 unavailable at " + knot.station,
           );
+        const read = result.value;
         const [sx, sxx]: [number, number] = inverse;
         // A station jet in the outline's own parameter x: g_x = g' s_x and g_xx = g'' s_x^2 + g' s_xx.
-        const own = (g: Profile.IJet): IScaleJet => ({
+        function own(g: Profile.IJet): IScaleJet {
+          return ({
           value: g.value,
           first: [g.first[0] * sx, g.first[1] * sx],
           second: [
@@ -375,6 +381,7 @@ function varying(
             g.second[1] * sx * sx + g.first[1] * sxx,
           ],
         });
+        }
         const [value, first, second]: IJet3 = law(
           [read.value, read.parameterJet[0], read.parameterJet[1]],
           own(scale.jet(knot.station)),
@@ -389,26 +396,28 @@ function varying(
           throw new Error(
             `a scaling centre must stand on the course, or its ratio be 1, at the closing pole ${knot.station}: the scaled radial coordinate reads ${value} there`,
           );
-        const jet: { first: number; second: number } = {
+        const jet: IVaryingJet = {
           first: first * span,
           second: second * span * span,
         };
-        if (![value, jet.first, jet.second].every(Number.isFinite))
+        if ([value, jet.first, jet.second].some((x: number): boolean => Math.abs(x) === Infinity))
           throw new Error(
             "native scaled source2 is not representable at " + knot.station,
           );
         return { site: knot.site, station: knot.station, value, jet };
       });
     return { ...source, knots };
-  };
-  const split = (
+  }
+  function split(
     part: IAutoMovieViewPart.ISplit,
-  ): IAutoMovieViewPart.ISplit => ({
+  ): IAutoMovieViewPart.ISplit {
+    return ({
     u: rebuild(part.u, radial, coordinate(0)),
     v: rebuild(part.v, radial, coordinate(1)),
     angle: rebuild(part.angle, {}, angle),
     shoulder: part.shoulder,
   });
+  }
   return {
     ...original,
     axis,
@@ -446,4 +455,14 @@ function varying(
     },
     ...(features.length === 0 ? { reliefs: undefined } : { reliefs: features }),
   };
+}
+
+interface IVaryingJet { first: number; second: number }
+
+/*
+ * Where a knot stands, before the scaled law reads its value there.
+ */
+interface IKnotPlace {
+  site: string;
+  station: number;
 }

@@ -69,7 +69,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The limb law's chain: a segment's length moves its far joint along the segment; the hand's and the foot's spread their children by along and across ratios.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One scale table handed to the shared chain edit.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nonpositive or nonfinite lengths are refused by the edit; rotations are never touched.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nonpositive lengths are refused by the edit; rotations are never touched.
    * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the chain's length.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work An unchanged person borrows the stored chain.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the stored chain or one edited array.
@@ -77,15 +77,24 @@ export namespace AutoMovieHumanF1SegmentLengths {
   export function chain(fields: IAutoMovieHumanF1SegmentLengths.IFields, base: readonly IAutoMovieHumanSegmentJoint[] = T.CHAIN): readonly IAutoMovieHumanSegmentJoint[] {
     const k = ratios(fields);
     const { hand, foot } = axes();
-    const spreadHand: (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = Scaling.spread(hand[0], hand[1], k.handLength, k.handBreadth);
-    const spreadFoot: (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = Scaling.spread(foot[0], foot[1], k.footLength, k.footBreadth);
+    const spreadHand: Scaling.IOffset = {
+      type: "offset",
+      transform: Scaling.spread(hand[0], hand[1], k.handLength, k.handBreadth),
+    };
+    const spreadFoot: Scaling.IOffset = {
+      type: "offset",
+      transform: Scaling.spread(foot[0], foot[1], k.footLength, k.footBreadth),
+    };
+    function uniform(ratio: number): Scaling.IUniform {
+      return ({ type: "uniform", ratio });
+    }
     const scales: Map<string, Scaling.IScale> = new Map<string, Scaling.IScale>([
-      ["forearm", k.upperArm],
-      ["hand", k.forearm],
-      ["tibia", k.thigh],
-      ["foot", k.shank],
-      ["thorax", k.pelvisToThorax],
-      ["head", k.thoraxToHead],
+      ["forearm", uniform(k.upperArm)],
+      ["hand", uniform(k.forearm)],
+      ["tibia", uniform(k.thigh)],
+      ["foot", uniform(k.shank)],
+      ["thorax", uniform(k.pelvisToThorax)],
+      ["head", uniform(k.thoraxToHead)],
     ]);
 
     // A joint whose parent is the hand or the foot is spread with it, before any bone ratio of its own name (the limb law's order).
@@ -94,8 +103,8 @@ export namespace AutoMovieHumanF1SegmentLengths {
       const [digit, part] = j.name.split(".");
       if (j.parent === "hand") scales.set(j.name, spreadHand);
       else if (j.parent === "foot") scales.set(j.name, spreadFoot);
-      else if (later !== null) scales.set(j.name, k.phalanges[later[0]]![later[1]]!);
-      else if (digit !== undefined && TOES.includes(digit) && part === "distal") scales.set(j.name, k.footLength);
+      else if (later !== null) scales.set(j.name, uniform(k.phalanges[later[0]]![later[1]]!));
+      else if (digit !== undefined && TOES.includes(digit) && part === "distal") scales.set(j.name, uniform(k.footLength));
     }
     return Scaling.chain(base, scales);
   }
@@ -135,7 +144,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * from the fifth metacarpal head to the second, square to it; the foot along its course end square to the sole's normal
    * (`leg.fan.up`), across from the fifth toe's first joint to the first, square to both. The limb law's `extremityAxes`.
    */
-  function axes(): { hand: [AutoMovieVector3Tuple, AutoMovieVector3Tuple]; foot: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] } {
+  function axes(): IAxesResult {
     const handAlong: AutoMovieVector3Tuple = F.unit(AutoMovieHumanF1SegmentLengthsData.joint("middle.proximal").offset);
     const handAcross: AutoMovieVector3Tuple = F.perpendicular(F.sub(AutoMovieHumanF1SegmentLengthsData.joint("index.proximal").offset, AutoMovieHumanF1SegmentLengthsData.joint("pinky.proximal").offset), handAlong);
     const up: AutoMovieVector3Tuple = F.unit(T.DIRECTIONS["leg.fan.up"]!.local);
@@ -147,18 +156,20 @@ export namespace AutoMovieHumanF1SegmentLengths {
   /*
    * The digits' later joints: a finger's middle and distal, the thumb's proximal and distal, by bone index.
    */
-  const bone = (name: string): [string, number] | null => {
+  function bone(name: string): [string, number] | null {
     const [digit, part] = name.split(".");
     if (digit === undefined || part === undefined || !AutoMovieHumanF1SegmentLengthsData.FINGERS.includes(digit)) return null;
     if (digit === "thumb") return part === "proximal" ? [digit, 0] : part === "distal" ? [digit, 1] : null;
     return part === "middle" ? [digit, 0] : part === "distal" ? [digit, 1] : null;
-  };
+  }
 
   /*
    * The ratios of a person's lengths to f1's; exactly one where they are equal.
    */
   function ratios(fields: IAutoMovieHumanF1SegmentLengths.IFields): Record<Exclude<keyof IAutoMovieHumanF1SegmentLengths.IFields, "phalanges">, number> & { phalanges: Record<string, IAutoMovieHumanF1SegmentLengths.IBones> } {
-    const r = (key: Exclude<keyof IAutoMovieHumanF1SegmentLengths.IFields, "phalanges">): number => fields[key] / F1[key];
+    function r(key: Exclude<keyof IAutoMovieHumanF1SegmentLengths.IFields, "phalanges">): number {
+      return fields[key] / F1[key];
+    }
     return {
       upperArm: r("upperArm"),
       forearm: r("forearm"),
@@ -179,4 +190,6 @@ export namespace AutoMovieHumanF1SegmentLengths {
       ),
     };
   }
+
+  interface IAxesResult { hand: [AutoMovieVector3Tuple, AutoMovieVector3Tuple]; foot: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] }
 }

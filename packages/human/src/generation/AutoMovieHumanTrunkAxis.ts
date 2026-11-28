@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanTrunkAxis,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
@@ -52,24 +53,24 @@ export namespace AutoMovieHumanTrunkAxis {
     back: IAutoMovieViewPart.IOutline,
     radius: IAutoMovieViewPart.IOutline,
     ends: IAutoMovieViewOutline.IEnds,
-  ): IAutoMovieHumanTrunkAxis.IResult | string {
-    const radial:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-      radius,
-      ends,
-    );
-    if ("detail" in radial) return radial.detail;
+  ): IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> {
+    const radialResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(
+        radius,
+        ends,
+      );
+    if (!radialResult.success) return fail(radialResult.detail);
+    const radial: IAutoMovieViewOutline.IOutline = radialResult.value;
     if (
       back.knots[0]?.station !== radial.domain[0] ||
       back.knots.at(-1)?.station !== radial.domain[1]
     )
-      return "Trunk back and radius need the same declared station span";
+      return fail("Trunk back and radius need the same declared station span");
     const span: number =
       AutoMovieEngineViewParameter.at(radial.parameter, radial.domain[1]) -
       AutoMovieEngineViewParameter.at(radial.parameter, radial.domain[0]);
-    if (!(Number.isFinite(span) && span > 0))
-      return "Trunk source parameter has no positive finite span";
+    if (Math.abs(span) === Infinity || span <= 0)
+      return fail("Trunk source parameter has no positive span");
     const world: IAutoMovieViewPart.IOutline = {
       ...back,
       parameter: radial.parameter,
@@ -85,22 +86,19 @@ export namespace AutoMovieHumanTrunkAxis {
       const knot: IAutoMovieViewPart.IKnot | undefined = world.knots.find(
         (k: IAutoMovieViewPart.IKnot): boolean => k.station === station,
       );
-      const reading: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(radial, station);
-      if (knot === undefined || typeof reading === "string")
-        return typeof reading === "string"
-          ? reading
-          : "Trunk back misses its radial closing station";
+      const reading = AutoMovieEngineViewOutline.at(radial, station);
+      if (!reading.success) return reading;
+      if (knot === undefined) return fail("Trunk back misses its radial closing station");
       if (knot.jet === undefined)
         knot.jet = {
-          first: -reading.parameterJet[0] * span,
-          second: -reading.parameterJet[1] * span * span,
+          first: -reading.value.parameterJet[0] * span,
+          second: -reading.value.parameterJet[1] * span * span,
         };
     }
-    const prepared:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(world);
-    if ("detail" in prepared) return prepared.detail;
+    const preparedResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(world);
+    if (!preparedResult.success) return fail(preparedResult.detail);
+    const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const stations: number[] = [
       ...new Set(
         [...world.knots, ...radial.knots].map(
@@ -113,12 +111,12 @@ export namespace AutoMovieHumanTrunkAxis {
       knots: [],
     };
     for (const station of stations) {
-      const a: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(prepared, station);
-      const b: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(radial, station);
-      if (typeof a === "string") return a;
-      if (typeof b === "string") return b;
+      const aResult = AutoMovieEngineViewOutline.at(prepared, station);
+      const bResult = AutoMovieEngineViewOutline.at(radial, station);
+      if (!aResult.success) return aResult;
+      if (!bResult.success) return bResult;
+      const a = aResult.value;
+      const b = bResult.value;
       const site: string =
         world.knots.find(
           (k: IAutoMovieViewPart.IKnot): boolean => k.station === station,
@@ -155,6 +153,8 @@ export namespace AutoMovieHumanTrunkAxis {
       ),
     };
     return {
+      success: true,
+      value: {
       back: world,
       axis: {
         type: "parallel",
@@ -166,6 +166,14 @@ export namespace AutoMovieHumanTrunkAxis {
         u: { x: 1, y: 0, z: 0 },
         v: { x: 0, y: 0, z: 1 },
       },
+      },
     };
   }
+}
+
+/*
+ * A refused trunk axis with its reason.
+ */
+function fail(reason: string): IAutoMovieResult.IFailure {
+  return { success: false, reason };
 }

@@ -120,7 +120,6 @@ export namespace AutoMovieHumanLegGirth {
       THIGH[1]![0],
     );
     return input.site !== undefined &&
-      Number.isFinite(input.site) &&
       input.site > next
       ? input.site
       : share;
@@ -159,7 +158,7 @@ export namespace AutoMovieHumanLegGirth {
 
     // Heights must rise strictly through the knots: shank rows, the knee site, thigh rows.
     for (let i: number = 1; i < knots.length; i++)
-      if (!(knots[i]![0] > knots[i - 1]![0]))
+      if (knots[i]![0] <= knots[i - 1]![0])
         throw new Error("The girth law's sites are not in order along the leg");
 
     // The rings are the law's first and last knots, by the table's ring rule.

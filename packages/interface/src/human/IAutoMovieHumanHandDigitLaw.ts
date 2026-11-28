@@ -18,12 +18,15 @@ export namespace IAutoMovieHumanHandDigitLaw {
    * @param root Its first ring at the web, for its centre and the sense its
    *   phase turns.
    */
-  export type IDigitStart = {
+  export type IDigitStart = IDigitStartValue | null;
+
+  /** The `IDigitStart`. */
+  export interface IDigitStartValue {
     /** Digit's root centre in the registered frame, millimetres. */
     centre: AutoMovieVector3Tuple;
     /** Root half breadth in the digit's section chart, millimetres. */
     width: number;
     /** Root half depth in the digit's section chart, millimetres. */
     depth: number;
-  } | null;
+  }
 }

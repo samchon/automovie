@@ -51,14 +51,14 @@ export async function ConicPaperExperiment(): Promise<void> {
     baselineStudy = { name: "full-source-ruled", loft: JSON.parse(gunzipSync(sceneBytes).toString("utf8")) as Pick<L.Result, "mesh" | "curves"> };
     fullBaseline = { directory, receiptSha256: createHash("sha256").update(receiptBytes).digest("hex"), generatedSceneSha256: createHash("sha256").update(sceneBytes).digest("hex") };
   }
-  const save = async (render: R.Result | null): Promise<void> => {
+  async function save(render: R.Result | null): Promise<void> {
     const receipt: object = { schema: "f1-conic-paper-study-v1", startedUtc: id, completedUtc: new Date().toISOString(), out,
       sourceIdentity, fullBaseline, input: { scope: "Closed-only paper study, not the original complete ruled-plus-open reconstruction", closedCurves: packet.loops.length, spans: packet.loops.reduce((sum: number, loop: I.Loop): number => sum + loop.curve.spans.length, 0), sections: packet.sections, topologyGapSections: packet.topologyGapSections, loadMs: packet.loadMs, hashes: packet.hashes },
       limitations: ["Numerical adaptations, not symbolic Hausdorff certificates or global 3D axis/decomposition optimization.", "Each original cubic is split at its exact method-specific critical candidates; original source-span boundaries are not crossed. This re-expression baseline does not test cross-span simplification.", "Original coefficients, evaluated positions, derivatives and saved phaseIntervals remain unchanged. Fitting registers each independent cubic as ordinal plus normalized u; it does not assert original full-curve phase correspondence.", "All source quality statuses included. The paper experiment selects closed loops only; the actual original ruled reconstruction also consumes open courses and is a separate comparison.", "Only reciprocal one-to-one saved section links are realized for the paper studies; branches, gaps, incomplete fits, invalid rings and sampling-budget omissions remain absent.", "Each conic has independent rational speed. The existing strip kernel chooses nearest seams and minimum-area correspondence; original source phase correspondence is not preserved or certified.", "CPU z-buffer study images do not verify the production GPU viewer.", "0.25 mm midpoint/quarter chord sampling is finite evidence, not a certified tessellation bound."],
       fits: fits.map(({ records, ...summary }: F.Result): object => ({ ...summary, coefficientsFile: summary.method + ".coefficients.json.gz", actualSurfaceCurves: studies.find((s): boolean => s.name === summary.method)!.loft.usedSurfaceCurves })),
       lofts: studies.map(({ name, loft }): object => { const { mesh, curves, ...summary }: L.Result = loft; return { name, ...summary, positions: mesh.positions.length / 3, triangles: mesh.indices.length / 3, displayCurves: curves.length }; }), render, elapsedMs: performance.now() - started };
     await fs.writeFile(path.join(out, "receipt.json"), JSON.stringify(receipt, null, 2));
-  };
+  }
   await save(null);
   await fs.writeFile(path.join(out, "phase.json"), JSON.stringify({ pid: process.pid, phase: "render", startedUtc: new Date().toISOString() }));
   const rendered: R.Result = await R.run(root, out, baselineStudy === null ? studies : [baselineStudy, ...studies]);

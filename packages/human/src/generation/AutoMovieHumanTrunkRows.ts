@@ -44,7 +44,9 @@ export namespace AutoMovieHumanTrunkRows {
     marks: readonly number[],
     spacing: IAutoMovieHumanTrunkRows.StationsSpacing,
   ): number[] {
-    const gap = (y: number): number => Math.min(MAX_GAP, spacing(y));
+    function gap(y: number): number {
+      return Math.min(MAX_GAP, spacing(y));
+    }
 
     // The kept stations: the ends, and each landmark clear of the last kept one
     // and of the chain's top by the merge share of the spacing.

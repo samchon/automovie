@@ -98,13 +98,15 @@ export namespace AutoMovieHumanFootArc {
       (Math.PI / 4) *
       (Math.abs(d[0] * j0.tangent[0] + d[1] * j0.tangent[1]) +
         Math.abs(d[0] * j1.tangent[0] + d[1] * j1.tangent[1]));
-    const arcJet = (
+    function arcJet(
       j: IAutoMovieHumanFootArc.IJet,
-    ): IAutoMovieArcLengthJet => ({
+    ): IAutoMovieArcLengthJet {
+      return ({
       point: [...j.point],
       tangent: [...j.tangent],
       curvature: [j.curvature * j.tangent[1], -j.curvature * j.tangent[0]],
     });
+    }
     const first: ReturnType<typeof AutoMovieHumanSeam.adopt> =
       AutoMovieHumanSeam.adopt(arcJet(j0), speed);
     const last: ReturnType<typeof AutoMovieHumanSeam.adopt> =

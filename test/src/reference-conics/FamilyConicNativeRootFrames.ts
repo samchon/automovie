@@ -27,6 +27,8 @@ import type {
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { AutoMovieHumanHipSupportPlacement } from "../../../packages/human/src/generation/internal/AutoMovieHumanHipSupportPlacement";
+
 /**
  * Read actual root-frame/parent-chart coordinates beside the completed inputs.
  * Bundle with esbuild and pass absolute --roots=<root-inputs.json>, --out.
@@ -123,12 +125,13 @@ namespace FamilyConicNativeRootFrames {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Writes immutable per-case tables and retains only original preparation, a small bone cache and current saved case data.
    */
   export async function main(): Promise<void> {
-    const option: (name: string) => string | undefined = (
+    function option(
       name: string,
-    ): string | undefined =>
-      process.argv
+    ): string | undefined {
+      return process.argv
         .find((value: string): boolean => value.startsWith(name + "="))
         ?.slice(name.length + 1);
+    }
     const input: string | undefined = option("--roots"),
       output: string | undefined = option("--out"),
       root: string = path.resolve(

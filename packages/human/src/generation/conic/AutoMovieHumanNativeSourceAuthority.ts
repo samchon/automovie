@@ -29,17 +29,21 @@ export namespace AutoMovieHumanNativeSourceAuthority {
    * A right-handed reflected chart reverses its local v as well as phase.
    */
   export function reflected(axis: IAutoMovieViewAxis.IAxis): IAutoMovieViewAxis.IAxis {
-    const flip = (
+    function flip(
       p: readonly number[],
       sign: number,
-    ): [number, number, number] => [sign * p[0]!, sign * p[1]!, -sign * p[2]!];
-    const frame = (
+    ): [number, number, number] {
+      return [sign * p[0]!, sign * p[1]!, -sign * p[2]!];
+    }
+    function frame(
       f: IAutoMovieLoftSectionFrame,
-    ): IAutoMovieLoftSectionFrame => ({
+    ): IAutoMovieLoftSectionFrame {
+      return ({
       origin: flip(f.origin, 1),
       u: flip(f.u, 1),
       v: flip(f.v, -1),
     });
+    }
     return {
       at: (s: number): IAutoMovieLoftSectionFrame => frame(axis.at(s)),
       jet: (s: number, p: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1]): IAutoMovieViewAxisJet.IJet | null => {
@@ -58,7 +62,7 @@ export namespace AutoMovieHumanNativeSourceAuthority {
   /*
    * Actual radial closure ownership for every scalar source.
    */
-  export function ends(part: IAutoMovieViewPart): { bottom?: number; top?: number } {
+  export function ends(part: IAutoMovieViewPart): IEndsResult {
     return {
       ...(part.pole === "bottom" || part.pole === "both"
         ? { bottom: part.stations[0]! }
@@ -123,8 +127,8 @@ export namespace AutoMovieHumanNativeSourceAuthority {
     domain: readonly [number, number]): number[] {
     if (metadata === undefined) return stations;
     const speed: number = metadata.maximumSpeed;
-    if (!(Number.isFinite(speed) && speed > 0) || metadata.materialBreaks.some(
-      (s: number, k: number): boolean => !Number.isFinite(s) || s < domain[0] || s > domain[1] ||
+    if (speed <= 0 || metadata.materialBreaks.some(
+      (s: number, k: number): boolean => s < domain[0] || s > domain[1] ||
         (k > 0 && s <= metadata.materialBreaks[k - 1]!)))
       throw new Error("native authority sampling bound/breaks unavailable");
     const base: number[] = [...new Set([...stations, ...metadata.materialBreaks])].sort(
@@ -135,17 +139,19 @@ export namespace AutoMovieHumanNativeSourceAuthority {
     const result: number[] = [base[0]!];
     for (let k: number = 1; k < base.length; ++k) {
       const from: number = base[k - 1]!, to: number = base[k]!, span: number = to - from;
-      if (!(Number.isFinite(span) && span > 0 && Number.isSafeInteger(cuts)))
+      if (Math.abs(span) === Infinity || span <= 0 || !Number.isSafeInteger(cuts))
         throw new Error("native authority sampling interval unavailable");
       for (let j: number = 1; j <= cuts; ++j) {
         const s: number = j === cuts ? to : from + span * j / cuts;
         const previous: number = result.at(-1)!;
-        if (!(Number.isFinite(s) && s > previous && s <= to &&
-          Number.isFinite(speed * (s - previous)) && speed * (s - previous) <= span))
+        if (Math.abs(s) === Infinity || s <= previous || s > to || Math.abs(speed * (s - previous)) === Infinity || speed * (s - previous) > span)
           throw new Error("native authority sampling row/speed is not representable");
         result.push(s);
       }
     }
     return result;
   }
+
+  /** The result of `ends`. */
+  export interface IEndsResult { bottom?: number; top?: number }
 }

@@ -10,7 +10,6 @@ import type {
   IAutoMovieHumanHeadEarFrame,
   IAutoMovieHumanHeadEarPlate,
   IAutoMovieHumanHeadLayout,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieNaturalCubicSpline,
   IAutoMovieViewAxis,
@@ -71,8 +70,8 @@ export namespace AutoMovieHumanHeadEarPlate {
       (v: number, i: number): number => v - (q[1] * f.a[i]!) / f.a[1],
     ) as [number, number, number];
     const run: number = Math.hypot(horizontal[0], horizontal[2]);
-    if (!(run > 0 && f.a[1] > 0))
-      throw new Error("Ear c-j has no finite horizontal source run");
+    if (run <= 0 || f.a[1] <= 0)
+      throw new Error("Ear c-j has no horizontal source run");
     const across: [number, number, number] = [
       horizontal[0] / run,
       0,
@@ -116,7 +115,7 @@ export namespace AutoMovieHumanHeadEarPlate {
       named.at(-1)![0] !== high ||
       named.some(
         (p: [number, string], i: number): boolean =>
-          i > 0 && !(p[0] > named[i - 1]![0]),
+          i > 0 && p[0] <= named[i - 1]![0],
       )
     )
       throw new Error(
@@ -151,13 +150,11 @@ export namespace AutoMovieHumanHeadEarPlate {
             ((y - attachment) * f.a[2]) / f.a[1] +
             (y === low || y === high ? f.sign * stand : 0);
     }
-    const source: (
-      read: (y: number) => number,
-      angle?: boolean,
-    ) => IAutoMovieViewPart.IOutline = (
+    function source(
       read: (y: number) => number,
       angle: boolean = true,
-    ): IAutoMovieViewPart.IOutline => ({
+    ): IAutoMovieViewPart.IOutline {
+      return ({
       knots: named.map(
         ([station, site]: [number, string]): IAutoMovieViewPart.IKnot => ({
           site,
@@ -169,6 +166,7 @@ export namespace AutoMovieHumanHeadEarPlate {
         ? { parameter: { type: "angle" as const, bottom: low, top: high } }
         : {}),
     });
+    }
     const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanHeadSourceAxis.of(
       {
         x: source((y: number): number => rootX(y) + half(y) * across[0]),
@@ -232,11 +230,8 @@ export namespace AutoMovieHumanHeadEarPlate {
       order: 32,
       samples: 128,
     };
-    const actual: {
-      part: IAutoMovieViewPart;
-      view: IAutoMovieConstructionView;
-    } = AutoMovieHumanHeadTree.source(part);
-    const station: (site: string) => number = (site: string): number => {
+    const actual: IOfActual = AutoMovieHumanHeadTree.source(part);
+    function station(site: string): number {
       const knot: IAutoMovieViewPart.IKnot | undefined =
         actual.part.front.positive.knots.find(
           (k: IAutoMovieViewPart.IKnot): boolean => k.site === site,
@@ -244,7 +239,7 @@ export namespace AutoMovieHumanHeadEarPlate {
       if (knot === undefined)
         throw new Error(`Ear source has no named ${site} station`);
       return knot.station;
-    };
+    }
     const actualLow: number = station("subaurale");
     const actualHigh: number = station("superaurale");
     const admitted: IAutoMovieLoftViewSource.IResult | null =
@@ -253,17 +248,16 @@ export namespace AutoMovieHumanHeadEarPlate {
       throw new Error(`Ear ${side} has no admitted original plate field`);
     const original: IAutoMovieLoftViewSource.ISource = admitted.source;
     function section(at: number): IAutoMovieHumanHeadEarPlate.ISection {
-      const inputs: IAutoMovieLoftViewRead.IValues | string =
-        AutoMovieEngineLoftViewRead.values(original, at);
-      if (typeof inputs === "string")
-        throw new Error(`Ear source section: ${inputs}`);
-      const jets: IAutoMovieLoftViewRead.IJets | string =
-        AutoMovieEngineLoftViewRead.jets(original, at);
+      const inputsResult = AutoMovieEngineLoftViewRead.values(original, at);
+      if (!inputsResult.success)
+        throw new Error(`Ear source section: ${inputsResult.reason}`);
+      const inputs = inputsResult.value;
+      const jets = AutoMovieEngineLoftViewRead.jets(original, at);
       return {
         frame: actual.part.axis.at(at),
         inputs,
-        jets: typeof jets === "string" ? null : jets,
-        jetFailure: typeof jets === "string" ? jets : null,
+        jets: !jets.success ? null : jets.value,
+        jetFailure: !jets.success ? jets.reason : null,
         phase: inputs.extents.every((value: number): boolean => value === 0)
           ? null
           : AutoMovieEngineLoftSectionNative.phase(inputs),
@@ -292,5 +286,10 @@ export namespace AutoMovieHumanHeadEarPlate {
         ) as [number, number, number];
       },
     };
+  }
+
+  interface IOfActual {
+    part: IAutoMovieViewPart;
+    view: IAutoMovieConstructionView;
   }
 }

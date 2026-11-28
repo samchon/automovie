@@ -32,7 +32,7 @@ export namespace AutoMovieHumanF1CourseLaw {
    *
    * @evidence contracts/development/design.md#principled-representation The stored half length beside the least the rule allows for the turn's angle and the reach on its concave side.
    * @evidence contracts/development/design.md#minimal-and-owned-surface One row of the turn-rule table.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts A turn whose middle lies outside the family's knots reports NaN reach and margin, not a guess.
+   * @evidence contracts/development/design.md#prohibited-design-shortcuts A turn whose middle lies outside the family's knots reports null reach and margin, not a guess.
    * @evidence contracts/development/common.md#meaningful-documentation Members state units.
    */
   export interface IFold {
@@ -44,12 +44,12 @@ export namespace AutoMovieHumanF1CourseLaw {
     half: number;
     /** The turn's angle, radians. */
     angle: number;
-    /** The section's reach toward the turn's centre of curvature at the turn's middle, mm. */
-    concave: number;
-    /** The least half length the rule allows, mm: `(15 / 16) angle concave`. */
-    least: number;
-    /** `half / least`: under 1 the sections cross on the concave side. */
-    margin: number;
+    /** The section's reach toward the turn's centre of curvature at the turn's middle, mm; null outside the family's knots. */
+    concave: number | null;
+    /** The least half length the rule allows, mm: `(15 / 16) angle concave`; null without a concave reach. */
+    least: number | null;
+    /** `half / least`: under 1 the sections cross on the concave side; null without a concave reach. */
+    margin: number | null;
   }
 
   /**
@@ -59,7 +59,7 @@ export namespace AutoMovieHumanF1CourseLaw {
    * bitragion midpoint), so the trunk's line is a stand-in whose place front to back is uncertain by the sternum-to-vertebral-body depth
    * at the thorax.
    */
-  export const SKELETON: Readonly<Record<string, { points?: readonly string[]; frames?: readonly string[] }>> = {
+  export const SKELETON: Readonly<Record<string, ISkeletonEntry>> = {
     trunk: { frames: ["pelvis", "thorax", "head"] },
     arm: { points: ["upperarm", "lowerarm", "hand", "middle1"] },
     hand: { points: ["upperarm", "lowerarm", "hand", "middle1"] },
@@ -78,13 +78,13 @@ export namespace AutoMovieHumanF1CourseLaw {
    *
    * @evidence contracts/development/implementation.md#principled-implementation `(15 / 16) theta r` from the smoothstep's greatest slope and the offset curve's speed.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One product.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A negative or nonfinite angle or reach is refused.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A negative angle or reach is refused.
    * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure formula coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one number.
    */
   export function halfLeast(angle: number, reach: number): number {
-    if (!(Number.isFinite(angle) && Number.isFinite(reach) && angle >= 0 && reach >= 0)) throw new Error("turn rule needs a finite nonnegative angle and reach");
+    if (angle < 0 || reach < 0) throw new Error("turn rule needs a nonnegative angle and reach");
     return (15 / 16) * angle * reach;
   }
 
@@ -100,8 +100,9 @@ export namespace AutoMovieHumanF1CourseLaw {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function folds(family: IAutoMovieHumanConicLoft.IFamily): IFold[] {
-    const prepared: IAutoMovieViewJointedCourse.ICourse | string = AutoMovieEngineViewJointedCourse.prepare(family.centres, family.halves);
-    if (typeof prepared === "string") throw new Error("course of " + family.name + ": " + prepared);
+    const preparedResult = AutoMovieEngineViewJointedCourse.prepare(family.centres, family.halves);
+    if (!preparedResult.success) throw new Error("course of " + family.name + ": " + preparedResult.reason);
+    const prepared = preparedResult.value;
     const names: readonly string[] = T.COURSES[family.name] ?? [];
     const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
     const read: (s: number) => number[] = H.reader(family);
@@ -110,16 +111,18 @@ export namespace AutoMovieHumanF1CourseLaw {
       .map((turn: IAutoMovieViewJointedCourse.ITurn): IFold => {
         const station: number = turn.start + turn.half;
         const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet?.(station) ?? null;
-        let concave: number = NaN;
+        let concave: number | null = null;
         if (jet !== null && station >= family.knots[0]! && station <= family.knots.at(-1)!) {
           const bend: readonly number[] = jet.second.origin;
-          const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+          function dot(a: readonly number[], b: readonly number[]): number {
+            return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+          }
           const section: IAutoMovieViewChain.ISection = S.chain(read(station), family.layout);
           if (section.fault !== null) throw new Error("section of " + family.name + " at " + station + ": " + section.fault);
           concave = AutoMovieEngineViewChain.radius(section, Math.atan2(dot(bend, jet.value.v), dot(bend, jet.value.u)));
         }
-        const least: number = Number.isNaN(concave) ? NaN : halfLeast(turn.angle, concave);
-        return { centre: names[turn.centre] ?? String(turn.centre), station, half: turn.half, angle: turn.angle, concave, least, margin: turn.half / least };
+        const least: number | null = concave === null ? null : halfLeast(turn.angle, concave);
+        return { centre: names[turn.centre] ?? String(turn.centre), station, half: turn.half, angle: turn.angle, concave, least, margin: least === null ? null : turn.half / least };
       });
   }
 
@@ -135,7 +138,7 @@ export namespace AutoMovieHumanF1CourseLaw {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain pairs.
    */
   export function skeleton(family: IAutoMovieHumanConicLoft.IFamily): ([number, number] | null)[] {
-    const line: { points?: readonly string[]; frames?: readonly string[] } | undefined = SKELETON[family.name];
+    const line: ISkeletonLine | undefined = SKELETON[family.name];
     const bones: AutoMovieVector3Tuple[] =
       line === undefined
         ? (T.COURSES[family.name] ?? []).filter((name: string): boolean => Centres.describe(name).kind === "joint").map((name: string): AutoMovieVector3Tuple => Placement.point(name))
@@ -151,7 +154,7 @@ export namespace AutoMovieHumanF1CourseLaw {
         const along: number = F.dot(n, F.sub(b!, a!));
         if (along === 0) continue;
         const share: number = F.dot(n, F.sub(o!, a!)) / along;
-        if (!(share >= 0 && share <= 1)) continue;
+        if (share < 0 || share > 1) continue;
         const q: AutoMovieVector3Tuple = F.sub(F.add(a!, F.scale(F.sub(b!, a!), share)), o!);
         const at: [number, number] = [F.dot(q, u!), F.dot(q, v!)];
         if (best === null || Math.hypot(at[0], at[1]) < Math.hypot(best[0], best[1])) best = at;
@@ -172,7 +175,7 @@ export namespace AutoMovieHumanF1CourseLaw {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The section's centre by its four guide extremes; a normalized Gaussian average over arclength; the natural cubic through the knots (in `AutoMovieHumanConicRecentre.axis`).
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One centre per knot and one weighted average per knot.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The `course` choice returns exact zeros; a negative or nonfinite scale is refused, and a scale of zero returns the raw centres unsmoothed.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The `course` choice returns exact zeros; a negative scale is refused, and a scale of zero returns the raw centres unsmoothed.
    * @evidence contracts/development/implementation.md#efficient-algorithms Quadratic in the knot count, a few dozen.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Reads the centres once through `AutoMovieHumanF1Centres.offsets`.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
@@ -180,20 +183,20 @@ export namespace AutoMovieHumanF1CourseLaw {
   export function centreLine(family: IAutoMovieHumanConicLoft.IFamily, choice: "course" | "sections", scale?: number): IAutoMovieHumanConicRecentre.ILine {
     if (choice === "course") return { u: family.knots.map((): number => 0), v: family.knots.map((): number => 0) };
     const read: (s: number) => number[] = H.reader(family);
-    const reach = (s: number): number => {
+    function reach(s: number): number {
       const chain: IAutoMovieHumanConicSection.IChain = S.resolve(read(s), family.layout);
       return chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
-    };
+    }
     const knots: readonly number[] = family.knots;
     const width: number = scale ?? knots.reduce((sum: number, s: number): number => sum + reach(s), 0) / knots.length;
-    if (!(Number.isFinite(width) && width >= 0)) throw new Error("centre line needs a finite nonnegative smoothing scale");
+    if (width < 0) throw new Error("centre line needs a nonnegative smoothing scale");
     const centres: [number, number][] = Centres.offsets(family).map((o: Centres.IOffset): [number, number] => o.centroid);
     const median: boolean = family.layout.mirror || family.layout.anchors.some((anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.mid === true);
 
     // Each knot stands for half the course to each neighbour, so unevenly spaced knots average as the course they sample.
     const span: number[] = knots.map((s: number, k: number): number => ((knots[k + 1] ?? s) - (knots[k - 1] ?? s)) / 2);
-    const smoothed = (component: 0 | 1): number[] =>
-      knots.map((s: number, k: number): number => {
+    function smoothed(component: 0 | 1): number[] {
+      return knots.map((s: number, k: number): number => {
         if (width === 0) return centres[k]![component];
         let [sum, total]: [number, number] = [0, 0];
         knots.forEach((other: number, j: number): void => {
@@ -203,6 +206,12 @@ export namespace AutoMovieHumanF1CourseLaw {
         });
         return sum / total;
       });
+    }
     return { u: smoothed(0), v: median ? knots.map((): number => 0) : smoothed(1) };
   }
+
+  /** The `SKELETON`. */
+  export interface ISkeletonEntry { points?: readonly string[]; frames?: readonly string[] }
+
+  interface ISkeletonLine { points?: readonly string[]; frames?: readonly string[] }
 }

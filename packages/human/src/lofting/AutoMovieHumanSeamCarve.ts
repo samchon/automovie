@@ -34,7 +34,7 @@ export namespace AutoMovieHumanSeamCarve {
    * @returns Carved radial distance, mm, never over `base`.
    */
   export function dent(base: number, depth: number): number {
-    if (!(depth <= 0)) throw new Error(`A subtractive piece has a depth of ${depth} mm`);
+    if (depth > 0) throw new Error(`A subtractive piece has a depth of ${depth} mm`);
     return base + depth;
   }
 
@@ -50,7 +50,6 @@ export namespace AutoMovieHumanSeamCarve {
    *   least that less `width / 6`.
    */
   export function floor(base: number, bottom: number, width: number): number {
-    if (!(bottom < Infinity)) return base;
     const k: number = Math.max(0, width - Math.abs(base - bottom)) / width;
     return Math.min(base, bottom) - (width * k * k * k) / 6;
   }

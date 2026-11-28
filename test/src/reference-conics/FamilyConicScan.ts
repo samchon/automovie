@@ -71,15 +71,18 @@ namespace FamilyConicScan {
   /** Print the survey. */
   export async function main(): Promise<void> {
     const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
-    const joint = (name: string): R.V => {
+    function joint(name: string): R.V {
       const p: R.V | undefined = source.joints.get(name);
       if (p === undefined) throw new Error("No joint " + name);
       return p;
-    };
+    }
     if (process.argv[2] === "crotch") {
       // Level planes through the crotch, 2 mm apart: how many loops each cuts, and on the loop round the axis how far the skin stands
       // forward and backward on the median line, so the height where the legs part is read and not assumed.
-      const axis: IAutoMovieViewAxis.IAxis = AutoMovieEngineViewAxis.jointed([[0, 780, 0], [0, 1480, 0]], [], [1, 0, 0]) as IAutoMovieViewAxis.IAxis;
+      const placed: ReturnType<typeof AutoMovieEngineViewAxis.jointed> =
+        AutoMovieEngineViewAxis.jointed([[0, 780, 0], [0, 1480, 0]], [], [1, 0, 0]);
+      if (!placed.success) throw new Error(placed.reason);
+      const axis: IAutoMovieViewAxis.IAxis = placed.value;
       for (let s: number = 10; s <= 50; s += 2) {
         const loops: C.P[][] = R.loops(source.body, axis.at(s));
         const loop: C.P[] | null = R.cut(source.body, axis.at(s)).loop;
@@ -144,11 +147,13 @@ namespace FamilyConicScan {
           .sort((a: C.P[], b: C.P[]): number => Math.abs(R.area(b)) - Math.abs(R.area(a)))[0];
         if (ear === undefined) continue;
         const hull: C.P[] = R.hull(ear);
-        const at = (p: C.P): number => ear.findIndex((q: C.P): boolean => q[0] === p[0] && q[1] === p[1]);
+        function at(within: readonly C.P[], p: C.P): number {
+          return within.findIndex((q: C.P): boolean => q[0] === p[0] && q[1] === p[1]);
+        }
         let best: C.P[] = [];
         const pockets: C.P[][] = [];
         for (let h: number = 0; h < hull.length; ++h) {
-          const [i, j]: [number, number] = [at(hull[h]!), at(hull[(h + 1) % hull.length]!)];
+          const [i, j]: [number, number] = [at(ear, hull[h]!), at(ear, hull[(h + 1) % hull.length]!)];
           if (i < 0 || j < 0) continue;
           for (const run of [((): C.P[] => { const out: C.P[] = []; for (let k: number = i; ; k = (k + 1) % ear.length) { out.push(ear[k]!); if (k === j) break; } return out; })(), ((): C.P[] => { const out: C.P[] = []; for (let k: number = i; ; k = (k - 1 + ear.length) % ear.length) { out.push(ear[k]!); if (k === j) break; } return out; })()])
             if (run.length >= 3 && !run.slice(1, -1).some((p: C.P): boolean => hull.some((q: C.P): boolean => q[0] === p[0] && q[1] === p[1]))) {
@@ -164,7 +169,10 @@ namespace FamilyConicScan {
     if (process.argv[2] === "radii") {
       // `radii <fromMm> <toMm> [stepMm]`: the trunk's level sections between two stations, the skin's radius every 15 degrees over the +Z
       // half turn. A radius that jumps between two neighbouring stations is skin that lies level between them, which no section samples.
-      const axis: IAutoMovieViewAxis.IAxis = AutoMovieEngineViewAxis.jointed([[0, 780, 0], [0, 1705, 0]], [], [1, 0, 0]) as IAutoMovieViewAxis.IAxis;
+      const placed: ReturnType<typeof AutoMovieEngineViewAxis.jointed> =
+        AutoMovieEngineViewAxis.jointed([[0, 780, 0], [0, 1705, 0]], [], [1, 0, 0]);
+      if (!placed.success) throw new Error(placed.reason);
+      const axis: IAutoMovieViewAxis.IAxis = placed.value;
       const step: number = Number(process.argv[5] ?? 2);
       for (let s: number = Number(process.argv[3]); s <= Number(process.argv[4]); s += step) {
         const loop: C.P[] | null = R.cut(source.all, axis.at(s)).loop;
@@ -177,7 +185,10 @@ namespace FamilyConicScan {
     }
     if (process.argv[2] === "trunk") {
       // Trunk sections in polar form about the vertical axis through the origin: radius every 15 degrees over the half turn, to read crests and grooves before choosing a layout.
-      const axis: IAutoMovieViewAxis.IAxis = AutoMovieEngineViewAxis.jointed([[0, 780, 0], [0, 1480, 0]], [], [1, 0, 0]) as IAutoMovieViewAxis.IAxis;
+      const placed: ReturnType<typeof AutoMovieEngineViewAxis.jointed> =
+        AutoMovieEngineViewAxis.jointed([[0, 780, 0], [0, 1480, 0]], [], [1, 0, 0]);
+      if (!placed.success) throw new Error(placed.reason);
+      const axis: IAutoMovieViewAxis.IAxis = placed.value;
       for (let s: number = 40; s <= 492; s += 36) {
         const loop: C.P[] | null = R.cut(source.body, axis.at(s)).loop;
         if (loop === null) continue;
@@ -193,7 +204,7 @@ namespace FamilyConicScan {
     if (process.argv[2] === "shoulder") {
       // Where the arm leaves the trunk. Horizontal planes: every closed loop's side range, and the fore-and-aft thickness of the loop round the axis at
       // each side distance, whose valley is the armscye. Sagittal planes through the shoulder: the loop round the shoulder joint's height.
-      const crossings = (loop: readonly C.P[], axisIndex: 0 | 1, at: number): number[] => {
+      function crossings(loop: readonly C.P[], axisIndex: 0 | 1, at: number): number[] {
         const out: number[] = [];
         for (let i: number = 0; i < loop.length; ++i) {
           const a: C.P = loop[i]!;
@@ -201,7 +212,7 @@ namespace FamilyConicScan {
           if (a[axisIndex] > at !== b[axisIndex] > at) out.push(a[1 - axisIndex]! + ((b[1 - axisIndex]! - a[1 - axisIndex]!) * (at - a[axisIndex])) / (b[axisIndex] - a[axisIndex]));
         }
         return out.sort((p: number, q: number): number => p - q);
-      };
+      }
       for (let y: number = 1240; y <= 1430; y += 10) {
         const loop: C.P[] | null = R.cut(source.all, { origin: [0, y, 0], u: [1, 0, 0], v: [0, 0, 1] }).loop;
         if (loop === null) continue;
@@ -294,9 +305,11 @@ namespace FamilyConicScan {
         // The arm's fan splits the hand's own family (`AutoMovieHumanF1Hand`), which the arm continues across the wrist.
         const family = { ...(which === "arm" ? AutoMovieHumanF1.BODY.hand : AutoMovieHumanF1.BODY.leg), tips: undefined };
         const loft = AutoMovieHumanConicLoft.create(family, family.knots);
-        const ring = (t: number): R.V => AutoMovieEngineLoftChain.point(loft.chain!, station, t) as R.V;
+        function ring(t: number): R.V {
+          return AutoMovieEngineLoftChain.point(loft.chain!, station, t) as R.V;
+        }
         const mesh = source.body;
-        const cast = (o: R.V, d: R.V): number[] => {
+        function cast(o: R.V, d: R.V): number[] {
           const hits: number[] = [];
           for (let t: number = 0; t + 2 < mesh.indices.length; t += 3) {
             const [a, b, c]: R.V[] = [0, 1, 2].map((k: number): R.V => [mesh.positions[mesh.indices[t + k]! * 3]!, mesh.positions[mesh.indices[t + k]! * 3 + 1]!, mesh.positions[mesh.indices[t + k]! * 3 + 2]!]);
@@ -317,7 +330,7 @@ namespace FamilyConicScan {
             if (l > 0) hits.push(facing > 0 ? l : -l);
           }
           return hits.sort((x: number, y: number): number => Math.abs(x) - Math.abs(y));
-        };
+        }
         seams.forEach(([a, b]: [number, number], j: number): void => {
           const A: R.V = ring(a);
           const B: R.V = ring(b);
@@ -339,7 +352,7 @@ namespace FamilyConicScan {
           // Read out to 32 mm: a split's parent ends at its last star-shaped section (construction.md, Splits), up to 28 mm before the
           // saddles where its digits part (the hand ends at 576 mm with its middle and ring fingers parting at 604; the foot at 965 with
           // its middle and index toes parting at 993), so a seam runs out that far along the host before it turns across.
-          const runOut = (from: R.V, sign: 1 | -1): [number, number][] => {
+          function runOut(from: R.V, sign: 1 | -1): [number, number][] {
             const run: [number, number][] = [];
             for (let out: number = 1; out < 32; out += 1) {
               const back: R.V = [from[0] + out * e2[0] - sign * 4 * e1[0], from[1] + out * e2[1] - sign * 4 * e1[1], from[2] + out * e2[2] - sign * 4 * e1[2]];
@@ -350,7 +363,7 @@ namespace FamilyConicScan {
               run.push([Math.max(0.1, along), out]);
             }
             return run;
-          };
+          }
           for (const [along, out] of runOut(A, 1)) knots.push("[" + (along / 1000).toFixed(4) + ", " + (out / 1000).toFixed(4) + "]");
           let last: number = 2;
           while (last + 2 < length - 1) last += 2;
@@ -374,14 +387,16 @@ namespace FamilyConicScan {
           const bones: [R.V, R.V][] = [digits[j]!, digits[j + 1]!].map((digit: string): [R.V, R.V] => [joint(digit + "_01_r"), joint(digit + "_02_r")]);
           const lengths: number[] = bones.map(([p, q]: [R.V, R.V]): number => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]));
           const shorter: number = Math.min(...lengths);
-          const middle = (points: R.V[]): R.V => [(points[0]![0] + points[1]![0]) / 2, (points[0]![1] + points[1]![1]) / 2, (points[0]![2] + points[1]![2]) / 2];
+          function middle(points: R.V[]): R.V {
+            return [(points[0]![0] + points[1]![0]) / 2, (points[0]![1] + points[1]![1]) / 2, (points[0]![2] + points[1]![2]) / 2];
+          }
           const fork: R.V = middle(bones.map(([p]: [R.V, R.V]): R.V => p));
           const edge: R.V = middle(bones.map(([p, q]: [R.V, R.V], k: number): R.V => [0, 1, 2].map((c: number): number => p[c]! + ((q[c]! - p[c]!) * shorter) / 2 / lengths[k]!) as R.V));
           const planeNormal: R.V = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-          const placed = (p: R.V): string => {
+          function placed(p: R.V): string {
             const d: R.V = [p[0] - A[0], p[1] - A[1], p[2] - A[2]];
             return "[" + (d[0] * e1[0] + d[1] * e1[1] + d[2] * e1[2]).toFixed(1) + ", " + (d[0] * e2[0] + d[1] * e2[1] + d[2] * e2[2]).toFixed(1) + "] off " + (d[0] * planeNormal[0] + d[1] * planeNormal[1] + d[2] * planeNormal[2]).toFixed(1);
-          };
+          }
           process.stdout.write(which + " seam " + j + " by rule: fork at the joint centres " + placed(fork) + ", edge at half the shorter first segment (" + (shorter / 2).toFixed(1) + " mm) " + placed(edge) + "\n");
           process.stdout.write(which + " seam " + j + " phases [" + a.toFixed(4) + ", " + b.toFixed(4) + "] chord " + length.toFixed(1) + " mm from " + A.map((x: number): string => x.toFixed(1)).join("/") + " to " + B.map((x: number): string => x.toFixed(1)).join("/") + "\n  knots " + [...knots, ...tail].join(", ") + "\n");
         });
@@ -437,9 +452,15 @@ namespace FamilyConicScan {
           const corners: R.V[] = [0, 1, 2].map((k: number): R.V => [mesh.positions[mesh.indices[t + k]! * 3]!, mesh.positions[mesh.indices[t + k]! * 3 + 1]!, mesh.positions[mesh.indices[t + k]! * 3 + 2]!]);
           if (corners.some((p: R.V): boolean => p.every((x: number, c: number): boolean => x >= low[c]! && x <= high[c]!))) triangles.push(corners);
         }
-      const sub = (a: readonly number[], b: readonly number[]): R.V => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-      const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-      const cross = (a: readonly number[], b: readonly number[]): R.V => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+      function sub(a: readonly number[], b: readonly number[]): R.V {
+        return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+      }
+      function dot(a: readonly number[], b: readonly number[]): number {
+        return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+      }
+      function cross(a: readonly number[], b: readonly number[]): R.V {
+        return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+      }
       // The signed distance along `d` from `p` to the nearest crossing with the reference (Moeller and Trumbore), within 6 mm.
       const along = (p: readonly number[], d: R.V): number | null => {
         let best: number | null = null;
@@ -487,14 +508,22 @@ namespace FamilyConicScan {
       const chain = AutoMovieHumanConicLoft.create(family, stations).chain;
       if (chain === null) throw new Error("the nose does not loft");
       const head: R.ISource["head"] = source.head;
-      const corners = (t: number): R.V[] => [0, 1, 2].map((k: number): R.V => [head.positions[head.indices[t + k]! * 3]!, head.positions[head.indices[t + k]! * 3 + 1]!, head.positions[head.indices[t + k]! * 3 + 2]!]);
+      function corners(t: number): R.V[] {
+        return [0, 1, 2].map((k: number): R.V => [head.positions[head.indices[t + k]! * 3]!, head.positions[head.indices[t + k]! * 3 + 1]!, head.positions[head.indices[t + k]! * 3 + 2]!]);
+      }
       const triangles: R.V[][] = [];
       for (let t: number = 0; t + 2 < head.indices.length; t += 3) if (corners(t).some((p: R.V): boolean => p[0] > 105 && p[1] > 1530 && p[1] < 1595 && Math.abs(p[2]) < 28)) triangles.push(corners(t));
       // The distance from a point to a triangle: to its plane when the foot falls inside, else to the nearest of its edges.
-      const toTriangle = (p: R.V, [a, b, c]: R.V[]): number => {
-        const sub = (x: R.V, y: R.V): R.V => [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
-        const dot = (x: R.V, y: R.V): number => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
-        const cross = (x: R.V, y: R.V): R.V => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+      function toTriangle(p: R.V, [a, b, c]: R.V[]): number {
+        function sub(x: R.V, y: R.V): R.V {
+          return [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+        }
+        function dot(x: R.V, y: R.V): number {
+          return x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+        }
+        function cross(x: R.V, y: R.V): R.V {
+          return [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+        }
         const n: R.V = cross(sub(b!, a!), sub(c!, a!));
         const inside: boolean = [[a!, b!], [b!, c!], [c!, a!]].every(([e, f]: R.V[]): boolean => dot(cross(sub(f!, e!), sub(p, e!)), n) >= 0);
         if (inside) return Math.abs(dot(sub(p, a!), n)) / Math.hypot(...n);
@@ -503,7 +532,7 @@ namespace FamilyConicScan {
           const t: number = Math.max(0, Math.min(1, dot(sub(p, e!), d) / dot(d, d)));
           return Math.hypot(...sub(p, [e![0] + t * d[0], e![1] + t * d[1], e![2] + t * d[2]]));
         }));
-      };
+      }
       for (let j: number = 0; j < 32; ++j) {
         const psi: number = (2 * Math.PI * j) / 32;
         const off: number[] = stations.map((s: number): number => {
@@ -543,10 +572,10 @@ namespace FamilyConicScan {
             z[i * ny + j] = Math.max(z[i * ny + j]!, a![2] + u * (b![2] - a![2]) + v * (c![2] - a![2]));
           }
       }
-      const at = (x: number, y: number): number => {
+      function at(x: number, y: number): number {
         const [i, j]: number[] = [Math.round((x - x0) / h), Math.round((y - y0) / h)];
         return i! < 0 || j! < 0 || i! >= nx || j! >= ny ? -Infinity : z[i! * ny + j!]!;
-      };
+      }
       // `helix [floor] [band] ridges`: along rays every 5 degrees, inside the scapha's floor, every ridge of the side-distance profile (a cell
       // higher than every cell within 1.5 mm either side and at least 0.8 mm above the lowest cell between it and the ridge outside it),
       // so the antihelix and its two crura are read as crests inside the rim: their courses and their heights over the hollows beside them.
@@ -577,8 +606,12 @@ namespace FamilyConicScan {
         process.stdout.write("plane z = " + plane.map((v: number): string => v.toFixed(4)).join(" + ") + " (1, x, y)\n");
         for (let deg: number = -180; deg < 180; deg += 5) {
           const [dx, dy]: number[] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
-          const raised = (r: number): number => at(cx + r * dx!, cy + r * dy!);
-          const skin = (r: number): number => raised(r) - plane[0]! - plane[1]! * (cx + r * dx!) - plane[2]! * (cy + r * dy!);
+          function raised(r: number): number {
+            return at(cx + r * dx!, cy + r * dy!);
+          }
+          function skin(r: number): number {
+            return raised(r) - plane[0]! - plane[1]! * (cx + r * dx!) - plane[2]! * (cy + r * dy!);
+          }
           let edge: number = -1;
           for (let r: number = 0; r < 45; r += h) if (raised(r) > floor) edge = r;
           if (edge < 0) continue;
@@ -602,7 +635,9 @@ namespace FamilyConicScan {
       process.stdout.write("deg  edge (x,y,z)          crest (x,y,z)         in   scapha (x,y,z)        depth\n");
       for (let deg: number = -180; deg < 180; deg += 10) {
         const [dx, dy]: number[] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
-        const skin = (r: number): number => at(cx + r * dx!, cy + r * dy!);
+        function skin(r: number): number {
+          return at(cx + r * dx!, cy + r * dy!);
+        }
         let edge: number = -1;
         for (let r: number = 0; r < 45; r += h) if (skin(r) > floor) edge = r;
         if (edge < 0) continue;
@@ -610,7 +645,9 @@ namespace FamilyConicScan {
         for (let r: number = edge; r > Math.max(0, edge - band); r -= h) if (skin(r) > skin(crest)) crest = r;
         let low: number = crest;
         for (let r: number = crest; r > Math.max(0, crest - band); r -= h) if (skin(r) < skin(low)) low = r;
-        const f = (r: number): string => ("(" + (cx + r * dx!).toFixed(1) + "," + (cy + r * dy!).toFixed(1) + "," + skin(r).toFixed(1) + ")").padEnd(22);
+        function f(r: number): string {
+          return ("(" + (cx + r * dx!).toFixed(1) + "," + (cy + r * dy!).toFixed(1) + "," + skin(r).toFixed(1) + ")").padEnd(22);
+        }
         process.stdout.write(String(deg).padStart(4) + " " + f(edge) + f(crest) + (edge - crest).toFixed(1).padStart(4) + "  " + f(low) + (skin(crest) - skin(low)).toFixed(1) + "\n");
       }
       return;
@@ -630,7 +667,9 @@ namespace FamilyConicScan {
       const course: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
       const last: number = family.knots.at(-1)!;
       const chain = AutoMovieHumanConicLoft.create(family, family.knots).chain;
-      const polar = (p: C.P): number => ((Math.atan2(p[1], p[0]) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      function polar(p: C.P): number {
+        return ((Math.atan2(p[1], p[0]) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      }
       const from: number = Number(process.argv[3] ?? (which === "leg" ? 940 : 556));
       const to: number = Number(process.argv[4] ?? (which === "leg" ? 995 : 610));
       for (let s: number = from; s <= to; s += 1) {
@@ -642,8 +681,8 @@ namespace FamilyConicScan {
         if (main !== undefined) {
           const hull: C.P[] = R.hull(main);
           // Depth of a point under the hull: its least distance to the hull's edges, the point lying inside the hull.
-          const depth = (p: C.P): number =>
-            Math.min(
+          function depth(p: C.P): number {
+            return Math.min(
               ...hull.map((a: C.P, k: number): number => {
                 const b: C.P = hull[(k + 1) % hull.length]!;
                 const e: C.P = [b[0] - a[0], b[1] - a[1]];
@@ -651,18 +690,23 @@ namespace FamilyConicScan {
                 return Math.hypot(p[0] - a[0] - t * e[0], p[1] - a[1] - t * e[1]);
               }),
             );
+          }
           const depths: number[] = main.map(depth);
           // Runs of consecutive vertices deeper than 0.3 mm, round the closed loop from a vertex that is not.
           const start: number = Math.max(0, depths.findIndex((d: number): boolean => d <= 0.3));
           let run: number[] = [];
-          const flush = (): void => {
+          // The hoisted run reader below sees the loop the branch established.
+          const outline: C.P[] = main;
+          function flush(): void {
             if (run.length === 0) return;
             const deepest: number = run.reduce((b: number, k: number): number => (depths[k]! > depths[b]! ? k : b), run[0]!);
-            const t: number = polar(main[deepest]!);
+            const t: number = polar(outline[deepest]!);
             let standoff: string = "";
             if (chain !== null && s <= last) {
               // The wall's point at the chain sample whose polar angle is nearest the hollow's deepest phase.
-              const gap = (x: C.P): number => Math.abs(Math.atan2(Math.sin(polar(x) - t), Math.cos(polar(x) - t)));
+              function gap(x: C.P): number {
+                return Math.abs(Math.atan2(Math.sin(polar(x) - t), Math.cos(polar(x) - t)));
+              }
               let best: C.P | null = null;
               for (let j: number = 0; j < 720; ++j) {
                 const q: number[] = AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / 720);
@@ -670,11 +714,11 @@ namespace FamilyConicScan {
                 const c: C.P = [d[0]! * frame.u[0] + d[1]! * frame.u[1] + d[2]! * frame.u[2], d[0]! * frame.v[0] + d[1]! * frame.v[1] + d[2]! * frame.v[2]];
                 if (best === null || gap(c) < gap(best)) best = c;
               }
-              standoff = " wall " + (Math.hypot(...best!) - Math.hypot(...main[deepest]!)).toFixed(2) + "mm";
+              standoff = " wall " + (Math.hypot(...best!) - Math.hypot(...outline[deepest]!)).toFixed(2) + "mm";
             }
-            hollows.push("[" + polar(main[run[0]!]!).toFixed(2) + ".." + polar(main[run.at(-1)!]!).toFixed(2) + " deepest " + depths[deepest]!.toFixed(2) + "mm@" + t.toFixed(2) + standoff + "]");
+            hollows.push("[" + polar(outline[run[0]!]!).toFixed(2) + ".." + polar(outline[run.at(-1)!]!).toFixed(2) + " deepest " + depths[deepest]!.toFixed(2) + "mm@" + t.toFixed(2) + standoff + "]");
             run = [];
-          };
+          }
           for (let i: number = 0; i < main.length; ++i) {
             const k: number = (start + i) % main.length;
             if (depths[k]! > 0.3) run.push(k);
@@ -731,20 +775,20 @@ namespace FamilyConicScan {
       // order and the stations at which the digits part from the hand or the foot are read before any branch is declared.
       const hand: boolean = process.argv[2] === "hand";
       // Each course ends past the digit on the thumb or big-toe side, so its planes reach the webs one after another from the little side.
-      const past = (a: R.V, b: R.V, length: number): R.V => {
+      function past(a: R.V, b: R.V, length: number): R.V {
         const d: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
         return [b[0] + ((b[0] - a[0]) * length) / d, b[1] + ((b[1] - a[1]) * length) / d, b[2] + ((b[2] - a[2]) * length) / d];
-      };
+      }
       const reach: number = Number(process.argv[3] ?? "20");
 
       // `square`: the course's last segment leaves its joint square to the row of first digit joints, so its planes lie along the webs.
-      const square = (from: R.V, toward: R.V, a: R.V, b: R.V): R.V => {
+      function square(from: R.V, toward: R.V, a: R.V, b: R.V): R.V {
         const k: number[] = [0, 1, 2].map((c: number): number => (b[c]! - a[c]!) / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
         const m: number[] = [0, 1, 2].map((c: number): number => toward[c]! - from[c]!);
         const along: number = m[0]! * k[0]! + m[1]! * k[1]! + m[2]! * k[2]!;
         return [0, 1, 2].map((c: number): number => from[c]! + m[c]! - along * k[c]!) as R.V;
-      };
-      const made: IAutoMovieViewAxis.IAxis | string =
+      }
+      const made: ReturnType<typeof AutoMovieEngineViewAxis.jointed> =
         process.argv[4] === "square"
           ? hand
             ? AutoMovieEngineViewAxis.jointed([joint("upperarm_r"), joint("lowerarm_r"), joint("hand_r"), square(joint("hand_r"), joint("middle_01_r"), joint("pinky_01_r"), joint("index_01_r"))], [30, 10], [1, 0, 0])
@@ -752,8 +796,8 @@ namespace FamilyConicScan {
           : hand
             ? AutoMovieEngineViewAxis.jointed([joint("upperarm_r"), joint("lowerarm_r"), joint("hand_r"), past(joint("middle_01_r"), joint("index_01_r"), reach)], [30, 10], [1, 0, 0])
             : AutoMovieEngineViewAxis.jointed([joint("thigh_r"), joint("calf_r"), joint("foot_r"), past(joint("indextoe_01_r"), joint("bigtoe_01_r"), reach)], [40, 62], [1, 0, 0]);
-      if (typeof made === "string") throw new Error(made);
-      const axis: IAutoMovieViewAxis.IAxis = made;
+      if (!made.success) throw new Error(made.reason);
+      const axis: IAutoMovieViewAxis.IAxis = made.value;
       const [from, to]: [number, number] = hand ? [556, 640] : [930, 1010];
       for (let s: number = from; s <= to; s += 2) {
         const cells: string[] = R.loops(source.body, axis.at(s))
@@ -806,15 +850,19 @@ namespace FamilyConicScan {
           const free: number[] = Array.from({ length: columns }, (_: unknown, c: number): number => c).filter((c: number): boolean => periodic || (c >= 3 && c < columns - 3));
           const pitch: number = (relief.stations.end - relief.stations.start) / (rows - 3);
           const round: number = (relief.phases.end - relief.phases.start) / (columns - 3);
-          const height = (r: number, c: number): number => relief.heights[r * columns + c]!;
+          function height(r: number, c: number): number {
+            return relief.heights[r * columns + c]!;
+          }
           const station = (r: number): number => relief.stations.start + (r - 1) * pitch;
-          const phase = (c: number): number => relief.phases.start + (c - 1) * round;
+          function phase(c: number): number {
+            return relief.phases.start + (c - 1) * round;
+          }
           const means: number[] = Array.from({ length: rows }, (_: unknown, r: number): number => free.reduce((sum: number, c: number): number => sum + height(r, c), 0) / free.length);
           // The least of three steps that turn back twice, or 0 where they do not: one turn is a crest or a hollow, two are a zigzag.
-          const alternates = (q: readonly number[]): number => {
+          function alternates(q: readonly number[]): number {
             const steps: number[] = [q[1]! - q[0]!, q[2]! - q[1]!, q[3]! - q[2]!];
             return steps[0]! * steps[1]! < 0 && steps[1]! * steps[2]! < 0 ? Math.min(...steps.map((x: number): number => Math.abs(x))) : 0;
-          };
+          }
           const whole: string[] = [];
           for (let r: number = 3; r + 2 < rows - 2; ++r) {
             const q: number[] = [means[r - 1]!, means[r]!, means[r + 1]!, means[r + 2]!];
@@ -824,7 +872,9 @@ namespace FamilyConicScan {
           let across: number = 0;
           let worstAlong: { size: number; text: string } = { size: 0, text: "" };
           let worstAcross: { size: number; text: string } = { size: 0, text: "" };
-          const wrap = (c: number): number => (periodic ? ((c % (columns - 3)) + (columns - 3)) % (columns - 3) : c);
+          function wrap(c: number): number {
+            return (periodic ? ((c % (columns - 3)) + (columns - 3)) % (columns - 3) : c);
+          }
           for (let r: number = 3; r < rows - 3; ++r)
             for (const c of free) {
               const place: string = " at row " + r + " column " + c + " (" + station(r).toFixed(0) + " mm, " + phase(c).toFixed(2) + " rad)";
@@ -857,9 +907,15 @@ namespace FamilyConicScan {
       const declared = AutoMovieHumanF1.construction();
       const real = AutoMovieEngineConstruction.realize({ name: "f1.body", root: declared.root, fills: declared.fills }, { chord: 0.001, sources: declared.sources });
       process.stdout.write("diagnostics " + real.diagnostics.length + real.diagnostics.map((d: { node: string; contract: string; detail: string }): string => "\n  " + d.node + " (" + d.contract + "): " + d.detail.slice(0, 200)).join("") + "\nsurfaces " + real.surfaces.map((s: { name: string }): string => s.name).join(", ") + "\n");
-      const sub = (a: readonly number[], b: readonly number[]): R.V => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-      const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-      const cross = (a: readonly number[], b: readonly number[]): R.V => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+      function sub(a: readonly number[], b: readonly number[]): R.V {
+        return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+      }
+      function dot(a: readonly number[], b: readonly number[]): number {
+        return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+      }
+      function cross(a: readonly number[], b: readonly number[]): R.V {
+        return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+      }
       for (const surface of real.surfaces.filter((s: { name: string }): boolean => pattern.test(s.name))) {
         const span: number | undefined = real.chains.find((c: { name: string }): boolean => c.name === surface.name)?.layers.at(-1)?.y;
         if (span === undefined) {
@@ -868,12 +924,12 @@ namespace FamilyConicScan {
         }
         const period: number = surface.period ?? 2 * Math.PI;
         const clocks: number = 720;
-        const read = (t: number, k: number): { p: R.V; n: R.V } => {
+        function read(t: number, k: number): { p: R.V; n: R.V } {
           const jet = surface.jet(t, (period * k) / clocks);
           const normal: R.V = cross(jet.u, jet.v);
           const length: number = Math.hypot(...normal) || 1;
           return { p: [jet.p[0]!, jet.p[1]!, jet.p[2]!], n: normal.map((x: number): number => (x * surface.orientation) / length) as R.V };
-        };
+        }
         const lengths: number[] = [0, 0];
         const chords: number[] = [];
         const table: string[] = [];
@@ -970,14 +1026,17 @@ namespace FamilyConicScan {
       for (const stored of members) {
         if (stored.centres.length < 3) continue;
         const family: IAutoMovieHumanConicLoft.IFamily = { ...stored, tips: undefined, reliefs: undefined };
-        const runs: IAutoMovieViewAxis.IRun[] | string = AutoMovieEngineViewAxis.runs(family.centres, family.halves);
-        if (typeof runs === "string") throw new Error(family.name + ": " + runs);
+        const result: ReturnType<typeof AutoMovieEngineViewAxis.runs> =
+          AutoMovieEngineViewAxis.runs(family.centres, family.halves);
+        if (!result.success)
+          throw new Error(family.name + ": " + result.reason);
+        const runs: IAutoMovieViewAxis.IRun[] = result.value;
         const course: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
-        const unit = (a: readonly number[], b: readonly number[]): number[] => {
+        function unit(a: readonly number[], b: readonly number[]): number[] {
           const d: number[] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
           const length: number = Math.hypot(...d);
           return d.map((x: number): number => x / length);
-        };
+        }
         for (let i: number = 1; i + 1 < family.centres.length; ++i) {
           const before: number[] = unit(family.centres[i - 1]!, family.centres[i]!);
           const after: number[] = unit(family.centres[i]!, family.centres[i + 1]!);
@@ -1029,7 +1088,9 @@ namespace FamilyConicScan {
         const before: number[] = pairs.map((f: number, q: number): number => family.values[f + (q % 2)]![last - 1]!);
         const length: number = end.tip - end.from;
         const tapers: string[] = own.map((x: number, q: number): string => ["front u", "side v", "back u", "side v"][q % 4]! + " " + before[q]!.toFixed(2) + " to " + x.toFixed(2) + " (" + ((((before[q]! - x) / span) * length) / x).toFixed(2) + ")");
-        const mean = (list: number[]): number => list.reduce((sum: number, x: number): number => sum + Math.abs(x), 0) / list.length;
+        function mean(list: number[]): number {
+          return list.reduce((sum: number, x: number): number => sum + Math.abs(x), 0) / list.length;
+        }
         process.stdout.write(family.name + ": cap from " + end.from + " to " + end.tip + " mm" + (end.own === true ? ", own" : "") + "; last knots " + family.knots[last - 1] + " and " + family.knots[last] + "; " + tapers.join(", ") + "; mean extent " + mean(before).toFixed(2) + " to " + mean(own).toFixed(2) + " (" + ((((mean(before) - mean(own)) / span) * length) / mean(own)).toFixed(2) + ")\n");
         for (let s: number = end.from - 2; s <= end.tip + 0.5; s += 0.5) {
           const loops: C.P[][] = R.loops(source.body, course.at(s)).filter((loop: C.P[]): boolean => Math.hypot(...centre(loop)) < 12);
@@ -1050,16 +1111,21 @@ namespace FamilyConicScan {
       const centres: R.V[] = JSON.parse(process.argv[3] ?? "[[112,1551,16.5],[119,1552,15.2],[125,1553,12.5],[129,1553.5,8]]") as R.V[];
       const halves: number[] = JSON.parse(process.argv[4] ?? "[2.5,2.5]") as number[];
       const reach: number = Number(process.argv[5] ?? 9);
-      const made: IAutoMovieViewAxis.IAxis | string = AutoMovieEngineViewAxis.jointed(centres, halves, [0, 1, 0]);
-      if (typeof made === "string") throw new Error(made);
-      const runs: IAutoMovieViewAxis.IRun[] | string = AutoMovieEngineViewAxis.runs(centres, halves);
-      if (typeof runs === "string") throw new Error(runs);
-      const length: number = runs.at(-1)!.end;
+      const placed: ReturnType<typeof AutoMovieEngineViewAxis.jointed> =
+        AutoMovieEngineViewAxis.jointed(centres, halves, [0, 1, 0]);
+      if (!placed.success) throw new Error(placed.reason);
+      const made: IAutoMovieViewAxis.IAxis = placed.value;
+      const runs: ReturnType<typeof AutoMovieEngineViewAxis.runs> =
+        AutoMovieEngineViewAxis.runs(centres, halves);
+      if (!runs.success) throw new Error(runs.reason);
+      const length: number = runs.value.at(-1)!.end;
       process.stdout.write("course " + JSON.stringify(centres) + " halves " + JSON.stringify(halves) + " length " + length.toFixed(1) + " mm, reach " + reach + " mm\n");
       for (let s: number = 0; s <= length; s += 1) {
         const frame = made.at(s);
         const loops: C.P[][] = R.loops(source.head, frame);
-        const world = (t: number, angle: number): R.V => [0, 1, 2].map((c: number): number => frame.origin[c]! + t * (Math.cos(angle) * frame.u[c]! + Math.sin(angle) * frame.v[c]!)) as R.V;
+        function world(t: number, angle: number): R.V {
+          return [0, 1, 2].map((c: number): number => frame.origin[c]! + t * (Math.cos(angle) * frame.u[c]! + Math.sin(angle) * frame.v[c]!)) as R.V;
+        }
         const rays: { angle: number; hits: number[] }[] = [];
         for (let j: number = 0; j < 360; ++j) {
           const angle: number = (2 * Math.PI * j) / 360;
@@ -1078,18 +1144,22 @@ namespace FamilyConicScan {
           rays.push({ angle, hits: hits.sort((a: number, b: number): number => a - b) });
         }
         const inside: number = rays.filter((ray): boolean => ray.hits.length % 2 === 1).length;
-        const near = (ray: { hits: number[] }): number[] => ray.hits.filter((t: number): boolean => t <= reach);
+        function near(ray: { hits: number[] }): number[] {
+          return ray.hits.filter((t: number): boolean => t <= reach);
+        }
         const none: number = rays.filter((ray): boolean => near(ray).length === 0).length;
         const once: { angle: number; hits: number[] }[] = rays.filter((ray): boolean => near(ray).length === 1);
         const folded: string[] = [];
         let run: { angle: number; hits: number[] }[] = [];
-        const flush = (): void => {
+        function flush(): void {
           if (run.length === 0) return;
           const seconds: R.V[] = run.map((ray): R.V => world(ray.hits[1]!, ray.angle));
-          const range = (c: number): string => Math.min(...seconds.map((p: R.V): number => p[c]!)).toFixed(1) + ".." + Math.max(...seconds.map((p: R.V): number => p[c]!)).toFixed(1);
+          function range(c: number): string {
+            return Math.min(...seconds.map((p: R.V): number => p[c]!)).toFixed(1) + ".." + Math.max(...seconds.map((p: R.V): number => p[c]!)).toFixed(1);
+          }
           folded.push("[" + ((run[0]!.angle * 180) / Math.PI).toFixed(0) + ".." + ((run.at(-1)!.angle * 180) / Math.PI).toFixed(0) + " deg, first " + Math.min(...run.map((ray): number => ray.hits[0]!)).toFixed(1) + ".." + Math.max(...run.map((ray): number => ray.hits[0]!)).toFixed(1) + " mm, second at x " + range(0) + " y " + range(1) + " z " + range(2) + "]");
           run = [];
-        };
+        }
         for (const ray of rays)
           if (near(ray).length >= 2) run.push(ray);
           else flush();
@@ -1118,11 +1188,14 @@ namespace FamilyConicScan {
       const halves: number[] = JSON.parse(process.argv[4] ?? "[]") as number[];
       const up: R.V = ((v: R.V): R.V => [v[0], v[1], side * v[2]])(JSON.parse(process.argv[5] ?? "[0,1,0]") as R.V);
       const reach: number = Number(process.argv[6] ?? 90);
-      const made: IAutoMovieViewAxis.IAxis | string = AutoMovieEngineViewAxis.jointed(centres, halves, up);
-      if (typeof made === "string") throw new Error(made);
-      const runs: IAutoMovieViewAxis.IRun[] | string = AutoMovieEngineViewAxis.runs(centres, halves);
-      if (typeof runs === "string") throw new Error(runs);
-      const length: number = runs.at(-1)!.end;
+      const placed: ReturnType<typeof AutoMovieEngineViewAxis.jointed> =
+        AutoMovieEngineViewAxis.jointed(centres, halves, up);
+      if (!placed.success) throw new Error(placed.reason);
+      const made: IAutoMovieViewAxis.IAxis = placed.value;
+      const runs: ReturnType<typeof AutoMovieEngineViewAxis.runs> =
+        AutoMovieEngineViewAxis.runs(centres, halves);
+      if (!runs.success) throw new Error(runs.reason);
+      const length: number = runs.value.at(-1)!.end;
       const from: number = Number(process.argv[8] ?? -30);
       const to: number = Number(process.argv[9] ?? Math.ceil(length) + 4);
       const step: number = Number(process.argv[10] ?? 1);
@@ -1134,30 +1207,38 @@ namespace FamilyConicScan {
 
         // Every piece of the cut, closed or open, so a ray's count misses no skin; a closed piece repeats its first point.
         const pieces: C.P[][] = M.outline(source.all, { origin: [...frame.origin] as R.V, axes: [n, [...frame.u] as R.V, [...frame.v] as R.V] }, [0], 0, 0.5, 0)[0]!.loops.map((loop: IAutoMovieMeshSectionChain): C.P[] => [...loop.points, ...(loop.closed ? [loop.points[0]!] : [])]);
-        const world = (t: number, angle: number): R.V => [0, 1, 2].map((c: number): number => frame.origin[c]! + t * (Math.cos(angle) * frame.u[c]! + Math.sin(angle) * frame.v[c]!)) as R.V;
+        function world(t: number, angle: number): R.V {
+          return [0, 1, 2].map((c: number): number => frame.origin[c]! + t * (Math.cos(angle) * frame.u[c]! + Math.sin(angle) * frame.v[c]!)) as R.V;
+        }
         const rays: { angle: number; hits: number[] }[] = Array.from({ length: 360 }, (_: unknown, j: number): { angle: number; hits: number[] } => ({ angle: (2 * Math.PI * j) / 360, hits: cast(pieces, (2 * Math.PI * j) / 360) }));
         const inside: number = rays.filter((ray): boolean => ray.hits.length % 2 === 1).length;
-        const near = (ray: { hits: number[] }): number[] => ray.hits.filter((t: number): boolean => t <= reach);
-        const count = (k: number): number => rays.filter((ray): boolean => Math.min(2, near(ray).length) === k).length;
+        function near(ray: { hits: number[] }): number[] {
+          return ray.hits.filter((t: number): boolean => t <= reach);
+        }
+        function count(k: number): number {
+          return rays.filter((ray): boolean => Math.min(2, near(ray).length) === k).length;
+        }
 
         // Runs of neighbouring rays of one kind, by their angles; a run through 0 degrees prints as two.
-        const collect = (kind: number, describe: (run: { angle: number; hits: number[] }[]) => string): string[] => {
+        function collect(kind: number, describe: (run: { angle: number; hits: number[] }[]) => string): string[] {
           const out: string[] = [];
           let run: { angle: number; hits: number[] }[] = [];
-          const flush = (): void => {
+          function flush(): void {
             if (run.length > 0) out.push("[" + ((run[0]!.angle * 180) / Math.PI).toFixed(0) + ".." + ((run.at(-1)!.angle * 180) / Math.PI).toFixed(0) + " deg" + describe(run) + "]");
             run = [];
-          };
+          }
           for (const ray of rays)
             if (Math.min(2, near(ray).length) === kind) run.push(ray);
             else flush();
           flush();
           return out;
-        };
+        }
         const open: string[] = collect(0, (): string => "");
         const refused: string[] = collect(2, (run: { angle: number; hits: number[] }[]): string => {
           const seconds: R.V[] = run.map((ray): R.V => world(ray.hits[1]!, ray.angle));
-          const range = (c: number): string => Math.min(...seconds.map((p: R.V): number => p[c]!)).toFixed(1) + ".." + Math.max(...seconds.map((p: R.V): number => p[c]!)).toFixed(1);
+          function range(c: number): string {
+            return Math.min(...seconds.map((p: R.V): number => p[c]!)).toFixed(1) + ".." + Math.max(...seconds.map((p: R.V): number => p[c]!)).toFixed(1);
+          }
           return ", first " + Math.min(...run.map((ray): number => ray.hits[0]!)).toFixed(1) + ".." + Math.max(...run.map((ray): number => ray.hits[0]!)).toFixed(1) + " mm, second at x " + range(0) + " y " + range(1) + " z " + range(2);
         });
 
@@ -1213,20 +1294,36 @@ namespace FamilyConicScan {
       const WINDOW: number = 24;
       const ARM: number = 180;
       const rad: number = Math.PI / 180;
-      const add = (a: R.V, b: R.V, s: number = 1): R.V => [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2]];
-      const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-      const cross = (a: R.V, b: R.V): R.V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-      const unit = (a: R.V): R.V => add([0, 0, 0], a, 1 / Math.hypot(a[0], a[1], a[2]));
-      const show = (x: number, digits: number = 1): string => (Number.isFinite(x) ? x.toFixed(digits) : ".");
-      const at = (p: readonly number[], digits: number = 1): string => "[" + p.map((x: number): string => show(x, digits)).join(", ") + "]";
-      const say = (text: string): void => {
+      function add(a: R.V, b: R.V, s: number = 1): R.V {
+        return [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2]];
+      }
+      function dot(a: readonly number[], b: readonly number[]): number {
+        return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+      }
+      function cross(a: R.V, b: R.V): R.V {
+        return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      }
+      function unit(a: R.V): R.V {
+        return add([0, 0, 0], a, 1 / Math.hypot(a[0], a[1], a[2]));
+      }
+      function show(x: number, digits: number = 1): string {
+        return (Number.isFinite(x) ? x.toFixed(digits) : ".");
+      }
+      function at(p: readonly number[], digits: number = 1): string {
+        return "[" + p.map((x: number): string => show(x, digits)).join(", ") + "]";
+      }
+      function say(text: string): void {
         process.stdout.write(text + "\n");
-      };
-      const yOf = (iy: number): number => Y0 + iy * DY;
-      const iyOf = (y: number): number => Math.round((y - Y0) / DY);
+      }
+      function yOf(iy: number): number {
+        return Y0 + iy * DY;
+      }
+      function iyOf(y: number): number {
+        return Math.round((y - Y0) / DY);
+      }
 
       // Least squares by the normal equations and Gaussian elimination with partial pivoting; null where the samples do not determine it.
-      const fit = (rows: readonly number[][], values: readonly number[]): number[] | null => {
+      function fit(rows: readonly number[][], values: readonly number[]): number[] | null {
         const n: number = rows[0]!.length;
         const a: number[][] = Array.from({ length: n }, (): number[] => new Array<number>(n + 1).fill(0));
         rows.forEach((row: number[], i: number): void => {
@@ -1247,17 +1344,17 @@ namespace FamilyConicScan {
           }
         }
         return a.map((row: number[], i: number): number => row[n]! / row[i]!);
-      };
+      }
 
       // A border's position, slope and second derivative from the least-squares parabola through the skin beside it.
-      const jet = (xs: readonly number[], values: readonly number[], where: number): number[] | null => {
+      function jet(xs: readonly number[], values: readonly number[], where: number): number[] | null {
         if (values.some((v: number): boolean => !Number.isFinite(v))) return null;
         const c: number[] | null = fit(xs.map((x: number): number[] => [1, x - where, (x - where) ** 2]), values);
         return c === null ? null : [c[0]!, c[1]!, 2 * c[2]!];
-      };
+      }
 
       // The Hermite span between two borders' jets: quintic on position, slope and second derivative, or cubic on the first two.
-      const hermite = (x0: number, j0: number[], x1: number, j1: number[], x: number, quintic: boolean): number => {
+      function hermite(x0: number, j0: number[], x1: number, j1: number[], x: number, quintic: boolean): number {
         const L: number = x1 - x0;
         const t: number = (x - x0) / L;
         if (!quintic) return j0[0]! * (2 * t ** 3 - 3 * t ** 2 + 1) + j0[1]! * L * (t ** 3 - 2 * t ** 2 + t) + j1[0]! * (-2 * t ** 3 + 3 * t ** 2) + j1[1]! * L * (t ** 3 - t ** 2);
@@ -1265,7 +1362,7 @@ namespace FamilyConicScan {
           j0[0]! * (1 - 10 * t ** 3 + 15 * t ** 4 - 6 * t ** 5) + j0[1]! * L * (t - 6 * t ** 3 + 8 * t ** 4 - 3 * t ** 5) + j0[2]! * L * L * 0.5 * (t ** 2 - 3 * t ** 3 + 3 * t ** 4 - t ** 5) +
           j1[0]! * (10 * t ** 3 - 15 * t ** 4 + 6 * t ** 5) + j1[1]! * L * (-4 * t ** 3 + 7 * t ** 4 - 3 * t ** 5) + j1[2]! * L * L * 0.5 * (t ** 3 - 2 * t ** 4 + t ** 5)
         );
-      };
+      }
 
       // OBSERVATION: the skin's first crossing on every ray, and the rays inside the mask that cross it again (an overhang a level
       // section cannot hold).
@@ -1327,7 +1424,7 @@ namespace FamilyConicScan {
       say("meridians left unbridged (skin unread beside the mask): " + (unbridged.length === 0 ? "none" : unbridged.join(" ")) + "; levels where L is read: " + levelled + " of " + (iyOf(yHi) - iyOf(yLo) - 1));
 
       // A grid's value at any phase (degrees, mirrored about the median plane) and height, bilinear; NaN outside the reading.
-      const sample = (grid: number[][], phase: number, y: number): number => {
+      function sample(grid: number[][], phase: number, y: number): number {
         const t: number = Math.abs(phase);
         const v: number = (y - Y0) / DY;
         if (!(t <= NT - 1 && v >= 0 && v <= NY - 1)) return NaN;
@@ -1335,11 +1432,11 @@ namespace FamilyConicScan {
         const j: number = Math.min(NY - 2, Math.floor(v));
         const [a, b]: [number, number] = [t - i, v - j];
         return (1 - b) * ((1 - a) * grid[j]![i]! + a * grid[j]![i + 1]!) + b * ((1 - a) * grid[j + 1]![i]! + a * grid[j + 1]![i + 1]!);
-      };
-      const point = (grid: number[][], phase: number, y: number): R.V => {
+      }
+      function point(grid: number[][], phase: number, y: number): R.V {
         const r: number = sample(grid, phase, y);
         return [r * Math.cos(phase * rad), y, r * Math.sin(phase * rad)];
-      };
+      }
 
       // The mound's height over Q along Q's normal: with `r(phase, y)` the wall, its outward normal is `(r' sin + r cos, -r r_y,
       // r sin - r' cos)` of length `hypot(r, r', r r_y)`, and its cosine to the radial line is `r` over that length.
@@ -1433,11 +1530,11 @@ namespace FamilyConicScan {
       const bust: R.V = point(skin, foremost[1], yOf(foremost[0]));
       const apex: R.V = point(skin, top[1], yOf(top[0]));
       const segments: IAutoMovieHumanF1Frames.ISegment[] = AutoMovieHumanF1Frames.segments();
-      const local = (name: string, p: R.V, direction: boolean = false): R.V => {
+      function local(name: string, p: R.V, direction: boolean = false): R.V {
         const frame = segments.find((segment: IAutoMovieHumanF1Frames.ISegment): boolean => segment.name === name)!.frame;
         const d: R.V = direction ? p : add(p, frame.origin as R.V, -1);
         return frame.axes.map((axis: readonly number[]): number => dot(d, axis)) as R.V;
-      };
+      }
       say("== CENTRES");
       say("root centre on the wall " + at(C, 2) + " (thorax frame " + at(local("thorax", C), 2) + "; phase " + show(Math.atan2(C[2], C[0]) / rad) + " deg, station " + show(C[1] - 780) + ")");
       say("bust point, the footprint's foremost skin " + at(bust, 2) + " (thorax " + at(local("thorax", bust), 2) + "; phase " + foremost[1] + " deg): height over the wall along its normal " + show(height[foremost[0]]![foremost[1]]!, 2) + " mm, radial " + show(skin[foremost[0]]![foremost[1]]! - wall[foremost[0]]![foremost[1]]!, 2) + " (H " + show(skin[foremost[0]]![foremost[1]]! - cubic[foremost[0]]![foremost[1]]!, 2) + ", L " + show(skin[foremost[0]]![foremost[1]]! - level[foremost[0]]![foremost[1]]!, 2) + ")");
@@ -1451,20 +1548,22 @@ namespace FamilyConicScan {
       }
 
       // Everything about one course from the root centre to a bust point.
-      const analyse = (label: string, B: R.V): void => {
+      function analyse(label: string, B: R.V): void {
         const k: R.V = unit(add(B, C, -1));
         const length: number = Math.hypot(...add(B, C, -1));
         const e0: R.V = unit([-k[1] * k[0], 1 - k[1] * k[1], -k[1] * k[2]]);
         const e1: R.V = cross(k, e0);
-        const place = (p: number, q: number, a: number): R.V => add(add(add(C, e0, p), e1, q), k, a);
+        function place(p: number, q: number, a: number): R.V {
+          return add(add(add(C, e0, p), e1, q), k, a);
+        }
 
         // A surface's height along the course over a point of the plane square to it through the root centre: the first crossing met
         // coming in from 80 mm ahead, by bisection of the grid's radius.
         const surface = (grid: number[][]): ((p: number, q: number) => number) => (p: number, q: number): number => {
-          const g = (a: number): number => {
+          function g(a: number): number {
             const P: R.V = place(p, q, a);
             return Math.hypot(P[0], P[2]) - sample(grid, Math.atan2(Math.abs(P[2]), P[0]) / rad, P[1]);
-          };
+          }
           let high: number = 80;
           if (!(g(high) > 0)) return NaN;
           for (let lower: number = high - 1; lower >= -80; --lower) {
@@ -1488,15 +1587,21 @@ namespace FamilyConicScan {
         const CLOCKS: number = 72;
         const REACH: number = 120;
         const BACK: number = 20;
-        const clock = (c: number): number => (2 * Math.PI * c) / CLOCKS;
-        const profile = (read: (p: number, q: number) => number): number[][] => Array.from({ length: CLOCKS }, (_: unknown, c: number): number[] => Array.from({ length: REACH + 1 }, (_: unknown, r: number): number => read(r * Math.cos(clock(c)), r * Math.sin(clock(c)))));
+        function clock(c: number): number {
+          return (2 * Math.PI * c) / CLOCKS;
+        }
+        function profile(read: (p: number, q: number) => number): number[][] {
+          return Array.from({ length: CLOCKS }, (_: unknown, c: number): number[] => Array.from({ length: REACH + 1 }, (_: unknown, r: number): number => read(r * Math.cos(clock(c)), r * Math.sin(clock(c)))));
+        }
         const S: number[][] = profile(skinAt);
         const W: number[][] = profile(wallAt);
 
         // A profile carried through the pole into the opposite half-plane, index `rho + BACK`, and faired by a Gaussian of `sigma` mm.
-        const through = (P: number[][], c: number): number[] => [...P[(c + CLOCKS / 2) % CLOCKS]!.slice(1, BACK + 1).reverse(), ...P[c]!];
-        const fair = (values: number[], sigma: number): number[] =>
-          values.map((_: number, i: number): number => {
+        function through(P: number[][], c: number): number[] {
+          return [...P[(c + CLOCKS / 2) % CLOCKS]!.slice(1, BACK + 1).reverse(), ...P[c]!];
+        }
+        function fair(values: number[], sigma: number): number[] {
+          return values.map((_: number, i: number): number => {
             let [sum, total]: [number, number] = [0, 0];
             for (let j: number = Math.max(0, i - Math.ceil(4 * sigma)); j <= Math.min(values.length - 1, i + Math.ceil(4 * sigma)); ++j) {
               if (!Number.isFinite(values[j]!)) continue;
@@ -1506,15 +1611,22 @@ namespace FamilyConicScan {
             }
             return total > 0 && Number.isFinite(values[i]!) ? sum / total : NaN;
           });
-        const slope = (v: number[], i: number): number => (v[i + 1]! - v[i - 1]!) / 2;
+        }
+        function slope(v: number[], i: number): number {
+          return (v[i + 1]! - v[i - 1]!) / 2;
+        }
 
         // Positive where the profile is concave to the outside (a valley), 1/mm.
-        const bend = (v: number[], i: number): number => (v[i + 1]! - 2 * v[i]! + v[i - 1]!) / (1 + slope(v, i) ** 2) ** 1.5;
-        const lerp = (v: number[], x: number): number => {
+        function bend(v: number[], i: number): number {
+          return (v[i + 1]! - 2 * v[i]! + v[i - 1]!) / (1 + slope(v, i) ** 2) ** 1.5;
+        }
+        function lerp(v: number[], x: number): number {
           const i: number = Math.floor(x);
           return i < 0 || i + 1 >= v.length ? NaN : v[i]! + (x - i) * (v[i + 1]! - v[i]!);
-        };
-        const worldAt = (c: number, rho: number, a: number): R.V => place(rho * Math.cos(clock(c)), rho * Math.sin(clock(c)), a);
+        }
+        function worldAt(c: number, rho: number, a: number): R.V {
+          return place(rho * Math.cos(clock(c)), rho * Math.sin(clock(c)), a);
+        }
 
         say("");
         say("==== COURSE " + label + ": from the root centre " + at(C, 2) + " to " + at(B, 2) + ", direction " + at(k, 4) + " (thorax " + at(local("thorax", k, true), 4) + "; stored breast frame " + at(local("breast", k, true), 4) + ", " + show(Math.acos(Math.min(1, local("breast", k, true)[0])) / rad, 2) + " deg off its X), length " + show(length, 2) + " mm; clock 0 along " + at(e0, 4) + ", 90 along " + at(e1, 4));
@@ -1532,14 +1644,14 @@ namespace FamilyConicScan {
           const s15: number[] = fair(through(S, c), 1.5);
           const w3: number[] = fair(through(W, c), 3);
           const h: number[] = Array.from({ length: REACH }, (_: unknown, r: number): number => (S[c]![r]! - W[c]![r]!) / Math.hypot(1, slope(w3, r + BACK)));
-          const foot = (T: number): number => {
+          function foot(T: number): number {
             if (!(h[0]! >= T)) return NaN;
             for (let r: number = 1; r < REACH; ++r) {
               if (Number.isNaN(h[r]!)) return NaN;
               if (h[r]! < T) return r - 1 + (h[r - 1]! - T) / (h[r - 1]! - h[r]!);
             }
             return NaN;
-          };
+          }
           const feet: number[] = [foot(1), foot(limit), foot(4)];
           const from: number = Math.max(5, Math.round((Number.isFinite(feet[2]!) ? feet[2]! : 20) - 20));
           const to: number = Math.min(REACH - 5, Math.round((Number.isFinite(feet[0]!) ? feet[0]! : 100) + 12));
@@ -1554,7 +1666,9 @@ namespace FamilyConicScan {
             let [i0, i3]: [number, number] = [i1, i2];
             while (i0 - 1 > BACK && bend(s3, i0 - 1) > 0) --i0;
             while (i3 + 1 < BACK + REACH - 2 && bend(s3, i3 + 1) > 0) ++i3;
-            const turn = (v: number[], a: number, b: number): number => (Math.atan(slope(v, b)) - Math.atan(slope(v, a))) / rad;
+            function turn(v: number[], a: number, b: number): number {
+              return (Math.atan(slope(v, b)) - Math.atan(slope(v, a))) / rad;
+            }
             let arc: number = 0;
             for (let i: number = i1; i < i2; ++i) arc += Math.hypot(1, s3[i + 1]! - s3[i]!);
             let sharper: number = 0;
@@ -1599,7 +1713,7 @@ namespace FamilyConicScan {
         // The two surfaces' principal curvatures (convex positive, 1/mm, with their radii) from the least-squares quadric through the
         // heights within 10 mm, and the normal curvature along the radial line: at the pole, and every 15 degrees on the wall at the
         // footprint, on the skin there and on the skin 15 mm inside it.
-        const curvature = (read: (p: number, q: number) => number, p: number, q: number): string => {
+        function curvature(read: (p: number, q: number) => number, p: number, q: number): string {
           const samples: number[][] = [];
           const values: number[] = [];
           for (let x: number = -10; x <= 10; x += 2.5)
@@ -1621,9 +1735,11 @@ namespace FamilyConicScan {
           const r: number = Math.hypot(p, q);
           const d: [number, number] = r === 0 ? [1, 0] : [p / r, q / r];
           const radial: number = -(L! * d[0] * d[0] + 2 * M! * d[0] * d[1] + N! * d[1] * d[1]) / (E! * d[0] * d[0] + 2 * F! * d[0] * d[1] + G! * d[1] * d[1]);
-          const cell = (x: number): string => show(x, 4) + " (R " + show(1 / x, 0) + ")";
+          function cell(x: number): string {
+            return show(x, 4) + " (R " + show(1 / x, 0) + ")";
+          }
           return "k1 " + cell(-(H - root)) + " k2 " + cell(-(H + root)) + " radial " + cell(radial);
-        };
+        }
         say("CURVATURE at the pole, skin: " + curvature(skinAt, pole.r * Math.cos(clock(pole.c)), pole.r * Math.sin(clock(pole.c))));
         for (let c: number = 0; c < CLOCKS; c += 3) {
           const edge: number = rows[c]!.foot[1]!;
@@ -1661,27 +1777,27 @@ namespace FamilyConicScan {
             const rho: number = row.foot[k3]!;
             return Number.isFinite(rho) ? [{ rho, a: lerp(W[c]!, rho), slope: slope(fair(through(W, c), 3), Math.round(rho) + BACK) }] : [];
           });
-          const cone = (t: number): { alpha: number; rms: number; most: number; along: number; alongMost: number } | null => {
+          function cone(t: number): { alpha: number; rms: number; most: number; along: number; alongMost: number } | null {
             if (points.some((p: { rho: number; a: number }): boolean => Math.hypot(p.rho, p.a - t) < 5)) return null;
             const angles: number[] = points.map((p: { rho: number; a: number }): number => Math.atan2(p.rho, p.a - t));
             const alpha: number = angles.reduce((sum: number, x: number): number => sum + x, 0) / angles.length;
             const miss: number[] = points.map((p: { rho: number; a: number }, i: number): number => (angles[i]! - alpha) * Math.hypot(p.rho, p.a - t));
             const along: number[] = points.map((p: { rho: number; a: number; slope: number }, i: number): number => Math.abs(miss[i]!) / Math.max(0.2, Math.abs(Math.sin(alpha) * p.slope - Math.cos(alpha)) / Math.hypot(1, p.slope)));
             return { alpha: alpha / rad, rms: Math.sqrt(miss.reduce((sum: number, x: number): number => sum + x * x, 0) / miss.length), most: Math.max(...miss.map(Math.abs)), along: along.reduce((sum: number, x: number): number => sum + x, 0) / along.length, alongMost: Math.max(...along) };
-          };
+          }
           let best: number = NaN;
           for (let t: number = -600; t <= 600; ++t) {
             const made = cone(t);
             if (made !== null && (Number.isNaN(best) || made.rms < cone(best)!.rms)) best = t;
           }
-          const line = (t: number): string => {
+          function line(t: number): string {
             const made = cone(t);
             return made === null ? "apex " + t + ": too near the footprint" : "apex " + t + " mm along the course " + at(add(C, k, t)) + " (thorax " + at(local("thorax", add(C, k, t))) + ") half angle " + show(made.alpha, 2) + " deg: miss square to the cone rms " + show(made.rms, 2) + " most " + show(made.most, 2) + ", along the wall mean " + show(made.along, 2) + " most " + show(made.alongMost, 2) + " mm";
-          };
+          }
           say("CONE for the footprint at " + T + " mm (" + points.length + " of " + CLOCKS + " clocks; radius from the course " + show(Math.min(...points.map((p: { rho: number }): number => p.rho))) + ".." + show(Math.max(...points.map((p: { rho: number }): number => p.rho))) + " mm): best " + (Number.isNaN(best) ? "none" : line(best)));
           for (const t of [-600, -300, -150, -100, -60, -40, -30, -20, -10, 60, 100, 150, 300, 600]) say("  " + line(t));
         }
-      };
+      }
       analyse("to the bust point", bust);
       analyse("to the apex", apex);
       return;
@@ -1691,10 +1807,14 @@ namespace FamilyConicScan {
     courses.push({ name: "leg", centres: [joint("thigh_r"), joint("calf_r"), joint("foot_r"), [133, 20, 157]], halves: [40, 62], up: [1, 0, 0], step: 6 });
     courses.push({ name: "trunk", centres: [[0, 780, 0], [0, 1705, 0]], halves: [], up: [1, 0, 0], step: 12 });
     for (const course of courses) {
-      const axis: IAutoMovieViewAxis.IAxis | string = AutoMovieEngineViewAxis.jointed(course.centres, course.halves, course.up);
-      if (typeof axis === "string") throw new Error(course.name + ": " + axis);
-      const runs: IAutoMovieViewAxis.IRun[] | string = AutoMovieEngineViewAxis.runs(course.centres, course.halves);
-      const length: number = typeof runs === "string" ? 0 : runs.at(-1)!.end;
+      const placed: ReturnType<typeof AutoMovieEngineViewAxis.jointed> =
+        AutoMovieEngineViewAxis.jointed(course.centres, course.halves, course.up);
+      if (!placed.success)
+        throw new Error(course.name + ": " + placed.reason);
+      const axis: IAutoMovieViewAxis.IAxis = placed.value;
+      const runs: ReturnType<typeof AutoMovieEngineViewAxis.runs> =
+        AutoMovieEngineViewAxis.runs(course.centres, course.halves);
+      const length: number = !runs.success ? 0 : runs.value.at(-1)!.end;
       const cells: string[] = [];
       for (let s: number = -24; s <= length + 24; s += course.step) {
         const cut: R.ICut = R.cut(source.body, axis.at(s));

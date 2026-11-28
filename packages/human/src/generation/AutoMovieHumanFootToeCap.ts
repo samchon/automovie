@@ -26,9 +26,10 @@ export namespace AutoMovieHumanFootToeCap {
   ): number {
     const t: IAutoMovieHumanFootPrior.IToe =
       AutoMovieHumanFootPrior.PRIOR.toes[index]!;
-    const closes = (s: number): boolean =>
-      Math.sqrt(0.5 * breadth.half(s) * 2 * breadth.shape(s) * t.depth) >=
+    function closes(s: number): boolean {
+      return Math.sqrt(0.5 * breadth.half(s) * 2 * breadth.shape(s) * t.depth) >=
       breadth.length - s;
+    }
 
     return G.root(
       closes,

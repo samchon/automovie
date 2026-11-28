@@ -188,7 +188,7 @@ export namespace FamilyConicOriginalCatalog {
   ): void {
     let points: N.Point[] = [];
     let fragment: number = 0;
-    const flush: () => void = (): void => {
+    function flush(): void {
       if (points.length >= 2)
         result.curves.push({
           id: fragment === 0 ? id : id + "/fragment/" + fragment,
@@ -199,7 +199,7 @@ export namespace FamilyConicOriginalCatalog {
         });
       points = [];
       fragment++;
-    };
+    }
     for (const s of at) {
       try {
         const value: readonly number[] = read(s);
@@ -324,17 +324,12 @@ export namespace FamilyConicOriginalCatalog {
         ...(part.pole === "top" || part.pole === "both" ? { top: last } : {}),
       };
       const prepared: Map<string, IAutoMovieViewOutline.IOutline> = new Map();
-      const scalar: (
+      function scalar(
         path: string,
         unit: IScalar["unit"],
         definition: IAutoMovieViewPart.IOutline,
         radial: boolean,
-      ) => void = (
-        path: string,
-        unit: IScalar["unit"],
-        definition: IAutoMovieViewPart.IOutline,
-        radial: boolean,
-      ): void => {
+      ): void {
         const row: IScalar = {
           id: entry.id + "/" + path,
           owner: entry.id,
@@ -345,27 +340,27 @@ export namespace FamilyConicOriginalCatalog {
         };
         result.scalars.push(row);
         try {
-          const source:
-            | IAutoMovieViewOutline.IOutline
-            | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-            definition,
-            radial ? ends : {},
-          );
-          if ("contract" in source) throw new Error(source.detail);
+          const created: IAutoMovieViewOutline.IResult =
+            AutoMovieEngineViewOutline.create(definition, radial ? ends : {});
+          if (!created.success) throw new Error(created.detail);
+          const source: IAutoMovieViewOutline.IOutline = created.value;
           prepared.set(path, source);
           for (const s of stations(source)) {
-            const value: IAutoMovieViewOutline.IReading | string =
+            const value: ReturnType<typeof AutoMovieEngineViewOutline.at> =
               AutoMovieEngineViewOutline.at(source, s);
-            if (typeof value === "string") {
-              row.cause ??= value;
-              result.unavailable.push({ id: row.id + "@" + s, cause: value });
-            } else row.readings.push(value);
+            if (!value.success) {
+              row.cause ??= value.reason;
+              result.unavailable.push({
+                id: row.id + "@" + s,
+                cause: value.reason,
+              });
+            } else row.readings.push(value.value);
           }
         } catch (error: unknown) {
           row.cause = error instanceof Error ? error.message : String(error);
           result.unavailable.push({ id: row.id, cause: row.cause });
         }
-      };
+      }
       scalar("front.positive", "mm", part.front.positive, true);
       scalar("front.negative", "mm", part.front.negative, true);
       scalar("side.positive", "mm", part.side.positive, true);
@@ -380,15 +375,12 @@ export namespace FamilyConicOriginalCatalog {
           (value: IAutoMovieViewPart.IOutline, q: number): void =>
             scalar("fullness.touch[" + q + "]", "mm", value, true),
         );
-        const split: (
-          path: string,
-          value: IAutoMovieViewPart.ISplit,
-        ) => void = (path: string, value: IAutoMovieViewPart.ISplit): void => {
+        function split(path: string, value: IAutoMovieViewPart.ISplit): void {
           scalar(path + ".u", "mm", value.u, true);
           scalar(path + ".v", "mm", value.v, true);
           scalar(path + ".angle", "rad", value.angle, false);
           scalar(path + ".shoulder", "share", value.shoulder, false);
-        };
+        }
         top.splits?.forEach(
           (value: IAutoMovieViewPart.ISplit, q: number): void =>
             split("fullness.splits[" + q + "]", value),
@@ -435,18 +427,19 @@ export namespace FamilyConicOriginalCatalog {
         "d08000",
         true,
       );
-      const value: (path: string, s: number) => number = (
+      function value(
         path: string,
         s: number,
-      ): number => {
+      ): number {
         const source: IAutoMovieViewOutline.IOutline | undefined =
           prepared.get(path);
         if (source === undefined)
           throw new Error("Original scalar unavailable: " + path);
-        const result: number | string = AutoMovieEngineViewOutline.value(source, s);
-        if (typeof result === "string") throw new Error(result);
-        return result;
-      };
+        const result: ReturnType<typeof AutoMovieEngineViewOutline.value> =
+          AutoMovieEngineViewOutline.value(source, s);
+        if (!result.success) throw new Error(result.reason);
+        return result.value;
+      }
       const paths: readonly string[] = [
         "front.positive",
         "side.positive",
@@ -475,8 +468,8 @@ export namespace FamilyConicOriginalCatalog {
         );
       }
       if (part.fullness.kind === "top") {
-        const point: (path: string) => void = (path: string): void =>
-          line(
+        function point(path: string): void {
+          return line(
             result,
             entry.id + "/guide/" + path,
             at,
@@ -488,6 +481,7 @@ export namespace FamilyConicOriginalCatalog {
               ),
             "6d3c9e",
           );
+        }
         part.fullness.splits?.forEach(
           (_: IAutoMovieViewPart.ISplit, q: number): void =>
             point("fullness.splits[" + q + "]"),

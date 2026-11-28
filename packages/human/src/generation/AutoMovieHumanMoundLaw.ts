@@ -66,7 +66,7 @@ export namespace AutoMovieHumanMoundLaw {
   export function volume(mound: IMound): number {
     const total: number = sum(mound.radii);
     for (const x of [mound.radii.medial, mound.radii.lateral, mound.radii.inferior, mound.projection])
-      if (!(Number.isFinite(x) && x > 0)) throw new Error("mound law: every radius and the projection must be finite and positive");
+      if (x <= 0) throw new Error("mound law: every radius and the projection must be positive");
     if (mound.projection > (2 * total) / 3) throw new Error("mound law: a projection past two thirds of the radii's sum is outside the volume formula's range");
     return (Math.PI / 3) * mound.projection ** 2 * (total - mound.projection);
   }
@@ -86,7 +86,7 @@ export namespace AutoMovieHumanMoundLaw {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function projection(target: number, radii: IRadii): number {
-    if (!(Number.isFinite(target) && target > 0)) throw new Error("mound law: the volume must be finite and positive");
+    if (target <= 0) throw new Error("mound law: the volume must be positive");
     const total: number = sum(radii);
     const most: number = volume({ radii, projection: (2 * total) / 3 });
     if (target > most) throw new Error("mound law: a volume of " + target + " mm^3 is more than this base holds, " + most + " mm^3");
@@ -117,11 +117,11 @@ export namespace AutoMovieHumanMoundLaw {
    */
   export function mound(target: number, prior: IMound, bounds: Partial<IRadii> = {}): IMound {
     const ratio: number = (target / volume(prior)) ** BASE_EXPONENT;
-    const bounded = (name: keyof IRadii): number => {
+    function bounded(name: keyof IRadii): number {
       const bound: number | undefined = bounds[name];
-      if (bound !== undefined && !(Number.isFinite(bound) && bound > 0)) throw new Error("mound law: the " + name + " bound must be finite and positive");
+      if (bound !== undefined && bound <= 0) throw new Error("mound law: the " + name + " bound must be positive");
       return bound === undefined ? prior.radii[name] * ratio : Math.min(bound, prior.radii[name] * ratio);
-    };
+    }
     const radii: IRadii = { medial: bounded("medial"), lateral: bounded("lateral"), inferior: bounded("inferior") };
     return { radii, projection: projection(target, radii) };
   }
@@ -131,5 +131,7 @@ export namespace AutoMovieHumanMoundLaw {
    */
   const HALVINGS: number = 60;
 
-  const sum = (radii: IRadii): number => radii.medial + radii.lateral + radii.inferior;
+  function sum(radii: IRadii): number {
+    return radii.medial + radii.lateral + radii.inferior;
+  }
 }

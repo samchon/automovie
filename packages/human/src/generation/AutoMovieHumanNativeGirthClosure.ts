@@ -82,10 +82,10 @@ export namespace AutoMovieHumanNativeGirthClosure {
     const { at, shoulders }: { at: number[]; shoulders: number } = S.offsets(layout);
     const arcs: number = layout.mirror ? layout.anchors.length - 1 : layout.anchors.length;
     if (values.length < shoulders + arcs) throw new Error("girth closure: the field vector has " + values.length + " numbers, its layout " + (shoulders + arcs));
-    const moved = (share: number): number => {
+    function moved(share: number): number {
       const held: number = S.clamp(share);
       return 1 / (1 + Math.exp(-(Math.log(held / (1 - held)) + fullness)));
-    };
+    }
     const out: number[] = [...values];
     layout.anchors.forEach((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
       if (anchor.kind === "m") out[at[k]!] = moved(values[at[k]!]!);
@@ -110,7 +110,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function solve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, girth: number): IClosed {
-    if (!(Number.isFinite(girth) && girth > 0)) throw new Error("girth closure: the girth must be finite and positive");
+    if (girth <= 0) throw new Error("girth closure: the girth must be positive");
     const given: number = tape(values, layout);
     if (given === girth) return { fullness: 0, values, tape: given };
 

@@ -47,8 +47,9 @@ export namespace FamilyConicBodyCaseResolve {
 
   /** A deep copy of the fields a case may edit: every caliper record and the lengths with their bones. */
   function copy(base: IFields): IFields {
-    const sizes = <K extends string>(group: Record<K, { depth: number; breadth: number }>): Record<K, { depth: number; breadth: number }> =>
-      Object.fromEntries((Object.entries(group) as [K, { depth: number; breadth: number }][]).map(([key, size]: [K, { depth: number; breadth: number }]): [K, { depth: number; breadth: number }] => [key, { ...size }])) as Record<K, { depth: number; breadth: number }>;
+    function sizes<K extends string>(group: Record<K, { depth: number; breadth: number }>): Record<K, { depth: number; breadth: number }> {
+      return Object.fromEntries((Object.entries(group) as [K, { depth: number; breadth: number }][]).map(([key, size]: [K, { depth: number; breadth: number }]): [K, { depth: number; breadth: number }] => [key, { ...size }])) as Record<K, { depth: number; breadth: number }>;
+    }
     return {
       ...base,
       wall: sizes(base.wall),

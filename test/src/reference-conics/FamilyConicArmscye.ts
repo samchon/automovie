@@ -36,34 +36,45 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
  */
 namespace FamilyConicArmscye {
   type V3 = [number, number, number];
-  const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a: V3, b: V3): V3 => [
+  function sub(a: V3, b: V3): V3 {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function dot(a: V3, b: V3): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a: V3, b: V3): V3 {
+    return [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-  const norm = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
-  const cosine = (a: V3, b: V3): number => dot(a, b) / (norm(a) * norm(b));
+  }
+  function norm(a: V3): number {
+    return Math.hypot(a[0], a[1], a[2]);
+  }
+  function cosine(a: V3, b: V3): number {
+    return dot(a, b) / (norm(a) * norm(b));
+  }
 
   /** Read the columns and print them. */
   export function main(): void {
-    const numbers = (text: string | undefined, fallback: number): number[] =>
-      text === undefined || text.startsWith("--")
+    function numbers(text: string | undefined, fallback: number): number[] {
+      return text === undefined || text.startsWith("--")
         ? [fallback]
         : text.split(",").map(Number);
+    }
     // NaN stands for the rail curve the body declares (`AutoMovieHumanF1.armRails`).
     const rails: number[] = numbers(process.argv[2], NaN);
     const table: boolean = process.argv.includes("--table");
     const n: number = AutoMovieHumanF1.armscye(1).shape?.length ?? 96;
     const turn: number = 2 * Math.PI;
-    const chainOf = (
+    function chainOf(
       family: IAutoMovieHumanConicLoft.IFamily,
       from: number,
       to: number,
     ): NonNullable<
       ReturnType<typeof AutoMovieHumanConicLoft.create>["chain"]
-    > => {
+    > {
       const count: number = Math.ceil((to - from) / 4) + 1;
       const loft = AutoMovieHumanConicLoft.create(
         family,
@@ -80,7 +91,7 @@ namespace FamilyConicArmscye {
             JSON.stringify(loft.diagnostics).slice(0, 400),
         );
       return loft.chain;
-    };
+    }
     const trunk = chainOf(AutoMovieHumanF1.BODY.trunk, 380, 720);
     for (const side of [1, -1] as const) {
       const family: IAutoMovieHumanConicLoft.IFamily =
@@ -92,14 +103,16 @@ namespace FamilyConicArmscye {
             );
       const first: number = family.knots[0]!;
       const arm = chainOf(family, first, first + 160);
-      const host = (s: number, p: number): V3 =>
-        AutoMovieEngineLoftChain.point(trunk, s, p) as V3;
-      const part = (s: number, p: number): V3 =>
-        AutoMovieEngineLoftChain.point(arm, s, p) as V3;
+      function host(s: number, p: number): V3 {
+        return AutoMovieEngineLoftChain.point(trunk, s, p) as V3;
+      }
+      function part(s: number, p: number): V3 {
+        return AutoMovieEngineLoftChain.point(arm, s, p) as V3;
+      }
       for (const rail of rails) {
         // The declared loop, as the engine reads it: the ellipse's point at each clock scaled from the centre by the column's share.
         const declared = AutoMovieHumanF1.armscye(side);
-        const at = (k: number, shrink: number): V3 => {
+        function at(k: number, shrink: number): V3 {
           const share: number = (1 - shrink) * (declared.shape?.[k] ?? 1);
           return host(
             1000 *
@@ -111,7 +124,7 @@ namespace FamilyConicArmscye {
                 declared.semi.phaseRadians *
                 Math.sin((turn * k) / n),
           );
-        };
+        }
         const loop: V3[] = Array.from(
           { length: n },
           (_: unknown, k: number): V3 => at(k, 0),
@@ -124,7 +137,9 @@ namespace FamilyConicArmscye {
         const curve: (psi: number) => number = Number.isNaN(rail)
           ? AutoMovieEngineNaturalSpline.periodic(AutoMovieHumanF1.armRails(side))
           : (): number => rail;
-        const station = (psi: number): number => first + curve(psi);
+        function station(psi: number): number {
+          return first + curve(psi);
+        }
         const samples: number = 8 * n;
         const ring: V3[] = Array.from(
           { length: samples },
@@ -155,10 +170,13 @@ namespace FamilyConicArmscye {
         ];
         const e1: V3 = e1raw.map((x: number): number => x / norm(e1raw)) as V3;
         const e2: V3 = cross(normal, e1);
-        const angle = (p: V3): number =>
-          Math.atan2(dot(sub(p, c), e2), dot(sub(p, c), e1));
+        function angle(p: V3): number {
+          return Math.atan2(dot(sub(p, c), e2), dot(sub(p, c), e1));
+        }
         const ringAngles: number[] = ring.map(angle);
-        const wrap = (x: number): number => x - turn * Math.round(x / turn);
+        function wrap(x: number): number {
+          return x - turn * Math.round(x / turn);
+        }
         let reversals: number = 0;
         const loopAngles: number[] = loop.map(angle);
         const total: number = loopAngles.reduce(
@@ -184,16 +202,17 @@ namespace FamilyConicArmscye {
         // `--length`: each column paired by its share of the two curves' lengths, both from the pair the angle gives the first column, in
         // the loop's sense of turning (the port's `correspondence: "length"`); otherwise by angle about the rail's centroid.
         const byLength: boolean = process.argv.includes("--length");
-        const lengths = (points: readonly V3[]): number[] =>
-          points.reduce(
+        function lengths(points: readonly V3[]): number[] {
+          return points.reduce(
             (acc: number[], p: V3, i: number): number[] => [
               ...acc,
               i === 0 ? 0 : acc[i - 1]! + norm(sub(p, points[i - 1]!)),
             ],
             [],
           );
-        const nearestAngle = (target: number): number =>
-          ringAngles.reduce(
+        }
+        function nearestAngle(target: number): number {
+          return ringAngles.reduce(
             (b: number, a: number, j: number): number =>
               Math.abs(wrap(a - target)) <
               Math.abs(wrap(ringAngles[b]! - target))
@@ -201,6 +220,7 @@ namespace FamilyConicArmscye {
                 : b,
             0,
           );
+        }
         const ringStart: number = nearestAngle(loopAngles[0]!);
         const ringSense: number =
           Math.sign(
@@ -272,8 +292,8 @@ namespace FamilyConicArmscye {
             );
         }
         // Whether the port's loop crosses another port's on the trunk's chart (the breast's), as two polygons in station and phase.
-        const polygon = (l: IAutoMovieConstructionPortLoop): [number, number][] =>
-          (l.shape ?? new Array<number>(96).fill(1)).map(
+        function polygon(l: IAutoMovieConstructionPortLoop): [number, number][] {
+          return (l.shape ?? new Array<number>(96).fill(1)).map(
             (share: number, k: number, all: number[]): [number, number] => [
               l.centre.station +
                 share *
@@ -286,19 +306,21 @@ namespace FamilyConicArmscye {
                   Math.sin((turn * k) / all.length),
             ],
           );
-        const crosses = (
+        }
+        function crosses(
           a: [number, number][],
           b: [number, number][],
-        ): number => {
+        ): number {
           let count: number = 0;
-          const turnOf = (
+          function turnOf(
             p: [number, number],
             q: [number, number],
             r: [number, number],
-          ): number =>
-            Math.sign(
+          ): number {
+            return Math.sign(
               (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]),
             );
+          }
           for (let i: number = 0; i < a.length; ++i)
             for (let j: number = 0; j < b.length; ++j) {
               const [p, q, r, s] = [
@@ -314,7 +336,7 @@ namespace FamilyConicArmscye {
                 ++count;
             }
           return count;
-        };
+        }
         const breastCrossings: number = crosses(
           polygon(declared as never),
           polygon(AutoMovieHumanF1.mammary(side) as never),
@@ -409,8 +431,9 @@ namespace FamilyConicArmscye {
     const rails: number[] = [];
     for (let j: number = 0; j < 24; ++j) {
       const psi: number = (2 * Math.PI * j) / 24;
-      const armSide = (s: number): boolean =>
-        loop.side(AutoMovieEngineLoftChain.point(chain, s, psi) as V3) > 0;
+      function armSide(s: number): boolean {
+        return loop.side(AutoMovieEngineLoftChain.point(chain, s, psi) as V3) > 0;
+      }
       let cross: number = NaN;
       for (
         let s: number = first;
@@ -481,20 +504,21 @@ namespace FamilyConicArmscye {
         AutoMovieEngineMeshExtract.prepareOutline(mesh, frame, 0);
 
       // Read the closed loops in (x, z), mm, with each level cut in isolation.
-      const level = (y: number): [number, number][][] =>
-        outline([y], 0.5, 0)[0]!
+      function level(y: number): [number, number][][] {
+        return outline([y], 0.5, 0)[0]!
           .loops.filter((loop): boolean => loop.closed)
           .map((loop): [number, number][] =>
             loop.points.map((p): [number, number] => [p[0], p[1]]),
           );
+      }
       // The loop holding the arm (its point farthest along +Z) and whether it reaches the median plane, so holds the trunk as well.
-      const read = (
+      function read(
         y: number,
       ): {
         joined: boolean;
         hole: boolean;
         gap: { x: number; mm: number } | null;
-      } => {
+      } {
         const loops = level(y).filter((loop) => loop.some((p) => p[1] > 0));
         if (loops.length === 0)
           return { joined: false, hole: false, gap: null };
@@ -526,7 +550,7 @@ namespace FamilyConicArmscye {
                 gap = { x: (p[0] + q[0]) / 2, mm: d };
             }
         return { joined, hole, gap };
-      };
+      }
       let lower: number | null = null,
         side: string = "-",
         upper: number | null = null,

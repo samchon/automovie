@@ -33,14 +33,17 @@ export namespace AutoMovieHumanSiteRegionControls {
     input: IAutoMovieHumanSectionSource,
     supportName: string,
   ): IAutoMovieHumanSiteRegionControls.IOutput {
-    const support: IAutoMovieHumanSectionSite | undefined = input.sites.find(
+    const named: IAutoMovieHumanSectionSite | undefined = input.sites.find(
       (site: IAutoMovieHumanSectionSite): boolean => site.site === supportName,
     );
-    const pole: IAutoMovieHumanSectionSource["pole"] = input.pole;
-    if (support === undefined || pole?.end !== "both")
+    const chart: IAutoMovieHumanSectionSource["pole"] = input.pole;
+    if (named === undefined || chart?.end !== "both")
       throw new Error(
         "A shared distal law requires its named support and actual two-pole material chart",
       );
+    // The hoisted readers below see the support and chart the refusal established.
+    const support: IAutoMovieHumanSectionSite = named;
+    const pole: IAutoMovieHumanSectionSource.IDoublePole = chart;
     const sites: IAutoMovieHumanSectionSite[] = input.sites.filter(
       (site: IAutoMovieHumanSectionSite): boolean =>
         site.station >= support.station,
@@ -158,18 +161,18 @@ export namespace AutoMovieHumanSiteRegionControls {
         ),
       };
     }
-    const field: IAutoMovieLoftViewSource.ISource | null =
+    const prepared: IAutoMovieLoftViewSource.ISource | null =
       original.controls?.field() ?? null;
 
-    const connect: (
+    function connect(
       host: IAutoMovieHumanSectionSource,
-    ) => IAutoMovieHumanSectionSource = (
-      host: IAutoMovieHumanSectionSource,
-    ): IAutoMovieHumanSectionSource => {
-      if (field === null || field.fullness.kind !== "shoulder")
+    ): IAutoMovieHumanSectionSource {
+      if (prepared === null || prepared.fullness.kind !== "shoulder")
         throw new Error(
           "The actual shared distal scalar preparation is unavailable",
         );
+      // The hoisted edge reader below sees the field the refusal established.
+      const field: IAutoMovieLoftViewSource.ISource = prepared;
       if (
         host.name !== input.name ||
         host.axis !== input.axis ||
@@ -219,36 +222,31 @@ export namespace AutoMovieHumanSiteRegionControls {
               site.site,
           );
       }
-      const fullness: IAutoMovieViewOutline.IOutline = field.fullness.owner;
+      const fullness: IAutoMovieViewOutline.IOutline = prepared.fullness.owner;
       const span: number = pole.top - pole.bottom;
-      const jet: (
+      function jet(
         outline: IAutoMovieViewOutline.IOutline,
         station: number,
         normalization: number,
-      ) => NonNullable<IAutoMovieViewPart.IKnot["jet"]> = (
-        outline: IAutoMovieViewOutline.IOutline,
-        station: number,
-        normalization: number,
-      ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> => {
-        const reading: IAutoMovieViewOutline.IReading | string =
-          AutoMovieEngineViewOutline.at(outline, station);
-        if (typeof reading === "string")
-          throw new Error(`Shared distal parameter jet: ${reading}`);
+      ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> {
+        const readingResult = AutoMovieEngineViewOutline.at(outline, station);
+        if (!readingResult.success)
+          throw new Error(`Shared distal parameter jet: ${readingResult.reason}`);
+        const reading = readingResult.value;
         return {
           first: reading.parameterJet[0] * normalization,
           second: reading.parameterJet[1] * normalization * normalization,
         };
-      };
-      const edges: (
+      }
+      function edges(
         station: number,
-      ) => NonNullable<IAutoMovieHumanSectionSite["jets"]> = (
-        station: number,
-      ): NonNullable<IAutoMovieHumanSectionSite["jets"]> =>
-        field.extents.map(
+      ): NonNullable<IAutoMovieHumanSectionSite["jets"]> {
+        return field.extents.map(
           (
             outline: IAutoMovieViewOutline.IOutline,
           ): IAutoMovieViewPart.IKnot["jet"] => jet(outline, station, Math.PI),
         ) as NonNullable<IAutoMovieHumanSectionSite["jets"]>;
+      }
       const closing: NonNullable<IAutoMovieHumanSectionSite["jets"]> = edges(
         pole.top,
       );
@@ -325,7 +323,7 @@ export namespace AutoMovieHumanSiteRegionControls {
           top: fullnessClosing,
         },
       };
-    };
+    }
     return {
       local: original,
       connect,

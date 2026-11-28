@@ -24,6 +24,8 @@ import type {
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { AutoMovieHumanHipSupportPlacement } from "../../../packages/human/src/generation/internal/AutoMovieHumanHipSupportPlacement";
+
 /**
  * Missing root/operator inputs from the completed frozen engineering round.
  * Bundle with esbuild; provide absolute --cases, --round, --patch and --out.
@@ -49,10 +51,11 @@ namespace FamilyConicNativeRootInputs {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Writes an immutable per-case receipt, retaining only original preparation, the small bone cache and the current case's observations.
    */
   export async function main(): Promise<void> {
-    const option = (name: string): string | undefined =>
-      process.argv
+    function option(name: string): string | undefined {
+      return process.argv
         .find((argument: string): boolean => argument.startsWith(name + "="))
         ?.slice(name.length + 1);
+    }
     const output: string | undefined = option("--out"),
       catalogPath: string | undefined = option("--cases"),
       roundPath: string | undefined = option("--round"),

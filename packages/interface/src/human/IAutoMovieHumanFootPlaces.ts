@@ -7,15 +7,7 @@
  */
 export namespace IAutoMovieHumanFootPlaces {
   /** Dorsum height per body-X span, at projected shares from heel X. */
-  export type Forefoot = readonly {
-    /**
-     * Projected body-X station ahead of heel X divided by the foot's body-X
-     * span.
-     */
-    readonly share: number;
-    /** Dorsum height divided by the foot's projected body-X span. */
-    readonly height: number;
-  }[];
+  export type Forefoot = readonly IForefootItem[];
 
   /**
    * The toes' skin reaches, medial (the hallux) to lateral: each foremost point
@@ -35,7 +27,21 @@ export namespace IAutoMovieHumanFootPlaces {
    * construction proxy. Combining the along maximum and first-loop across mean
    * gives a generated apex proxy, not an observed three-dimensional tip.
    */
-  export type Toes = readonly {
+  export type Toes = readonly IToesItem[];
+
+  /** One element of `Forefoot`. */
+  export interface IForefootItem {
+    /**
+     * Projected body-X station ahead of heel X divided by the foot's body-X
+     * span.
+     */
+    readonly share: number;
+    /** Dorsum height divided by the foot's projected body-X span. */
+    readonly height: number;
+  }
+
+  /** One element of `Toes`. */
+  export interface IToesItem {
     /** Toe tip's forward reach divided by rotated heel-to-foremost foot length. */
     readonly tip: number;
     /**
@@ -44,5 +50,5 @@ export namespace IAutoMovieHumanFootPlaces {
      * centre.
      */
     readonly across: number;
-  }[];
+  }
 }

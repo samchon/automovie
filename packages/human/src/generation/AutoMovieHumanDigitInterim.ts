@@ -47,7 +47,7 @@ export namespace AutoMovieHumanDigitInterim {
     digit: 1 | 2 | 3 | 4 | 5,
     scale: number,
   ): IAutoMovieHumanDigitWalk.IInput {
-    const law = (joint: 1 | 2): IAutoMovieHumanDigitWalk.ISiteLaw => {
+    function law(joint: 1 | 2): IAutoMovieHumanDigitWalk.ISiteLaw {
       const j: IAutoMovieHandAnthropometry.IJoint =
         AutoMovieHumanDigitJoints.at(sex, handLength, digit, joint);
       const breadth: number = j.breadth * scale;
@@ -57,7 +57,7 @@ export namespace AutoMovieHumanDigitInterim {
         dorsal: 0.5,
         shoulder: Math.SQRT2 - 1,
       };
-    };
+    }
     const near: IAutoMovieHumanDigitWalk.ISiteLaw = law(2);
     const far: IAutoMovieHumanDigitWalk.ISiteLaw = law(1);
     const tip: AutoMovieVector3Tuple = centres.at(-1)!;
@@ -68,7 +68,7 @@ export namespace AutoMovieHumanDigitInterim {
       tip[2] - previous[2],
     );
     const reach: number = far.depth / 2;
-    if (!(length > reach))
+    if (length <= reach)
       throw new Error(
         `The declared ${name} apex leaves no distal centre before its cap`,
       );

@@ -39,18 +39,7 @@ export namespace IAutoMovieHumanLegCentreLine {
      * by the limb's mass prior (`AutoMovieHumanLegMassPrior`): station and
      * forward offset, mm.
      */
-    mass: readonly {
-      /**
-       * Bone-relative station of this centre-line control, in the containing
-       * line's declared coordinate.
-       */
-      at: number;
-      /**
-       * Forward displacement along the section frame's u axis at this station,
-       * millimetres.
-       */
-      offset: number;
-    }[];
+    mass: readonly IInputMassItem[];
   }
 
   /**
@@ -61,4 +50,18 @@ export namespace IAutoMovieHumanLegCentreLine {
    *   `[along u, along v]` mm.
    */
   export type OfResult = (s: number) => [number, number];
+
+  /** One element of `mass` of `IInput`. */
+  export interface IInputMassItem {
+    /**
+     * Bone-relative station of this centre-line control, in the containing
+     * line's declared coordinate.
+     */
+    at: number;
+    /**
+     * Forward displacement along the section frame's u axis at this station,
+     * millimetres.
+     */
+    offset: number;
+  }
 }

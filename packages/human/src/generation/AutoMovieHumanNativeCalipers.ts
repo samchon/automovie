@@ -17,8 +17,8 @@ export namespace AutoMovieHumanNativeCalipers {
   export function read(
     part: IAutoMovieViewPart,
     station: number,
-  ): { depth: number; breadth: number } {
-    if (!(station >= part.stations[0]! && station <= part.stations.at(-1)!))
+  ): IReadResult {
+    if (station < part.stations[0]! || station > part.stations.at(-1)!)
       throw new Error(
         part.name +
           " caliper site " +
@@ -28,11 +28,15 @@ export namespace AutoMovieHumanNativeCalipers {
     const prepared = AutoMovieEngineLoftViewSource.create(part);
     if (prepared === null || prepared.source === null)
       throw new Error("native caliper source unavailable: " + part.name);
-    const values = AutoMovieEngineLoftViewRead.values(prepared.source, station);
-    if (typeof values === "string") throw new Error(values);
+    const valuesResult = AutoMovieEngineLoftViewRead.values(prepared.source, station);
+    if (!valuesResult.success) throw new Error(valuesResult.reason);
+    const values = valuesResult.value;
     return {
       depth: values.extents[0]! + values.extents[2]!,
       breadth: values.extents[1]! + values.extents[3]!,
     };
   }
+
+  /** The result of `read`. */
+  export interface IReadResult { depth: number; breadth: number }
 }

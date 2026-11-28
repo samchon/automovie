@@ -63,8 +63,9 @@ export namespace AutoMovieHumanWebCurve {
     for (let i: number = 1; i <= LEVEL_SAMPLES; i++)
       depth[i] = Math.max(depth[i]!, depth[i - 1]!);
     const end: number = depth[LEVEL_SAMPLES]!;
-    const along = (i: number, j: number): AutoMovieVector3Tuple =>
-      unit(sub(samples[j]!, samples[i]!));
+    function along(i: number, j: number): AutoMovieVector3Tuple {
+      return unit(sub(samples[j]!, samples[i]!));
+    }
     return (goal: number): AutoMovieVector3Tuple => {
       if (goal <= 0) return start;
       if (goal >= end) {
@@ -92,7 +93,7 @@ export namespace AutoMovieHumanWebCurve {
       let b: number = hi / LEVEL_SAMPLES;
       let fa: number = dot(sub(samples[lo]!, start), direction) - goal;
       let fb: number = dot(sub(samples[hi]!, start), direction) - goal;
-      if (!(fa < 0) || !(fb >= 0)) {
+      if (fa >= 0 || fb < 0) {
         // The running maximum bracketed a dip: bisect as before.
         for (let i: number = 0; i < STEPS; i++) {
           const m: number = (a + b) / 2;

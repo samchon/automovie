@@ -38,18 +38,7 @@ export namespace IAutoMovieHumanFootPart {
     poles: [number, number];
 
     /** The sites' laws, by rising share. */
-    sites: {
-      /**
-       * Anatomical measurement-site identity, shared by the source law and its
-       * diagnostic rows.
-       */
-      site: string;
-      /**
-       * Resolved site proportions and their physical section constraints for
-       * this foot region.
-       */
-      law: ISiteLaw;
-    }[];
+    sites: IInputSite[];
 
     /**
      * Optional closed-span plantar bound, in calibration mm relative to the
@@ -97,21 +86,23 @@ export namespace IAutoMovieHumanFootPart {
      * Bare host's independent regional across support maxima after the common
      * group scale, calibration mm; not one cut or the whole group's extrema.
      */
-    supports: {
-      /**
-       * Lateral support magnitude of the bare host after the common group
-       * scale, calibration millimetres.
-       */
-      lateral: number;
-      /**
-       * Medial support magnitude of the bare host after the common group
-       * scale, calibration millimetres.
-       */
-      medial: number;
-    };
+    supports: IInputMetatarsalSupports;
 
     /** Calibration mm per retained dimensionless across observation. */
     transverseScale: number;
+  };
+
+  export type IInputMetatarsalSupports = {
+    /**
+     * Lateral support magnitude of the bare host after the common group
+     * scale, calibration millimetres.
+     */
+    lateral: number;
+    /**
+     * Medial support magnitude of the bare host after the common group
+     * scale, calibration millimetres.
+     */
+    medial: number;
   };
 
   /** One site's law, calibration mm. */
@@ -133,5 +124,19 @@ export namespace IAutoMovieHumanFootPart {
      * parameter; units are calibration mm.
      */
     plantarJet?: IAutoMovieViewPart.IKnot["jet"];
+  }
+
+  /** One element of `sites` of `IInput`. */
+  export interface IInputSite {
+    /**
+     * Anatomical measurement-site identity, shared by the source law and its
+     * diagnostic rows.
+     */
+    site: string;
+    /**
+     * Resolved site proportions and their physical section constraints for
+     * this foot region.
+     */
+    law: ISiteLaw;
   }
 }

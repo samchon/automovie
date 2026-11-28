@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanWalkPart,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootSource } from "./AutoMovieHumanFootSource";
@@ -45,30 +46,31 @@ export namespace AutoMovieHumanLegSourceFamily {
     let coupled: IAutoMovieHumanLegWalk.IDefinition | undefined;
     let ankle: IAutoMovieHumanLegSourceFamily.IAnkle | undefined;
     let completing: boolean = false;
-    let local: { value: ILocal } | { error: unknown } | undefined;
+    let local: LocalResult | undefined;
     function regional(): ILocal {
       if (local !== undefined) {
-        if ("error" in local) throw local.error;
+        if (!local.success) throw local.error;
         return local.value;
       }
       try {
-        const chart: IAutoMovieHumanWalkPart.ISource | string =
+        const chartResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> =
           AutoMovieHumanLegWalk.source(
             input.name,
             input.bones,
             input.law,
             input.gap,
           );
-        if (typeof chart === "string") throw new Error(chart);
+        if (!chartResult.success) throw new Error(chartResult.reason);
+        const chart: IAutoMovieHumanWalkPart.ISource = chartResult.value;
         const controls: IAutoMovieHumanSiteRegionControls.IOutput =
           AutoMovieHumanSiteRegionControls.create(chart.input, "calf");
         const distal: IAutoMovieHumanFootSource.IRegion =
           AutoMovieHumanLegRegion.fromControls(controls.local);
         const value: ILocal = { chart, controls, distal };
-        local = { value };
+        local = { success: true, value };
         return value;
       } catch (error: unknown) {
-        local = { error };
+        local = { success: false, error };
         throw error;
       }
     }
@@ -124,6 +126,18 @@ export namespace AutoMovieHumanLegSourceFamily {
       },
     };
   }
+}
+
+type LocalResult = ILocalSuccess | ILocalFailure;
+
+interface ILocalSuccess {
+  success: true;
+  value: ILocal;
+}
+
+interface ILocalFailure {
+  success: false;
+  error: unknown;
 }
 
 /*

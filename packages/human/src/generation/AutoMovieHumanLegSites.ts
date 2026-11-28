@@ -65,7 +65,7 @@ export namespace AutoMovieHumanLegSites {
    * @returns The thigh's depth, mm.
    */
   export function thighDepth(measures: IAutoMovieHumanBodyMeasures): number {
-    const fit: { readonly a: number; readonly b: number } =
+    const fit: IThighDepthFit =
       THIGH_DEPTH_ON_THIGH[measures.sex === AutoMovieHumanSex.Female ? 0 : 1];
     return fit.a + fit.b * measures.thighCircumference;
   }
@@ -88,4 +88,6 @@ export namespace AutoMovieHumanLegSites {
   export function ankle(malleolus: number): number {
     return ANKLE_ON_MALLEOLUS * malleolus;
   }
+
+  interface IThighDepthFit { readonly a: number; readonly b: number }
 }

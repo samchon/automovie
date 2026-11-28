@@ -116,8 +116,9 @@ export namespace AutoMovieHumanFootConstruction {
   ): IAutoMovieHumanFootFrame.IDimensions {
     const e = AutoMovieHumanFootPrior.PRIOR.expected;
     const men: number = Math.min(1, Math.max(0, (1 - sex) / 2));
-    const mix = (pair: readonly [number, number]): number =>
-      pair[0] + (pair[1] - pair[0]) * men;
+    function mix(pair: readonly [number, number]): number {
+      return pair[0] + (pair[1] - pair[0]) * men;
+    }
     const length: number = mix(e.length) * stature;
     return {
       length: length * scale,
@@ -189,7 +190,9 @@ export namespace AutoMovieHumanFootConstruction {
           index: i,
         }),
     );
-    const name = (n: string): string => n.replace("{side}", side);
+    function name(n: string): string {
+      return n.replace("{side}", side);
+    }
     const splits: IAutoMovieHumanBranchSplit[] = prior.toes.map(
       (
         t: IAutoMovieHumanFootPrior.IToe,

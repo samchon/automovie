@@ -72,9 +72,9 @@ export namespace AutoMovieHumanUpperArmCompartments {
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
     const humerus: number = inputs.bones.humerus;
-    const near: { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] } =
+    const near: IPieceNear =
       AutoMovieHumanDeltoidSpan.end(inputs);
-    const far: { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] } =
+    const far: IPieceFar =
       end(inputs);
     const ridge: number = far.knot[1];
 
@@ -100,4 +100,8 @@ export namespace AutoMovieHumanUpperArmCompartments {
       ],
     };
   }
+
+  interface IPieceNear { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
+
+  interface IPieceFar { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
 }

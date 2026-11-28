@@ -61,7 +61,7 @@ export namespace AutoMovieHumanArmTube {
     // The normalised radius at a walk length and angle: the sectors' polar
     // section plus the reliefs' heights, with its first two angle derivatives
     // so a guide can publish its jet.
-    const unitRadius = (s: number, theta: number): [number, number, number] => {
+    function unitRadius(s: number, theta: number): [number, number, number] {
       const own: IAutoMovieHumanArmTube.IShape = shape(s);
       const r: [number, number, number] = AutoMovieEnginePolarSector.radius(
         own.guides,
@@ -77,12 +77,12 @@ export namespace AutoMovieHumanArmTube {
       }
 
       return r;
-    };
+    }
 
     // The hull perimeter of the normalised section times a scale: a taut tape
     // lies on the hull, and the hull is linear in the scale.
-    const hullOf = (s: number, k: number): number =>
-      AutoMovieEnginePlanarHull.perimeter(
+    function hullOf(s: number, k: number): number {
+      return AutoMovieEnginePlanarHull.perimeter(
         Array.from(
           { length: GIRTH_PHASES },
           (_: unknown, i: number): [number, number] => {
@@ -95,10 +95,11 @@ export namespace AutoMovieHumanArmTube {
         0,
         1,
       );
+    }
 
     // The unit hulls depend on the shape alone, so a rebuild with another
     // target (the hand's solve rounds) reads them from the cache.
-    const unitHull = (s: number): number => {
+    function unitHull(s: number): number {
       let h: number | undefined = hulls.get(s);
 
       if (h === undefined) {
@@ -107,7 +108,7 @@ export namespace AutoMovieHumanArmTube {
       }
 
       return h;
-    };
+    }
 
     // The scale on a grid of walk lengths, each solved exactly against its
     // section's hull, read between by the natural spline.
@@ -121,14 +122,15 @@ export namespace AutoMovieHumanArmTube {
       xs,
       ks,
     );
-    const scale = (s: number): number =>
-      AutoMovieEngineNaturalSpline.evaluate(spline, Math.min(to, Math.max(from, s)));
+    function scale(s: number): number {
+      return AutoMovieEngineNaturalSpline.evaluate(spline, Math.min(to, Math.max(from, s)));
+    }
 
     // The section's axes: forward across the heading, and the heading crossed
     // with forward, which is lateral on the left side.
-    const frame = (
+    function frame(
       s: number,
-    ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] => {
+    ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
       const h: AutoMovieVector3Tuple = axis.heading(s);
       const k: number = h[0];
       const f: AutoMovieVector3Tuple = unit([
@@ -138,14 +140,14 @@ export namespace AutoMovieHumanArmTube {
       ]);
 
       return [f, cross(h, f)];
-    };
+    }
 
-    const radius = (s: number, theta: number): [number, number, number] => {
+    function radius(s: number, theta: number): [number, number, number] {
       const k: number = scale(s);
       const r: [number, number, number] = unitRadius(s, theta);
 
       return [k * r[0], k * r[1], k * r[2]];
-    };
+    }
 
     return {
       axis,
@@ -188,8 +190,9 @@ export namespace AutoMovieHumanArmTube {
       throw new Error(
         `An arm section of ${count} control points cannot hold its guides at knots`,
       );
-    const jet = (theta: number): IAutoMovieHumanSeamKnot.Jet =>
-      AutoMovieEnginePolarSector.point(tube.radius(s, theta), theta);
+    function jet(theta: number): IAutoMovieHumanSeamKnot.Jet {
+      return AutoMovieEnginePolarSector.point(tube.radius(s, theta), theta);
+    }
     const guides: IAutoMovieHumanSeamKnot.IGuide[] =
       AutoMovieHumanArmGuides.ANGLES.map(
         (angle: number, j: number): IAutoMovieHumanSeamKnot.IGuide => {

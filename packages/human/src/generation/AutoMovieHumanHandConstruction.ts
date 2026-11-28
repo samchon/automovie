@@ -104,7 +104,7 @@ export namespace AutoMovieHumanHandConstruction {
     // The knuckle section the solve meets is read on the meshed skin, not on
     // the chains, because the webs' columns carry the hand's border out to the
     // index and little fingers' roots (see the skin targets).
-    const targets: { breadth: number; girth: number } =
+    const targets: IBuildTargets =
       AutoMovieHumanHandSkinTargets.skinTargets(
         input.calibration,
         hand,
@@ -154,7 +154,7 @@ export namespace AutoMovieHumanHandConstruction {
         };
       },
     );
-    const thumb: { cmc: AutoMovieVector3Tuple; mcp: AutoMovieVector3Tuple } = {
+    const thumb: IBuildThumb = {
       cmc: AutoMovieHumanHandSide.sided(joints.cmc, sign),
       mcp: AutoMovieHumanHandSide.sided(joints.mcps[0]!, sign),
     };
@@ -172,8 +172,9 @@ export namespace AutoMovieHumanHandConstruction {
       };
 
     // The chains, from the same bones, in the left frame reflected to the side.
-    const map = (q: readonly [number, number, number]): AutoMovieVector3Tuple =>
-      AutoMovieHumanHandMap.handPoint(q, measures, law.wrist);
+    function map(q: readonly [number, number, number]): AutoMovieVector3Tuple {
+      return AutoMovieHumanHandMap.handPoint(q, measures, law.wrist);
+    }
     return {
       measures,
       law,
@@ -223,4 +224,8 @@ export namespace AutoMovieHumanHandConstruction {
    * Points of a digit's centre line per point handed to the skeleton.
    */
   const LINE_EVERY: number = 8;
+
+  interface IBuildTargets { breadth: number; girth: number }
+
+  interface IBuildThumb { cmc: AutoMovieVector3Tuple; mcp: AutoMovieVector3Tuple }
 }

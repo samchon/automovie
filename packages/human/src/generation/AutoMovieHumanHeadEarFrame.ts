@@ -61,13 +61,13 @@ export namespace AutoMovieHumanHeadEarFrame {
       throw new Error(
         `Ear orientation needs the actual original head side guide: ${source.diagnostics.map((d: { detail: string }): string => d.detail).join("; ")}`,
       );
-    const reading: IAutoMovieViewOutline.IReading | string =
+    const reading =
       AutoMovieEngineViewOutline.at(outline, plan.landmarks.tragion[1]);
-    if (typeof reading === "string" || reading.stationJet === null)
+    if (!reading.success || reading.value.stationJet === null)
       throw new Error(
-        "Ear orientation needs a finite side-guide derivative at tragion",
+        "Ear orientation needs a side-guide derivative at tragion",
       );
-    const n: [number, number, number] = unit([0, -reading.stationJet[0], sign]);
+    const n: [number, number, number] = unit([0, -reading.value.stationJet[0], sign]);
     const a: [number, number, number] = unit(
       reject([-Math.sin(LEAN), Math.cos(LEAN), 0], n),
     );
@@ -95,7 +95,7 @@ export namespace AutoMovieHumanHeadEarFrame {
    */
   function unit(v: [number, number, number]): [number, number, number] {
     const length: number = Math.hypot(...v);
-    if (!(length > 0 && Number.isFinite(length)))
+    if (length <= 0 || Math.abs(length) === Infinity)
       throw new Error("Ear frame has a degenerate orientation");
     return [v[0] / length, v[1] / length, v[2] / length];
   }

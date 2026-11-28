@@ -40,12 +40,7 @@ export namespace IAutoMovieHumanHeadFeatures {
     contact: number;
 
     /** The part's own dimensions the blend width follows, in mm. */
-    size: {
-      /** The part's height. */
-      height: number;
-      /** The part's least half extent. */
-      halfExtent: number;
-    };
+    size: IFeatureSize;
 
     /** The part it joins: `head.mass`, or another part's chain name. */
     parent: string;
@@ -77,6 +72,13 @@ export namespace IAutoMovieHumanHeadFeatures {
      */
     search?: IFeatureSearch;
   }
+
+  export type IFeatureSize = {
+    /** The part's height. */
+    height: number;
+    /** The part's least half extent. */
+    halfExtent: number;
+  };
 
   /** The search object of {@link IFeature}. */
   export type IFeatureSearch = {

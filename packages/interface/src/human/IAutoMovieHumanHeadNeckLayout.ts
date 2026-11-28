@@ -30,22 +30,7 @@ export namespace IAutoMovieHumanHeadNeckLayout {
      * Synchronous elapsed observations, excluding later head work and lazy
      * queries.
      */
-    readonly milliseconds: Readonly<{
-      /** Existing selected-tragion placement, elapsed ms. */
-      placement: number;
-
-      /**
-       * Complete unchanged normal/base-neck solves and source declarations,
-       * elapsed ms.
-       */
-      neckOriginal: number;
-
-      /**
-       * Actual normal/native/base subintervals and query counts, or null
-       * without a supplied base course.
-       */
-      neckWork: Readonly<IAutoMovieHumanHeadNeckCurves.IWork> | null;
-    }>;
+    readonly milliseconds: Readonly<IOutputMilliseconds>;
   }
 
   /** The lowerClosure object of {@link IOutput}. */
@@ -56,4 +41,22 @@ export namespace IAutoMovieHumanHeadNeckLayout {
     /** Identical lower source published in layout.neck.curves. */
     readonly curves: IAutoMovieHumanHeadNeckCurves.IOutput;
   };
+
+  /** The `milliseconds` of `IOutput`. */
+  export interface IOutputMilliseconds {
+    /** Existing selected-tragion placement, elapsed ms. */
+    placement: number;
+
+    /**
+     * Complete unchanged normal/base-neck solves and source declarations,
+     * elapsed ms.
+     */
+    neckOriginal: number;
+
+    /**
+     * Actual normal/native/base subintervals and query counts, or null
+     * without a supplied base course.
+     */
+    neckWork: Readonly<IAutoMovieHumanHeadNeckCurves.IWork> | null;
+  }
 }

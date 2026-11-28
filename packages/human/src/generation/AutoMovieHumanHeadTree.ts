@@ -201,11 +201,10 @@ export namespace AutoMovieHumanHeadTree {
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanHeadTree.ISourceResult {
     const declaration: IAutoMovieConstructionView = view(part);
-    const evaluated: IAutoMovieViewPart | string =
-      AutoMovieEngineConstructionViews.part(declaration);
-    if (typeof evaluated === "string")
-      throw new Error(`Head source ${part.name}: ${evaluated}`);
-    return { part: evaluated, view: declaration };
+    const evaluated = AutoMovieEngineConstructionViews.part(declaration);
+    if (!evaluated.success)
+      throw new Error(`Head source ${part.name}: ${evaluated.reason}`);
+    return { part: evaluated.value, view: declaration };
   }
 
   /**
@@ -269,7 +268,7 @@ export namespace AutoMovieHumanHeadTree {
     const feature: IAutoMovieHumanHeadFeatures.IFeature = placed.feature;
     // A dome crosses its parent between its base and its apex; a long one
     // is searched across its middle, where its wall stands steepest.
-    const search: { phase: number; from: number; to: number } =
+    const search: IJoinSearch =
       feature.search ?? {
         phase: feature.elongated === true ? Math.PI / 2 : 0,
         from: 0,
@@ -466,4 +465,6 @@ export namespace AutoMovieHumanHeadTree {
   function vector(p: readonly number[], scale: number): IAutoMovieVector3 {
     return { x: p[0]! * scale, y: p[1]! * scale, z: p[2]! * scale };
   }
+
+  interface IJoinSearch { phase: number; from: number; to: number }
 }

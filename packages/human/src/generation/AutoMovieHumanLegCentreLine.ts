@@ -53,7 +53,7 @@ export namespace AutoMovieHumanLegCentreLine {
     // Forward, the line also passes the mass prior's centres along the
     // segments; sideways the prior says nothing, and the line runs through the
     // three places alone.
-    const forward: { at: number; offset: number }[] = [
+    const forward: IOfForwardItem[] = [
       { at: input.ankle.at, offset: low[0] },
       ...input.mass.filter(
         (m: { at: number; offset: number }): boolean =>
@@ -80,4 +80,6 @@ export namespace AutoMovieHumanLegCentreLine {
       AutoMovieEngineNaturalSpline.evaluate(v, s),
     ];
   }
+
+  interface IOfForwardItem { at: number; offset: number }
 }

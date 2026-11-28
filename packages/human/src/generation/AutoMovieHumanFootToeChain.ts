@@ -38,7 +38,7 @@ export namespace AutoMovieHumanFootToeChain {
     const across: Vec3 = G.cross(up, t.tangent);
     const side: Vec3 =
       G.dot(across, lateral) >= 0 ? across : G.scale(across, -1);
-    const ringAt = (s: number): Vec3[] => {
+    function ringAt(s: number): Vec3[] {
       const c: Vec3 = G.plus(t.head, G.scale(t.tangent, s));
       const size: [number, number, number] = t.size(s);
 
@@ -51,22 +51,24 @@ export namespace AutoMovieHumanFootToeChain {
         (q: AutoMovieVector2Tuple): Vec3 =>
           G.plus(c, G.plus(G.scale(side, q[0]), G.scale(up, q[1]))),
       );
-    };
+    }
     const normal: Vec3 = G.scale(t.tangent, -1);
-    const frameAt = (s: number): IAutoMovieLoftSectionFrame =>
-      AutoMovieHumanLimbFrame.frame(
+    function frameAt(s: number): IAutoMovieLoftSectionFrame {
+      return AutoMovieHumanLimbFrame.frame(
         G.plus(t.head, G.scale(t.tangent, s)),
         normal,
         up,
       );
-    const sample = (
+    }
+    function sample(
       s: number,
       station: number,
-    ): IAutoMovieHumanLimbFrame.ISample =>
-      AutoMovieHumanFootReflection.sample(
+    ): IAutoMovieHumanLimbFrame.ISample {
+      return AutoMovieHumanFootReflection.sample(
         { station, frame: frameAt(s), ring: ringAt(s) },
         sign,
       );
+    }
 
     // Layers from the tip up; each one's slopes by a central difference of
     // the section's own construction over a short step along the line.

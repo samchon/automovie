@@ -52,11 +52,7 @@ export namespace AutoMovieHumanFacePlan {
     head: IAutoMovieHumanHeadIdentity,
     sex: AutoMovieHumanSexType,
   ): number {
-    const norm: {
-      readonly tt: number;
-      readonly tsn: number;
-      readonly zy: number;
-    } = NORMS[sex === AutoMovieHumanSex.Female ? 0 : 1];
+    const norm: IExponentNorm = NORMS[sex === AutoMovieHumanSex.Female ? 0 : 1];
     const scale: number = head.faceWidth / norm.zy;
     const a: number = (scale * norm.tt) / 2;
     const b: number =
@@ -94,5 +90,11 @@ export namespace AutoMovieHumanFacePlan {
       pz = z;
     }
     return length;
+  }
+
+  interface IExponentNorm {
+    readonly tt: number;
+    readonly tsn: number;
+    readonly zy: number;
   }
 }

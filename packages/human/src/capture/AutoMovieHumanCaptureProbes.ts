@@ -79,7 +79,7 @@ export namespace AutoMovieHumanCaptureProbes {
     const placed: AutoMovieHumanEmptyProbes.IPlaced[] = probes.filter(
       (
         probe: AutoMovieHumanEmptyProbes.IProbe,
-      ): probe is AutoMovieHumanEmptyProbes.IPlaced => "point" in probe,
+      ): probe is AutoMovieHumanEmptyProbes.IPlaced => probe.type === "placed",
     );
     if (placed.length === 0) return [];
     const hull: (point: readonly number[]) => IAutoMovieMeshWinding =
@@ -124,7 +124,7 @@ export namespace AutoMovieHumanCaptureProbes {
 const STATES: Readonly<
   Record<
     "outside-hull" | "filled" | "empty",
-    { label: string; color: number; flagged: boolean }
+    IStatesEntry
   >
 > = {
   "outside-hull": {
@@ -200,3 +200,5 @@ function union(
   };
   return AutoMovieEngineGeometry.createMeshWindingQuery(mesh);
 }
+
+interface IStatesEntry { label: string; color: number; flagged: boolean }

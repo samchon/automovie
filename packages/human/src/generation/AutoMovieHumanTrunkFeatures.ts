@@ -85,7 +85,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
   ): IAutoMovieHumanTrunkReliefNet.Base {
     const rings: Map<number, number[]> = new Map();
-    const at = (y: number, t: number): [number, number, number] => {
+    function at(y: number, t: number): [number, number, number] {
       let controls: number[] | undefined = rings.get(y);
       if (controls === undefined) {
         controls = AutoMovieHumanTrunkRing.controls(col.at(y));
@@ -98,7 +98,7 @@ export namespace AutoMovieHumanTrunkFeatures {
       );
 
       return [p[0], y, p[1]];
-    };
+    }
 
     // The windows stay inside the chart's two shared ends: over the crotch
     // ring the legs share, under the neck's ring a clearance below it.
@@ -295,8 +295,9 @@ export namespace AutoMovieHumanTrunkFeatures {
     sites: IAutoMovieHumanTrunkFeatures.ISites,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [],
   ): IAutoMovieLoftRelief[] {
-    const rate = (y: number, index: number): number =>
-      AutoMovieHumanTrunkRing.speeds(col.at(y))[index]!;
+    function rate(y: number, index: number): number {
+      return AutoMovieHumanTrunkRing.speeds(col.at(y))[index]!;
+    }
     const base: IAutoMovieHumanTrunkReliefNet.Base = baseSurface(col);
     const to: number = sites.axilla - 1;
     const middle: number = (sites.furrowFrom + to) / 2;

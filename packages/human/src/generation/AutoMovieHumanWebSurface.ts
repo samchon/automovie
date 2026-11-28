@@ -34,27 +34,28 @@ export namespace AutoMovieHumanWebSurface {
     // levels would stretch the cells about the crest by the square root. Below
     // the crest's first rows they run on evenly in depth, or the last row
     // before a child's section would span a fifth of the web.
-    const levelOf = (
+    function levelOf(
       r: number,
       own: IAutoMovieHumanWebChild,
       web: IAutoMovieHumanWeb,
-    ): number =>
-      r <= crestRow
+    ): number {
+      return r <= crestRow
         ? -((1 - r / crestRow) ** 2)
         : (own.depth / web.rho) * lower(r);
+    }
     const ramp: number = CREST_ROWS / (rows - crestRow);
-    const lower = (r: number): number => {
+    function lower(r: number): number {
       const t: number = (r - crestRow) / (rows - crestRow);
       return (Math.hypot(t, ramp) - ramp) / (Math.hypot(1, ramp) - ramp);
-    };
+    }
 
     // The row at a level, the inverse of `levelOf`: above the crest from the
     // square law, below it from the hyperbolic spacing.
-    const rowOf = (
+    function rowOf(
       x: number,
       own: IAutoMovieHumanWebChild,
       web: IAutoMovieHumanWeb,
-    ): number => {
+    ): number {
       if (x <= 0) return crestRow * (1 - Math.sqrt(Math.min(1, -x)));
       const top: number = Math.hypot(1, ramp) - ramp;
       const reach: number = ((x * web.rho) / own.depth) * top + ramp;
@@ -63,15 +64,15 @@ export namespace AutoMovieHumanWebSurface {
         crestRow +
         (rows - crestRow) * Math.sqrt(Math.max(0, reach * reach - ramp * ramp))
       );
-    };
+    }
 
     // A margin's lip at a depth past the ring, as a share of its radius; past
     // the pinch above the ring for a share below zero.
-    const lip = (
+    function lip(
       web: IAutoMovieHumanWeb,
       side: number,
       share: number,
-    ): Vec3 => {
+    ): Vec3 {
       const theta: number = Math.asin(Math.min(1, Math.max(-1, share)));
       return add(
         scale(add(web.A, web.B), 0.5),
@@ -80,7 +81,7 @@ export namespace AutoMovieHumanWebSurface {
           scale(web.ea, web.rho * Math.sin(theta)),
         ),
       );
-    };
+    }
 
     // A column near a web: the translational surface of the web's two
     // separatrices met at its crest, `F(u, v) = D(u) + lip(v) - S`, at
@@ -91,12 +92,12 @@ export namespace AutoMovieHumanWebSurface {
     // A column's end levels and their points are the same for every row, so
     // they are read once per column and child.
     const ends: WeakMap<object, WeakMap<object, IEnds>> = new WeakMap();
-    const chart = (
-      col: Extract<IAutoMovieHumanWebColumn, { kind: "plain" }>,
+    function chart(
+      col: IAutoMovieHumanWebColumn.IPlain,
       own: IAutoMovieHumanWebChild,
       r: number,
-    ): Vec3 => {
-      const at = (x: number): Vec3 => {
+    ): Vec3 {
+      function at(x: number): Vec3 {
         const h: number = Math.hypot(x, col.y);
         const u: number = Math.sqrt(Math.max(0, (h + x) / 2));
         const v: number =
@@ -105,7 +106,7 @@ export namespace AutoMovieHumanWebSurface {
           sub(own.own(col.web.rho * u * u), col.web.S),
           lip(col.web, Math.sign(v) || col.side, 1 - v * v),
         );
-      };
+      }
       let byChild: WeakMap<object, IEnds> | undefined = ends.get(col);
       if (byChild === undefined) ends.set(col, (byChild = new WeakMap()));
       let end: IEnds | undefined = byChild.get(own);
@@ -127,13 +128,13 @@ export namespace AutoMovieHumanWebSurface {
         at(x),
         add(scale(sub(col.p, atTop), 1 - f), scale(sub(col.q, atBottom), f)),
       );
-    };
+    }
 
     // A column away from the webs: the Hermite from the parent's surface to
     // the child's, its rows at the same depths as the chart's levels.
-    const plainAt = (
-      col: Extract<IAutoMovieHumanWebColumn, { kind: "plain" }>,
-    ): ((r: number) => Vec3) => {
+    function plainAt(
+      col: IAutoMovieHumanWebColumn.IPlain,
+    ): ((r: number) => Vec3) {
       const L: number = norm(sub(col.q, col.p));
       // The quintic Hermite between the two pieces' copied jets at the
       // column's own speed L: it meets the parent's ring and the child's
@@ -159,7 +160,7 @@ export namespace AutoMovieHumanWebSurface {
             ? crest * (1 - (1 - r / crestRow) ** 2)
             : crest + (total - crest) * lower(r),
         );
-    };
+    }
 
     return { levelOf, rowOf, lip, chart, plainAt };
   }

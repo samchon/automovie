@@ -71,7 +71,7 @@ export namespace AutoMovieHumanArmInterim {
       AutoMovieHumanReferenceOutlines;
     const biceps: number =
       (inputs.upper / 2 - placement.projection) / placement.humerus;
-    if (!(biceps > AutoMovieHumanDeltoidSpan.ROOT && biceps < 1))
+    if (biceps <= AutoMovieHumanDeltoidSpan.ROOT || biceps >= 1)
       throw new Error(
         "The retained biceps midpoint must follow the first free deltoid source row inside the humerus",
       );
@@ -114,6 +114,7 @@ export namespace AutoMovieHumanArmInterim {
           AutoMovieHumanDeltoidSpan.ROOT_GIRTH * inputs.bicep,
         ),
         fullness: {
+          type: "girth",
           girth: AutoMovieHumanDeltoidSpan.ROOT_GIRTH * inputs.bicep,
         },
       },
@@ -122,35 +123,35 @@ export namespace AutoMovieHumanArmInterim {
         bone: 1,
         share: biceps,
         edges: box(T.UPPER_ARM, 0.5, inputs.bicep),
-        fullness: { girth: inputs.bicep },
+        fullness: { type: "girth", girth: inputs.bicep },
       },
       {
         site: "elbow",
         bone: 2,
         share: 0,
         edges: box(T.FOREARM, 1, inputs.elbow),
-        fullness: { girth: inputs.elbow },
+        fullness: { type: "girth", girth: inputs.elbow },
       },
       {
         site: "forearm",
         bone: 2,
         share: 0.215 * (1 - AutoMovieHumanArmBones.STYLION_WRIST / forearm),
         edges: box(T.FOREARM, 1 - 0.215, inputs.forearm),
-        fullness: { girth: inputs.forearm },
+        fullness: { type: "girth", girth: inputs.forearm },
       },
       {
         site: "wrist",
         bone: 2,
         share: 1 - AutoMovieHumanArmBones.STYLION_WRIST / forearm,
         edges: box(T.FOREARM, 0, inputs.wrist),
-        fullness: { girth: inputs.wrist },
+        fullness: { type: "girth", girth: inputs.wrist },
       },
       {
         site: "knuckles",
         bone: 3,
         share: 1,
         edges: [...palm],
-        fullness: { girth: inputs.circumference },
+        fullness: { type: "girth", girth: inputs.circumference },
       },
       ...(crease
         ? [
@@ -158,9 +159,9 @@ export namespace AutoMovieHumanArmInterim {
               site: "crease",
               bone: 4,
               share: 1,
-              edges: [...palm] as [number, number, number, number],
-              fullness: { shoulder: Math.SQRT2 - 1 },
-            },
+              edges: [...palm],
+              fullness: { type: "shoulder", shoulder: Math.SQRT2 - 1 },
+            } satisfies IAutoMovieHumanArmWalk.ISiteLaw,
           ]
         : []),
     ];
@@ -183,17 +184,8 @@ export namespace AutoMovieHumanArmInterim {
       const h: number = ((a - b) / (a + b)) ** 2;
       return Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
     }
-    if (
-      !(
-        Number.isFinite(breadth) &&
-        breadth > 0 &&
-        Number.isFinite(girth) &&
-        girth > 0
-      )
-    )
-      throw new Error(
-        "Palm ellipse proxy requires positive finite breadth and girth",
-      );
+    if (breadth <= 0 || girth <= 0)
+      throw new Error("Palm ellipse proxy requires positive breadth and girth");
     const depth: number | null = AutoMovieEngineIllinois.root(
       (d: number): number => perimeter(d) - girth,
       1e-6,
@@ -203,8 +195,7 @@ export namespace AutoMovieHumanArmInterim {
     );
     if (
       depth === null ||
-      !Number.isFinite(depth) ||
-      !(depth > 0) ||
+      depth <= 0 ||
       Math.abs(perimeter(depth) - girth) > 1e-6
     )
       throw new Error(

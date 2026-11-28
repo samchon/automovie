@@ -67,7 +67,7 @@ export namespace AutoMovieHumanF1Nails {
   /** The chord of the merge's blend either side of the fold's curve, mm: the fold's rounding, a quarter of the bed's ramp. */
   export const CHORD_MM: number = 0.23;
   /** The plate's and the bed's names for a digit. */
-  export function names(digit: string): { plate: string; bed: string } {
+  export function names(digit: string): INamesResult {
     return { plate: "nail." + digit, bed: "nailbed." + digit };
   }
 
@@ -82,7 +82,9 @@ export namespace AutoMovieHumanF1Nails {
     if (row === undefined) throw new Error("f1 has no nail row for " + family.name);
     const frame: IAutoMovieHumanSegmentFrame | undefined = frames.get(row.segment);
     if (frame === undefined) throw new Error("f1 has no segment " + row.segment);
-    const flip = (a: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [-a[0], -a[1], -a[2]];
+    function flip(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      return [-a[0], -a[1], -a[2]];
+    }
     const segment: IAutoMovieHumanNail.IFrame = row.hand ? { origin: frame.origin, distal: flip(frame.axes[1]), dorsal: flip(frame.axes[0]) } : { origin: frame.origin, distal: frame.axes[0], dorsal: frame.axes[1] };
     const from: number = family.knots[0]!;
     const to: number = family.knots.at(-1)!;
@@ -109,7 +111,7 @@ export namespace AutoMovieHumanF1Nails {
         at((2 * Math.PI * j) / SKIN.phases),
       );
     });
-    const point = (station: number, phase: number): readonly number[] => {
+    function point(station: number, phase: number): readonly number[] {
       const a: number = Math.max(0, Math.min(rows - 1, (station - first) / pitch));
       const i: number = Math.min(rows - 2, Math.floor(a));
       const turn: number = phase / (2 * Math.PI);
@@ -118,7 +120,7 @@ export namespace AutoMovieHumanF1Nails {
       const [s, t]: [number, number] = [a - i, b - Math.floor(b)];
       const [p, q, r, w]: number[][] = [net[i]![j]!, net[i]![(j + 1) % SKIN.phases]!, net[i + 1]![j]!, net[i + 1]![(j + 1) % SKIN.phases]!];
       return [0, 1, 2].map((k: number): number => (1 - s) * ((1 - t) * p![k]! + t * q![k]!) + s * ((1 - t) * r![k]! + t * w![k]!));
-    };
+    }
     return { row, nail: AutoMovieHumanNail.create(plate, bed, segment, { point, first, tip: end }, row.proportions, 3 * CHORD_MM, TURN) };
   }
 
@@ -205,10 +207,13 @@ export namespace AutoMovieHumanF1Nails {
     return node;
   }
 
+  /** The result of `names`. */
+  export interface INamesResult { plate: string; bed: string }
+
   /*
    * The net a digit's skin is read on for its nail: its station step, mm, its phases round, and how far before the last joint it starts, mm.
    */
-  const SKIN: { station: number; phases: number; before: number } = { station: 0.25, phases: 360, before: 3 };
+  const SKIN: ISkin = { station: 0.25, phases: 360, before: 3 };
 
   /*
    * How far a digit's nail may turn about its long axis from its distal segment's frame, rad: the spread of the prior the skin's
@@ -222,4 +227,6 @@ export namespace AutoMovieHumanF1Nails {
    * round keeps its segment's frame, which is known to miss by the digit's own axial turn until the frames carry it.
    */
   const TURN: number = 0.145;
+
+  interface ISkin { station: number; phases: number; before: number }
 }

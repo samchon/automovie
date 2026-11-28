@@ -28,11 +28,8 @@ import { AutoMovieHumanPalmRelief } from "./AutoMovieHumanPalmRelief";
 export namespace AutoMovieHumanHandPalm {
   /** Restore one exact three-coordinate tuple at the JSON boundary. */
   export function fixedPoint(value: readonly number[]): AutoMovieVector3Tuple {
-    if (
-      value.length !== 3 ||
-      value.some((x: number): boolean => !Number.isFinite(x))
-    )
-      throw new Error("A fixed F1 point needs three finite coordinates");
+    if (value.length !== 3)
+      throw new Error("A fixed F1 point needs three coordinates");
     return [value[0]!, value[1]!, value[2]!];
   }
 
@@ -222,7 +219,7 @@ export namespace AutoMovieHumanHandPalm {
       const after: number | undefined = terminal.coordinatesMm.find(
         (s: number): boolean => s > coordinate,
       );
-      if (!(before < coordinate) || after === undefined)
+      if (before >= coordinate || after === undefined)
         throw new Error(
           "the observed maximum does not follow its last retained contour",
         );

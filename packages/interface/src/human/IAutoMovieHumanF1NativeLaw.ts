@@ -127,11 +127,13 @@ export namespace IAutoMovieHumanF1NativeLaw {
     ) => IAutoMovieHumanF1.IAssembly;
 
     /** Only the source definitions used by candidate tape inversion. */
-    tapeFamilies: (fields: ITapeFields) => {
-      trunk: IAutoMovieHumanConicLoft.IFamily;
-      breast: IAutoMovieHumanConicLoft.IFamily;
-    };
+    tapeFamilies: (fields: ITapeFields) => ITapeFamilies;
   }
+
+  export type ITapeFamilies = {
+    trunk: IAutoMovieHumanConicLoft.IFamily;
+    breast: IAutoMovieHumanConicLoft.IFamily;
+  };
 
   /** The calibration object of {@link IPrepared}. */
   export type IPreparedCalibration = {

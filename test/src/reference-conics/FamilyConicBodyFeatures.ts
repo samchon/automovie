@@ -136,7 +136,9 @@ namespace FamilyConicBodyFeatures {
   /** Read every window, write the tables and the stills. */
   export async function main(): Promise<void> {
     const args: string[] = process.argv.slice(2);
-    const option = (name: string, fallback: string): string => args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3) ?? fallback;
+    function option(name: string, fallback: string): string {
+      return args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3) ?? fallback;
+    }
     const mode: string = option("mode", "landmarks");
     const root: string = path.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
@@ -167,7 +169,9 @@ namespace FamilyConicBodyFeatures {
         ]);
         await fs.writeFile(path.join(out, group + "." + view + ".png"), NodeCanvasRaster.render(camera, [mesh], curves, "depth", "f1 landmarks " + group + " | " + view + " | green window found, blue not found, red the landmark").png);
         for (const r of members) {
-          const at = (p: V): string => NodeCanvasCamera.project(p, camera).slice(0, 2).map((x: number): string => x.toFixed(0)).join(",");
+          function at(p: V): string {
+            return NodeCanvasCamera.project(p, camera).slice(0, 2).map((x: number): string => x.toFixed(0)).join(",");
+          }
           const list: string[] = pixels.get(r.window.id) ?? [];
           list.push(group + "." + view + " px " + (r.found ? at(r.points[0]!) + (r.points.length > 1 ? " to " + at(r.points.at(-1)!) : "") : "window about " + at(r.border[0]!)));
           pixels.set(r.window.id, list);
@@ -207,11 +211,11 @@ namespace FamilyConicBodyFeatures {
 
   /** Every window, each fixed by joint centres and segment directions. */
   function windows(source: R.ISource, tris: Float64Array, stature: number): IWindow[] {
-    const rig = (name: string): V => {
+    function rig(name: string): V {
       const p: V | undefined = source.joints.get(name);
       if (p === undefined) throw new Error("The reference rig has no joint " + name);
       return p;
-    };
+    }
     const X: V = [1, 0, 0];
     const Y: V = [0, 1, 0];
     const Z: V = [0, 0, 1];
@@ -238,16 +242,16 @@ namespace FamilyConicBodyFeatures {
     const dorsal: V = perpendicular(sub(rig("middle_01_mcp_r"), rig("middle_01_palm_r")), ray3);
     const palmar: V = scale(dorsal, -1);
     const hand: [number, string] = [distance(J.hand, J.middle1), "wrist's centre to the third metacarpal's head"];
-    const tendon = (name: string, head: V): IWindow => {
+    function tendon(name: string, head: V): IWindow {
       const line: V = sub(head, J.hand);
       const out: V = perpendicular(dorsal, unit(line));
       return { id: "extensor-tendon-" + name, group: "hand-dorsum", kind: "ridge", definition: "the extensor digitorum's tendon to the " + name + " finger: a ridge on the dorsum between the wrist's centre and that finger's metacarpal head, read over the middle seven tenths of that line, 8 mm to either side", origin: mid(J.hand, head), out, along: unit(line), half: [0.35 * norm(line), 8], chart: "plane", scale: hand };
-    };
-    const pad = (id: string, from: V, to: V, half: number, definition: string): IWindow => {
+    }
+    function pad(id: string, from: V, to: V, half: number, definition: string): IWindow {
       const line: V = sub(to, from);
       const out: V = perpendicular(palmar, unit(line));
       return { id, group: "hand-palm", kind: "prominence", definition, origin: mid(from, to), out, along: unit(line), half: [0.6 * norm(line), half], chart: "plane", scale: hand };
-    };
+    }
 
     // The leg: the femur and the shank; the knee stands extended, so the flexion axis is the hip centres' line (+Z) made square to
     // the bone, as the stored femoral epicondyles' reading takes it, and the front is +X made square to the bone.
@@ -321,7 +325,9 @@ namespace FamilyConicBodyFeatures {
     const a: V = profile[0]!;
     const b: V = profile.at(-1)!;
     const chord: number = Math.hypot(b[1] - a[1], b[2] - a[2]);
-    const above = (p: V): number => ((b[2] - a[2]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[2] - a[2])) / chord;
+    function above(p: V): number {
+      return ((b[2] - a[2]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[2] - a[2])) / chord;
+    }
     const pick: V = profile.reduce((p: V, q: V): V => (above(q) > above(p) ? q : p));
     const share: number = (pick[2] - a[2]) / (b[2] - a[2]);
     const found: boolean = above(pick) >= 2 * FLOOR && share > 0.05 && share < 0.95;
@@ -345,12 +351,12 @@ namespace FamilyConicBodyFeatures {
     if (!Number.isFinite(r0)) return { window: w, found: false, check: "the centre ray leaves no skin", points: [], size: "no reading", border: [w.origin, add(w.origin, scale(w.out, 60))] };
     const near: Float64Array = within(tris, add(w.origin, scale(w.out, r0)), 1.5 * Math.hypot(a, b) + 20);
     const facets: string = "; the reference's facets here have a median edge of " + facet(near).toFixed(1) + " mm";
-    const sample = (x: number, y: number): { h: number; point: V } => {
+    function sample(x: number, y: number): { h: number; point: V } {
       const base: V = add(w.origin, scale(along, x));
       const [o, d]: [V, V] = w.chart === "plane" ? [add(base, scale(across, y)), w.out] : [base, add(scale(w.out, Math.cos(y / r0)), scale(across, Math.sin(y / r0)))];
       const t: number = cast(near, o, d);
       return { h: t, point: add(o, scale(d, t)) };
-    };
+    }
     for (let k: number = 0; k < 48; ++k) {
       const s = sample(a * Math.cos((k * Math.PI) / 24), b * Math.sin((k * Math.PI) / 24));
       if (Number.isFinite(s.h)) border.push(s.point);
@@ -361,11 +367,15 @@ namespace FamilyConicBodyFeatures {
     const ys: number[] = Array.from({ length: 2 * ny + 1 }, (_: unknown, j: number): number => ((j - ny) * b) / ny);
     const h: number[][] = xs.map((x: number): number[] => ys.map((y: number): number => sample(x, y).h));
     const sign: number = w.kind === "prominence" || w.kind === "ridge" ? 1 : -1;
-    const sizes = (height: number, widths: (number | null)[]): string => {
-      const show = (v: number | null): string => (v === null ? "open" : v.toFixed(1));
-      const extent = (p: number | null, q: number | null): string => (p === null || q === null ? "open" : ((p + q) / 2 / HALF_RADIUS).toFixed(1) + " mm, " + ((p + q) / 2 / HALF_RADIUS / w.scale[0]).toFixed(4) + " of scale");
+    function sizes(height: number, widths: (number | null)[]): string {
+      function show(v: number | null): string {
+        return (v === null ? "open" : v.toFixed(1));
+      }
+      function extent(p: number | null, q: number | null): string {
+        return (p === null || q === null ? "open" : ((p + q) / 2 / HALF_RADIUS).toFixed(1) + " mm, " + ((p + q) / 2 / HALF_RADIUS / w.scale[0]).toFixed(4) + " of scale");
+      }
       return "height " + height.toFixed(2) + " mm (" + (height / w.scale[0]).toFixed(5) + " of scale); half widths along -/+ " + show(widths[0]!) + " / " + show(widths[1]!) + ", across -/+ " + show(widths[2]!) + " / " + show(widths[3]!) + " mm; template half extents along " + extent(widths[0]!, widths[1]!) + ", across " + extent(widths[2]!, widths[3]!) + "; scale " + w.scale[0].toFixed(1) + " mm, the " + w.scale[1];
-    };
+    }
 
     if (w.kind === "ridge" || w.kind === "groove") {
       // A line: at every station the quadratic through the two side bands is the skin without the line.
@@ -396,7 +406,9 @@ namespace FamilyConicBodyFeatures {
         if (lo !== null && hi !== null) widths.push((lo + hi) / 2);
       }
       const share: number = stations === 0 ? 0 : points.length / stations;
-      const mean = (v: number[]): number => (v.length === 0 ? Number.NaN : v.reduce((s: number, x: number): number => s + x, 0) / v.length);
+      function mean(v: number[]): number {
+        return (v.length === 0 ? Number.NaN : v.reduce((s: number, x: number): number => s + x, 0) / v.length);
+      }
       const sd: number = Math.sqrt(mean(offsets.map((y: number): number => (y - mean(offsets)) ** 2)));
       const found: boolean = share >= 0.6;
       return {
@@ -410,10 +422,10 @@ namespace FamilyConicBodyFeatures {
     }
 
     // A point: the cubic through the rim is the skin without the feature.
-    const basis = (x: number, y: number): number[] => {
+    function basis(x: number, y: number): number[] {
       const [p, q]: [number, number] = [x / a, y / b];
       return [1, p, q, p * p, p * q, q * q, p * p * p, p * p * q, p * q * q, q * q * q];
-    };
+    }
     const rimRows: number[][] = [];
     const rimValues: number[] = [];
     xs.forEach((x: number, i: number): void =>
@@ -428,7 +440,9 @@ namespace FamilyConicBodyFeatures {
     const size0: string = "no reading";
     if (rimRows.length < 40) return { window: w, found: false, check: "only " + rimRows.length + " rim samples leave the skin; centre ray " + r0.toFixed(1) + " mm", points: [], size: size0, border };
     const c: number[] = fit(rimRows, rimValues);
-    const base = (x: number, y: number): number => basis(x, y).reduce((s: number, v: number, k: number): number => s + v * c[k]!, 0);
+    function base(x: number, y: number): number {
+      return basis(x, y).reduce((s: number, v: number, k: number): number => s + v * c[k]!, 0);
+    }
     const noise: number = Math.sqrt(rimRows.reduce((s: number, row: number[], k: number): number => s + (row.reduce((t: number, v: number, m: number): number => t + v * c[m]!, 0) - rimValues[k]!) ** 2, 0) / rimRows.length);
     const res: number[][] = xs.map((x: number, i: number): number[] => ys.map((y: number, j: number): number => (Math.hypot(x / a, y / b) < 0.8 ? sign * (h[i]![j]! - base(x, y)) : Number.NaN)));
     let [bi, bj, li, lj]: [number, number, number, number] = [-1, -1, -1, -1];
@@ -545,7 +559,9 @@ namespace FamilyConicBodyFeatures {
     const positions: number[] = [];
     const indices: number[] = [];
     const remap: Map<number, number> = new Map();
-    const near = (i: number): boolean => distance([mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!], centre) <= radius;
+    function near(i: number): boolean {
+      return distance([mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!], centre) <= radius;
+    }
     for (let t: number = 0; t + 2 < mesh.indices.length; t += 3) {
       const tri: number[] = [mesh.indices[t]!, mesh.indices[t + 1]!, mesh.indices[t + 2]!];
       if (!tri.every(near)) continue;

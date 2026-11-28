@@ -234,25 +234,7 @@ export namespace IAutoMovieHumanF1 {
    * that changes a cutter's stored fields reads through `cut` the wall the
    * figure would cut with them.
    */
-  export type Cutters = readonly {
-    /**
-     * Original conic family for the cutter, in the registered reference frame
-     * and calibration millimetres.
-     */
-    family: IAutoMovieHumanConicLoft.IFamily;
-    /**
-     * Whether this cutter is reflected across the registered median plane z =
-     * 0.
-     */
-    mirrored: boolean;
-    /**
-     * Apply this geometric cut to the supplied family and return its resulting
-     * family.
-     */
-    cut: (
-      family: IAutoMovieHumanConicLoft.IFamily,
-    ) => IAutoMovieHumanConicLoft.IFamily;
-  }[];
+  export type Cutters = readonly ICuttersItem[];
 
   /**
    * Where each limb's band lands on it, mm from the limb's first station: the
@@ -344,10 +326,20 @@ export namespace IAutoMovieHumanF1 {
     up: number[];
   };
 
+  export type IFanRoot = {
+    name: string;
+    root: IRootSection;
+  };
+
+  export type ICrotchKnot = {
+    alongM: number;
+    depthM: number;
+  };
+
   /** The crotch seam's shared chord-plane and fairing controls. */
   export interface ICrotchProfile {
     /** Chord distance and depth, in metres, at each knot. */
-    knots: { alongM: number; depthM: number }[];
+    knots: ICrotchKnot[];
 
     /** Corner angle, radians. */
     corner: number;
@@ -396,4 +388,25 @@ export namespace IAutoMovieHumanF1 {
     v: [number, number, number];
     normal: [number, number, number];
   };
+
+  /** One element of `Cutters`. */
+  export interface ICuttersItem {
+    /**
+     * Original conic family for the cutter, in the registered reference frame
+     * and calibration millimetres.
+     */
+    family: IAutoMovieHumanConicLoft.IFamily;
+    /**
+     * Whether this cutter is reflected across the registered median plane z =
+     * 0.
+     */
+    mirrored: boolean;
+    /**
+     * Apply this geometric cut to the supplied family and return its resulting
+     * family.
+     */
+    cut: (
+      family: IAutoMovieHumanConicLoft.IFamily,
+    ) => IAutoMovieHumanConicLoft.IFamily;
+  }
 }

@@ -24,7 +24,7 @@ export namespace AutoMovieHumanGlutealRelief {
     input: IAutoMovieHumanGlutealRelief.IInput,
   ): IAutoMovieLoftRelief[] {
     const dome: IAutoMovieHumanTrunkFeature = input.dome;
-    if (!(dome.height(dome.apex[0], dome.apex[1]) > 0)) return [];
+    if (dome.height(dome.apex[0], dome.apex[1]) <= 0) return [];
     const o: [number, number, number] = dome.frame.origin;
     const stations = {
       start: o[1] + dome.reach.v[0],
@@ -33,7 +33,9 @@ export namespace AutoMovieHumanGlutealRelief {
 
     // On the back the phase falls as the lateral place rises, so the window's
     // phases run from the lateral edge (smaller z, larger phase is the midline).
-    const lateralOf = (u: number): number => o[2] + u * dome.frame.lateral[2];
+    function lateralOf(u: number): number {
+      return o[2] + u * dome.frame.lateral[2];
+    }
     const edges: number[] = [
       input.phaseOf(lateralOf(dome.reach.u[0])),
       input.phaseOf(lateralOf(dome.reach.u[1])),

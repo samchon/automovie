@@ -214,13 +214,14 @@ export namespace AutoMovieHumanHeadLane {
       closed: true,
       spans: [],
     };
-    const lip = (
+    function lip(
       name: string,
-    ): IAutoMovieHumanHeadComposer.IPlaced | undefined =>
-      composed.parts.find(
+    ): IAutoMovieHumanHeadComposer.IPlaced | undefined {
+      return composed.parts.find(
         (p: IAutoMovieHumanHeadComposer.IPlaced): boolean =>
           p.feature.part.name === name,
       );
+    }
     const upper: IAutoMovieHumanHeadComposer.IPlaced | undefined =
       lip("lip.upper");
     const lower: IAutoMovieHumanHeadComposer.IPlaced | undefined =
@@ -247,18 +248,19 @@ export namespace AutoMovieHumanHeadLane {
       ...half(lower, false).reverse().slice(1, -1),
     ];
     const n: number = points.length;
-    const chord = (i: number, j: number): number =>
-      Math.hypot(
+    function chord(i: number, j: number): number {
+      return Math.hypot(
         points[j]![0] - points[i]![0],
         points[j]![1] - points[i]![1],
         points[j]![2] - points[i]![2],
       );
-    const slope = (i: number): [number, number, number] => {
+    }
+    function slope(i: number): [number, number, number] {
       const p: [number, number, number] = points[(i - 1 + n) % n]!;
       const q: [number, number, number] = points[(i + 1) % n]!;
       const l: number = Math.max(1e-9, chord((i - 1 + n) % n, (i + 1) % n));
       return [(q[0] - p[0]) / l, (q[1] - p[1]) / l, (q[2] - p[2]) / l];
-    };
+    }
     for (let i: number = 0; i < n; i++) {
       const j: number = (i + 1) % n;
       out.spans.push({

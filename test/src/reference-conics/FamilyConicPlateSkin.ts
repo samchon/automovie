@@ -43,10 +43,10 @@ export namespace FamilyConicPlateSkin {
   const RAYS: number = 720;
 
   /** The C2 smootherstep `10 x^3 - 15 x^4 + 6 x^5` of `x` clamped to `[0, 1]`. */
-  const smoother = (x: number): number => {
+  function smoother(x: number): number {
     const c: number = Math.min(1, Math.max(0, x));
     return c * c * c * (10 - 15 * c + 6 * c * c);
-  };
+  }
 
   /**
    * The plate lens with its lateral face on the skin in `windows`.
@@ -70,8 +70,12 @@ export namespace FamilyConicPlateSkin {
     const length: number = Math.hypot(chord[0], chord[1]) || 1;
     const along: P = [chord[0] / length, chord[1] / length];
     const inward: P = [along[1], -along[0]];
-    const toTh = (p: P): P => [((p[0] - A[0]) * along[0] + (p[1] - A[1]) * along[1]) / length, (p[0] - A[0]) * inward[0] + (p[1] - A[1]) * inward[1]];
-    const fromTh = (q: P): P => [A[0] + q[0] * chord[0] + q[1] * inward[0], A[1] + q[0] * chord[1] + q[1] * inward[1]];
+    function toTh(p: P): P {
+      return [((p[0] - A[0]) * along[0] + (p[1] - A[1]) * along[1]) / length, (p[0] - A[0]) * inward[0] + (p[1] - A[1]) * inward[1]];
+    }
+    function fromTh(q: P): P {
+      return [A[0] + q[0] * chord[0] + q[1] * inward[0], A[1] + q[0] * chord[1] + q[1] * inward[1]];
+    }
 
     // The skin's lateral side (all of the loop off the cranial path from the outermost point round to the root) and its floor: at each
     // share the point nearest the cranial skin, faired by a Gaussian of `FAIR_MM` along the chord.
@@ -93,7 +97,7 @@ export namespace FamilyConicPlateSkin {
     // and before the root the section's closure across the head, neither of which is the plate's floor.
     const sigma: number = FAIR_MM / length;
     const end: number = 1 - rim / length;
-    const floorIn = (window: IWindow): ((t: number) => number) => {
+    function floorIn(window: IWindow): ((t: number) => number) {
       const lo: number = Math.max(0.02, window.from - RAMP);
       const hi: number = Math.min(end, window.to + RAMP);
       return (t: number): number => {
@@ -107,19 +111,20 @@ export namespace FamilyConicPlateSkin {
         });
         return weight > 0 ? sum / weight : NaN;
       };
-    };
+    }
     const floors: ((t: number) => number)[] = windows.map(floorIn);
     // Inside overlapping windows the shallower floor holds.
-    const floorAt = (t: number): number => {
+    function floorAt(t: number): number {
       const values: number[] = windows.map((w: IWindow, i: number): number => (t >= w.from - RAMP && t <= w.to + RAMP ? floors[i]!(t) : NaN)).filter(Number.isFinite);
       return values.length === 0 ? NaN : Math.min(...values);
-    };
-    const weightAt = (t: number): number =>
-      Math.min(1, windows.reduce((sum: number, w: IWindow): number => sum + Math.max(0, w.weight) * smoother((t - w.from) / RAMP) * smoother((w.to - t) / RAMP), 0));
+    }
+    function weightAt(t: number): number {
+      return Math.min(1, windows.reduce((sum: number, w: IWindow): number => sum + Math.max(0, w.weight) * smoother((t - w.from) / RAMP) * smoother((w.to - t) / RAMP), 0));
+    }
 
     // The hull's two faces by share: its cranial face the least `h`, its lateral face the greatest.
     const th: P[] = hull.map(toTh);
-    const across = (t: number): [number, number] | null => {
+    function across(t: number): [number, number] | null {
       const hs: number[] = [];
       for (let k: number = 0; k < th.length; ++k) {
         const p: P = th[k]!;
@@ -128,7 +133,7 @@ export namespace FamilyConicPlateSkin {
         hs.push(p[1] + ((t - p[0]) / (q[0] - p[0])) * (q[1] - p[1]));
       }
       return hs.length < 2 ? null : [Math.min(...hs), Math.max(...hs)];
-    };
+    }
 
     // Each lateral point of the hull inside a window is laid down toward the faired floor, by the window's weight, keeping `LEAST_MM`
     // from the hull's cranial face; points on the cranial face and the ends' caps stand as they are.

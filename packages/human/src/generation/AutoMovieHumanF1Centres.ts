@@ -85,8 +85,8 @@ export namespace AutoMovieHumanF1Centres {
     gap: number;
     /** The station of the turn's middle, mm. */
     station: number;
-    /** The mean of the section's four guide reaches at that station, mm; NaN outside the family's knots. */
-    radius: number;
+    /** The mean of the section's four guide reaches at that station, mm; null outside the family's knots. */
+    radius: number | null;
   }
 
   /**
@@ -250,14 +250,15 @@ export namespace AutoMovieHumanF1Centres {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The angle, set-back and station are the engine's own course preparation; the gap is the course point's distance to the centre at the turn's middle.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One course preparation and one section read per turn.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An inadmissible course is refused with the engine's reason; a turn outside the family's knots reports NaN for its section.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An inadmissible course is refused with the engine's reason; a turn outside the family's knots reports a null section radius.
    * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the turns.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function turns(family: IAutoMovieHumanConicLoft.IFamily): ITurn[] {
-    const prepared: IAutoMovieViewJointedCourse.ICourse | string = AutoMovieEngineViewJointedCourse.prepare(family.centres, family.halves);
-    if (typeof prepared === "string") throw new Error("course of " + family.name + ": " + prepared);
+    const preparedResult = AutoMovieEngineViewJointedCourse.prepare(family.centres, family.halves);
+    if (!preparedResult.success) throw new Error("course of " + family.name + ": " + preparedResult.reason);
+    const prepared = preparedResult.value;
     const names: readonly string[] = T.COURSES[family.name] ?? [];
     const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
     const read: (s: number) => number[] = H.reader(family);
@@ -273,7 +274,7 @@ export namespace AutoMovieHumanF1Centres {
         setback: turn.setback,
         gap: Math.hypot(at[0]! - centre[0]!, at[1]! - centre[1]!, at[2]! - centre[2]!),
         station,
-        radius: inside ? section(family, read, station).radius : NaN,
+        radius: inside ? section(family, read, station).radius : null,
       };
     });
   }
@@ -296,12 +297,12 @@ export namespace AutoMovieHumanF1Centres {
     const read: (s: number) => number[] = H.reader(family);
 
     // The distance to one bone and the point's share along it; a share outside [0, 1] on an end bone lies past the bone line.
-    const toSegment = (p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): [number, number] => {
+    function toSegment(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): [number, number] {
       const ab: AutoMovieVector3Tuple = F.sub(b, a);
       const share: number = F.dot(F.sub(p, a), ab) / F.dot(ab, ab);
       const q: AutoMovieVector3Tuple = F.sub(p, F.add(a, F.scale(ab, Math.min(1, Math.max(0, share)))));
       return [Math.hypot(q[0], q[1], q[2]), share];
-    };
+    }
     return family.knots.map((station: number): IOffset => {
       const o: readonly number[] = axis.at(station).origin;
       const p: AutoMovieVector3Tuple = [o[0]!, o[1]!, o[2]!];
@@ -326,22 +327,22 @@ export namespace AutoMovieHumanF1Centres {
     hand: ["upperarm", "lowerarm", "hand", "middle1"],
   };
 
-  const joint = (chain: readonly IAutoMovieHumanSegmentJoint[], name: string): IAutoMovieHumanSegmentJoint => {
+  function joint(chain: readonly IAutoMovieHumanSegmentJoint[], name: string): IAutoMovieHumanSegmentJoint {
     const found: IAutoMovieHumanSegmentJoint | undefined = chain.find((j: IAutoMovieHumanSegmentJoint): boolean => j.name === name);
     if (found === undefined) throw new Error("the chain has no joint " + name);
     return found;
-  };
+  }
 
-  const placed = (name: string): IAutoMovieHumanF1Placing.IPlaced => {
+  function placed(name: string): IAutoMovieHumanF1Placing.IPlaced {
     const found: IAutoMovieHumanF1Placing.IPlaced | undefined = T.POINTS[name];
     if (found === undefined) throw new Error("f1 has no point " + name);
     return found;
-  };
+  }
 
   /*
    * The mean reach of a section's four guides and their mean point in the chart, from the family's fields at one station.
    */
-  function section(family: IAutoMovieHumanConicLoft.IFamily, read: (s: number) => number[], station: number): { radius: number; centroid: [number, number] } {
+  function section(family: IAutoMovieHumanConicLoft.IFamily, read: (s: number) => number[], station: number): ISectionResult {
     const chain: IAutoMovieHumanConicSection.IChain = S.resolve(read(station), family.layout);
     const guides: [number, number][] = chain.guides.map((k: number): [number, number] => [chain.input.points[k]![0], chain.input.points[k]![1]]);
     if (guides.length !== 4) throw new Error("a section of " + family.name + " has " + guides.length + " guides, four expected");
@@ -350,4 +351,6 @@ export namespace AutoMovieHumanF1Centres {
       centroid: [(guides[0]![0] + guides[1]![0] + guides[2]![0] + guides[3]![0]) / 4, (guides[0]![1] + guides[1]![1] + guides[2]![1] + guides[3]![1]) / 4],
     };
   }
+
+  interface ISectionResult { radius: number; centroid: [number, number] }
 }

@@ -153,14 +153,14 @@ export namespace AutoMovieHumanHeadLipPart {
     const positive: IAutoMovieViewPart.IOutline = outline(
       (s: number): number => border(s) / 2,
     );
-    const prepared:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(positive, {
-      bottom: -half,
-      top: half,
-    });
-    if ("detail" in prepared)
-      throw new Error(`Lip border source: ${prepared.detail}`);
+    const preparedResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(positive, {
+        bottom: -half,
+        top: half,
+      });
+    if (!preparedResult.success)
+      throw new Error(`Lip border source: ${preparedResult.detail}`);
+    const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const sign: number = upper ? 1 : -1;
     let cachedStation: number | undefined;
     let cachedSection: IAutoMovieHumanHeadLipContact.ISection | undefined;
@@ -168,14 +168,14 @@ export namespace AutoMovieHumanHeadLipPart {
     /*
      * Retain just the last actual section for paired value/jet and polar reads.
      */
-    const section: (s: number) => IAutoMovieHumanHeadLipContact.ISection = (
+    function section(
       s: number,
-    ): IAutoMovieHumanHeadLipContact.ISection => {
+    ): IAutoMovieHumanHeadLipContact.ISection {
       if (s === cachedStation && cachedSection !== undefined)
         return cachedSection;
-      const own: IAutoMovieViewOutline.IReading | string =
-        AutoMovieEngineViewOutline.at(prepared, s);
-      if (typeof own === "string") throw new Error(`Lip border: ${own}`);
+      const ownResult = AutoMovieEngineViewOutline.at(prepared, s);
+      if (!ownResult.success) throw new Error(`Lip border: ${ownResult.reason}`);
+      const own = ownResult.value;
       cachedSection = attachment.section(
         s,
         2 * own.value,
@@ -186,7 +186,7 @@ export namespace AutoMovieHumanHeadLipPart {
       );
       cachedStation = s;
       return cachedSection;
-    };
+    }
     function frame(s: number): IAutoMovieLoftSectionFrame {
       return section(s).frame;
     }

@@ -126,7 +126,7 @@ export namespace AutoMovieHumanMassInterim {
     laws: IAutoMovieHumanTrunkViewLaws.ILaws,
     fold: number,
   ): IAutoMovieHumanTrunkBuild.IMassLaw | null {
-    if (!(glutealAmplitude(measures, scale) > 0)) return null;
+    if (glutealAmplitude(measures, scale) <= 0) return null;
     const l: IAutoMovieHumanTrunkSolution["landmarks"] = solution.landmarks;
     const v: IAutoMovieHumanReferenceOutlineTypes.IFootprint["values"] =
       glutealTable(measures).values;

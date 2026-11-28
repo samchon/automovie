@@ -1,3 +1,4 @@
+import { AutoMovieEngineMatrix3 } from "@automovie/engine";
 import type {
   IAutoMovieHumanChordArc,
   IAutoMovieHumanLegRingRow,
@@ -118,17 +119,10 @@ function quadratic(
     [s[1]!, s[2]!, s[3]!],
     [s[2]!, s[3]!, s[4]!],
   ];
-  function det(a: number[][]): number {
-    return (
-      a[0]![0]! * (a[1]![1]! * a[2]![2]! - a[1]![2]! * a[2]![1]!) -
-      a[0]![1]! * (a[1]![0]! * a[2]![2]! - a[1]![2]! * a[2]![0]!) +
-      a[0]![2]! * (a[1]![0]! * a[2]![1]! - a[1]![1]! * a[2]![0]!)
-    );
-  }
-  const d: number = det(m);
+  const d: number = AutoMovieEngineMatrix3.determinantOfRows(m);
   function solve(k: number): number {
     return (
-      det(
+      AutoMovieEngineMatrix3.determinantOfRows(
         m.map((row: number[], i: number): number[] =>
           row.map((v: number, j: number): number => (j === k ? t[i]! : v)),
         ),

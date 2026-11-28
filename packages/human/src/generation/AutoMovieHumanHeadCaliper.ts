@@ -45,15 +45,10 @@ export namespace AutoMovieHumanHeadCaliper {
     faceExponent?: number,
   ): IAutoMovieHumanHeadLayout {
     if (
-      !(
-        Number.isFinite(plan.reach) &&
-        plan.reach > 0 &&
-        Number.isFinite(plan.length) &&
-        plan.length > 0
-      )
+      plan.reach <= 0 || plan.length <= 0
     )
       throw new Error(
-        "Cranial caliper needs positive finite initial reach and public length",
+        "Cranial caliper needs positive initial reach and public length",
       );
     const base: Source = AutoMovieHumanHeadTree.source(
       AutoMovieHumanHeadMassPart.of(plan, faceExponent, bottom),
@@ -92,78 +87,80 @@ export namespace AutoMovieHumanHeadCaliper {
     const upper: number = first.knots.at(-1)!.station;
     const glabella: number = named(base.part.front.positive, "glabella");
     fixed(base.view);
-    const front:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-      base.part.front.positive,
-      { top: upper },
-    );
-    if ("detail" in front)
-      throw new Error(`Cranial glabella source: ${front.detail}`);
-    const targetValue: number | string = AutoMovieEngineViewOutline.value(
+    const frontResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(
+        base.part.front.positive,
+        { top: upper },
+      );
+    if (!frontResult.success)
+      throw new Error(`Cranial glabella source: ${frontResult.detail}`);
+    const front: IAutoMovieViewOutline.IOutline = frontResult.value;
+    const targetValueResult = AutoMovieEngineViewOutline.value(
       front,
       glabella,
     );
-    if (typeof targetValue === "string")
-      throw new Error(`Cranial glabella source: ${targetValue}`);
+    if (!targetValueResult.success)
+      throw new Error(`Cranial glabella source: ${targetValueResult.reason}`);
+    const targetValue = targetValueResult.value;
 
     const measured: Map<number, number> = new Map();
-    const maximum: (reach: number) => number = (reach: number): number => {
+    function maximum(reach: number): number {
       const previous: number | undefined = measured.get(reach);
       if (previous !== undefined) return previous;
       const share: number = (reach - plan.reach) / plan.reach;
-      const curve:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-        {
-          ...first,
-          knots: first.knots.map(
-            (
-              k: IAutoMovieViewPart.IKnot,
-              i: number,
-            ): IAutoMovieViewPart.IKnot => ({
-              ...k,
-              value: k.value + share * (second.knots[i]!.value - k.value),
-              ...(k.jet === undefined
-                ? {}
-                : {
-                    jet: {
-                      first:
-                        k.jet.first === null
-                          ? null
-                          : k.jet.first +
-                            share *
-                              (second.knots[i]!.jet!.first! - k.jet.first),
-                      second:
-                        k.jet.second === null
-                          ? null
-                          : k.jet.second +
-                            share *
-                              (second.knots[i]!.jet!.second! - k.jet.second),
-                    },
-                  }),
-            }),
-          ),
-        },
-        { top: upper },
-      );
-      if ("detail" in curve)
-        throw new Error(`Cranial posterior family: ${curve.detail}`);
-      const candidates: number[] | string =
-        AutoMovieEngineViewOutline.distanceStations(curve, glabella, targetValue, [
+      const curveResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create(
+          {
+            ...first,
+            knots: first.knots.map(
+              (
+                k: IAutoMovieViewPart.IKnot,
+                i: number,
+              ): IAutoMovieViewPart.IKnot => ({
+                ...k,
+                value: k.value + share * (second.knots[i]!.value - k.value),
+                ...(k.jet === undefined
+                  ? {}
+                  : {
+                      jet: {
+                        first:
+                          k.jet.first === null
+                            ? null
+                            : k.jet.first +
+                              share *
+                                (second.knots[i]!.jet!.first! - k.jet.first),
+                        second:
+                          k.jet.second === null
+                            ? null
+                            : k.jet.second +
+                              share *
+                                (second.knots[i]!.jet!.second! - k.jet.second),
+                      },
+                    }),
+              }),
+            ),
+          },
+          { top: upper },
+        );
+      if (!curveResult.success)
+        throw new Error(`Cranial posterior family: ${curveResult.detail}`);
+      const curve: IAutoMovieViewOutline.IOutline = curveResult.value;
+      const candidatesResult = AutoMovieEngineViewOutline.distanceStations(curve, glabella, targetValue, [
           lower,
           upper,
         ]);
-      if (typeof candidates === "string")
-        throw new Error(`Cranial caliper: ${candidates}`);
+      if (!candidatesResult.success)
+        throw new Error(`Cranial caliper: ${candidatesResult.reason}`);
+      const candidates = candidatesResult.value;
       let longest: number = 0;
       for (const station of candidates) {
-        const value: number | string = AutoMovieEngineViewOutline.value(
+        const valueResult = AutoMovieEngineViewOutline.value(
           curve,
           station,
         );
-        if (typeof value === "string")
-          throw new Error(`Cranial caliper reading: ${value}`);
+        if (!valueResult.success)
+          throw new Error(`Cranial caliper reading: ${valueResult.reason}`);
+        const value = valueResult.value;
         longest = Math.max(
           longest,
           Math.hypot(station - glabella, value - targetValue),
@@ -171,19 +168,15 @@ export namespace AutoMovieHumanHeadCaliper {
       }
       measured.set(reach, longest);
       return longest;
-    };
+    }
     const lo: number = 0;
     let hi: number = 2 * plan.reach;
     for (let i: number = 0; maximum(hi) < plan.length && i < 64; i++) hi *= 2;
     if (
-      !(
-        Number.isFinite(hi) &&
-        maximum(lo) <= plan.length &&
-        maximum(hi) >= plan.length
-      )
+      Math.abs(hi) === Infinity || maximum(lo) > plan.length || maximum(hi) < plan.length
     )
       throw new Error(
-        "Public cranial caliper has no nonnegative finite reach bracket in the retained family",
+        "Public cranial caliper has no nonnegative reach bracket in the retained family",
       );
     const reach: number | null = AutoMovieEngineIllinois.root(
       (candidate: number): number => maximum(candidate) - plan.length,
@@ -192,17 +185,13 @@ export namespace AutoMovieHumanHeadCaliper {
       128 * Number.EPSILON * plan.length,
       64,
     );
-    if (reach === null || !Number.isFinite(reach))
+    if (reach === null || Math.abs(reach) === Infinity)
       throw new Error(
-        "Cranial caliper has no selected finite posterior-reach root",
+        "Cranial caliper has no selected posterior-reach root",
       );
     const actual: number = maximum(reach);
     if (
-      !(
-        Number.isFinite(actual) &&
-        Math.abs(actual - plan.length) <=
-          128 * Number.EPSILON * Math.max(actual, plan.length)
-      )
+      Math.abs(actual) === Infinity || Math.abs(actual - plan.length) > 128 * Number.EPSILON * Math.max(actual, plan.length)
     )
       throw new Error(
         "Cranial caliper maximum-distance residual failed admission",

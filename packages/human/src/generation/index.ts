@@ -153,8 +153,6 @@ export * from "./AutoMovieHumanF1Placement";
 export * from "./AutoMovieHumanF1Bind";
 export * from "./AutoMovieHumanF1NeutralThumb";
 export * from "./AutoMovieHumanSegmentFrame";
-export * from "./AutoMovieHumanChainTopology";
-export * from "./AutoMovieHumanHipSupportPlacement";
 export * from "./AutoMovieHumanNativeControlLaw";
 export * from "./AutoMovieHumanNativeFamily";
 export * from "./AutoMovieHumanF1NativeLaw";

@@ -53,6 +53,9 @@ export namespace AutoMovieHumanEyelidSurface {
       sample.outward = E.normalize(across);
       const slope: AutoMovieVector3Tuple = slopes[i]!;
       const planar: number = E.dot(slope, sample.outward);
+      // The profile divides by the band beyond the anterior edge's offset.
+      if (band === E.rule.offset)
+        throw new Error(`Lid band leaves no anterior surface ${lid.name}`);
       const profile: AutoMovieVector3Tuple[] =
         AutoMovieHumanEyelidProfile.generate(sample, lid.globe, band, {
           x: E.dot(p, forward) - E.dot(lid.globe.centre, forward),
@@ -60,8 +63,6 @@ export namespace AutoMovieHumanEyelidSurface {
         });
       const column: number[] = [u];
       for (const point of profile) {
-        if (!point.every(Number.isFinite))
-          throw new Error(`Non-finite lid profile ${lid.name}`);
         column.push(mesh.positions.length / 3);
         mesh.positions.push(...point);
       }

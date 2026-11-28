@@ -534,38 +534,46 @@ namespace FamilyConicCount {
     }
 
     // Totals.
-    const sum = (pick: (r: IRow) => number, of: IRow[] = rows): number =>
-      of.reduce((total: number, r: IRow): number => total + pick(r), 0);
-    const nets = (of: IRow[] = rows): INet[] =>
-      of.flatMap((r: IRow): INet[] => r.nets);
-    const heights = (of: IRow[] = rows): number =>
-      nets(of).reduce((total: number, n: INet): number => total + n.heights, 0);
-    const stored = (of: IRow[] = rows): number =>
-      nets(of).reduce((total: number, n: INet): number => total + n.stored, 0);
-    const zeros = (of: IRow[] = rows): number =>
-      nets(of).reduce((total: number, n: INet): number => total + n.zeros, 0);
+    function sum(pick: (r: IRow) => number, of: IRow[] = rows): number {
+      return of.reduce((total: number, r: IRow): number => total + pick(r), 0);
+    }
+    function nets(of: IRow[] = rows): INet[] {
+      return of.flatMap((r: IRow): INet[] => r.nets);
+    }
+    function heights(of: IRow[] = rows): number {
+      return nets(of).reduce((total: number, n: INet): number => total + n.heights, 0);
+    }
+    function stored(of: IRow[] = rows): number {
+      return nets(of).reduce((total: number, n: INet): number => total + n.stored, 0);
+    }
+    function zeros(of: IRow[] = rows): number {
+      return nets(of).reduce((total: number, n: INet): number => total + n.zeros, 0);
+    }
     const families: IRow[] = rows.filter(
       (r: IRow): boolean => r.role === "family",
     );
     const cutters: IRow[] = rows.filter(
       (r: IRow): boolean => r.role === "cutter",
     );
-    const beside = (r: IRow): number =>
-      r.knots + r.halves + r.tipNumbers + r.roll;
-    const byClass = (c: Class | "unclassified"): number =>
-      constants
+    function beside(r: IRow): number {
+      return r.knots + r.halves + r.tipNumbers + r.roll;
+    }
+    function byClass(c: Class | "unclassified"): number {
+      return constants
         .filter((k: IConstant): boolean => k.class === c)
         .reduce((total: number, k: IConstant): number => total + k.numbers, 0);
+    }
     const density: number = constants.reduce(
       (total: number, k: IConstant): number => total + k.density,
       0,
     );
-    const inlineBy = (c: Class): number =>
-      Object.entries(inline).reduce(
+    function inlineBy(c: Class): number {
+      return Object.entries(inline).reduce(
         (total: number, [key, n]: [string, number]): number =>
           total + (INLINE[key] === c ? n : 0),
         0,
       );
+    }
     const totals = {
       families: families.length,
       cutters: cutters.length,
@@ -616,9 +624,12 @@ namespace FamilyConicCount {
       totals.constants.shape +
       totals.inline.shape;
 
-    const pad = (value: string | number, width: number): string =>
-      String(value).padStart(width);
-    const lead = (value: string, width: number): string => value.padEnd(width);
+    function pad(value: string | number, width: number): string {
+      return String(value).padStart(width);
+    }
+    function lead(value: string, width: number): string {
+      return value.padEnd(width);
+    }
     const lines: string[] = [];
     lines.push("f1 as stored: the count (issue #3197, step 1)");
     lines.push("");

@@ -86,10 +86,10 @@ export namespace AutoMovieHumanF1FaceCentres {
    * and the distance past an end: negative inside, where the skin is the lips'.
    */
   export function wedge(mouth: IMuzzle, sublabiale: AutoMovieVector3Tuple, subnasale: AutoMovieVector3Tuple): (p: AutoMovieVector3Tuple) => number {
-    const phase = (p: AutoMovieVector3Tuple): [number, number, number] => {
+    function phase(p: AutoMovieVector3Tuple): [number, number, number] {
       const q: AutoMovieVector3Tuple = F.toLocal(mouth.frame, p);
       return [Math.atan2(q[1], q[0]), Math.hypot(q[0], q[1]), q[2]];
-    };
+    }
     const low: number = phase(sublabiale)[0];
     const high: number = phase(subnasale)[0];
     return (p: AutoMovieVector3Tuple): number => {
@@ -118,18 +118,26 @@ export namespace AutoMovieHumanF1FaceCentres {
     };
   }
 
-  const sub = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  function sub(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
 
-  const dot = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
 
-  const cross = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
 
-  const along = (o: AutoMovieVector3Tuple, d: AutoMovieVector3Tuple, t: number): AutoMovieVector3Tuple => [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
+  function along(o: AutoMovieVector3Tuple, d: AutoMovieVector3Tuple, t: number): AutoMovieVector3Tuple {
+    return [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
+  }
 
-  const unit = (a: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+  function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     const l: number = Math.hypot(a[0], a[1], a[2]);
     return [a[0] / l, a[1] / l, a[2] / l];
-  };
+  }
 
   /*
    * A frame from an exact Z and a hint for X: X is the hint made square to Z, Y = Z x X.

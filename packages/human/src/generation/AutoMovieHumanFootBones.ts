@@ -43,8 +43,9 @@ export namespace AutoMovieHumanFootBones {
       AutoMovieHumanFootHeads.of(frame);
     const lines: IAutoMovieHumanFootToeLines.ILine[] =
       AutoMovieHumanFootToeLines.of(frame, heads.heads);
-    const sided = (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-      G.sided(p, sign);
+    function sided(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      return G.sided(p, sign);
+    }
 
     return {
       frame,

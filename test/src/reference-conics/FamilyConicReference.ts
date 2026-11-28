@@ -20,7 +20,9 @@ namespace FamilyConicReference {
     const root: string = path.resolve(process.cwd(), "..");
     const packet: I.Packet = await I.load(root);
     const [method, ...box]: string[] = process.argv.slice(2);
-    const centre = (loop: I.Loop): number[] => [0, 1, 2].map((c: number): number => loop.curve.spans.reduce((sum: number, span: I.Span): number => sum + span[0][c]!, 0) / loop.curve.spans.length);
+    function centre(loop: I.Loop): number[] {
+      return [0, 1, 2].map((c: number): number => loop.curve.spans.reduce((sum: number, span: I.Span): number => sum + span[0][c]!, 0) / loop.curve.spans.length);
+    }
     if (box.length < 6) {
       const regions: Map<string, number> = new Map();
       for (const loop of packet.loops) regions.set(loop.region, (regions.get(loop.region) ?? 0) + 1);

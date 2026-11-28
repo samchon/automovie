@@ -119,17 +119,12 @@ export namespace AutoMovieHumanHeadEarParts {
        * A ridge follows the source course; its attachment failure remains
        * visible to the tree.
        */
-      const ridge: (
-        name: string,
-        course: [number, number, number][],
-        row: readonly number[],
-        ports?: IAutoMovieHumanHeadEarRidge.IPorts,
-      ) => IAutoMovieHumanHeadEarRidge.IRidge = (
+      function ridge(
         name: string,
         course: [number, number, number][],
         row: readonly number[],
         ports: IAutoMovieHumanHeadEarRidge.IPorts = {},
-      ): IAutoMovieHumanHeadEarRidge.IRidge => {
+      ): IAutoMovieHumanHeadEarRidge.IRidge {
         const height: number = (row[0]! * s) / 2;
         const width: number = (row[2]! * s) / 2;
         const source: IAutoMovieHumanHeadEarRidge.IRidge =
@@ -151,7 +146,7 @@ export namespace AutoMovieHumanHeadEarParts {
           elongated: true,
         });
         return source;
-      };
+      }
       ridge("ear.helix", helixCourse, prior.helix);
       /*
        * The retained inward distance is a breadth-scaled offset from the
@@ -223,7 +218,7 @@ export namespace AutoMovieHumanHeadEarParts {
         (value: number, i: number): number => value - dot * outward[i]!,
       ) as [number, number, number];
       const norm: number = Math.hypot(...projected);
-      if (!(norm > 0 && Number.isFinite(norm)))
+      if (norm <= 0 || Math.abs(norm) === Infinity)
         throw new Error(
           "Concha long direction has no projection into its own rim plane",
         );
@@ -298,7 +293,7 @@ export namespace AutoMovieHumanHeadEarParts {
           n[0] * tangent[1] - n[1] * tangent[0],
         ];
         const length: number = Math.hypot(...inward);
-        if (!(length > 0))
+        if (length <= 0)
           throw new Error("Helix boundary has no inward course direction");
         const sign: number =
           inward.reduce(
@@ -326,32 +321,32 @@ export namespace AutoMovieHumanHeadEarParts {
               ),
             ),
         );
-      const source:
-        | IAutoMovieViewOutline.IOutline
-        | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create({
-        knots: course.map(
-          (
-            point: [number, number, number],
-            i: number,
-          ): IAutoMovieViewPart.IKnot => ({
-            site: `helix.course.${i}`,
-            station: stations[i]!,
-            value: point[1],
-          }),
-        ),
-      });
-      if ("detail" in source)
-        throw new Error(`Helix height source: ${source.detail}`);
+      const sourceResult: IAutoMovieViewOutline.IResult =
+        AutoMovieEngineViewOutline.create({
+          knots: course.map(
+            (
+              point: [number, number, number],
+              i: number,
+            ): IAutoMovieViewPart.IKnot => ({
+              site: `helix.course.${i}`,
+              station: stations[i]!,
+              value: point[1],
+            }),
+          ),
+        });
+      if (!sourceResult.success)
+        throw new Error(`Helix height source: ${sourceResult.detail}`);
+      const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
       return Math.max(
         ...[...stations, ...AutoMovieEngineViewOutline.criticalStations(source)].map(
           (station: number): number => {
-            const value: number | string = AutoMovieEngineViewOutline.value(
+            const valueResult = AutoMovieEngineViewOutline.value(
               source,
               station,
             );
-            if (typeof value === "string")
-              throw new Error(`Helix height source: ${value}`);
-            return value;
+            if (!valueResult.success)
+              throw new Error(`Helix height source: ${valueResult.reason}`);
+            return valueResult.value;
           },
         ),
       );

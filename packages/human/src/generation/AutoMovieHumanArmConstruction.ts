@@ -113,8 +113,9 @@ export namespace AutoMovieHumanArmConstruction {
     tape: number,
     scale: number,
   ): IAutoMovieHumanHandMeasures {
-    const line = (w: readonly number[]): number =>
-      (w[0]! + w[1]! * stature + w[2]! * tape) * scale;
+    function line(w: readonly number[]): number {
+      return (w[0]! + w[1]! * stature + w[2]! * tape) * scale;
+    }
     const prior: IAutoMovieHumanArmPrior.IExpected =
       AutoMovieHumanArmPrior.PRIOR.expected;
 

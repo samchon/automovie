@@ -54,10 +54,7 @@ export namespace IAutoMovieHumanWalkPart {
      * Each interior joint's turn half arclength, mm; distinct from its bend
      * radius.
      */
-    joints: {
-      /** Half of the joint's physical C2 turning window, millimetres. */
-      half: number;
-    }[];
+    joints: IInputJoint[];
 
     /**
      * The chart's `u` on the first bone (dorsal on a digit, anterior on a
@@ -111,26 +108,36 @@ export namespace IAutoMovieHumanWalkPart {
      * Proximal endpoint of this declared roll interval, addressed by bone and
      * share.
      */
-    from: {
-      /** Zero-based segment index in the proximal-to-distal centre chain. */
-      bone: number;
-      /** Fraction along the selected bone measured from its proximal centre. */
-      share: number;
-    };
+    from: IInputRollFrom;
     /**
      * Distal endpoint of this declared roll interval, addressed by bone and
      * share.
      */
-    to: {
-      /** Zero-based segment index in the proximal-to-distal centre chain. */
-      bone: number;
-      /** Fraction along the selected bone measured from its proximal centre. */
-      share: number;
-    };
+    to: IInputRollTo;
     /**
      * Target material-frame direction at the distal endpoint, projected into
      * its normal plane.
      */
     up: AutoMovieVector3Tuple;
   };
+
+  export type IInputRollTo = {
+    /** Zero-based segment index in the proximal-to-distal centre chain. */
+    bone: number;
+    /** Fraction along the selected bone measured from its proximal centre. */
+    share: number;
+  };
+
+  export type IInputRollFrom = {
+    /** Zero-based segment index in the proximal-to-distal centre chain. */
+    bone: number;
+    /** Fraction along the selected bone measured from its proximal centre. */
+    share: number;
+  };
+
+  /** One element of `joints` of `IInput`. */
+  export interface IInputJoint {
+    /** Half of the joint's physical C2 turning window, millimetres. */
+    half: number;
+  }
 }

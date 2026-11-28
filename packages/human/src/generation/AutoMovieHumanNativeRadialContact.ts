@@ -59,46 +59,68 @@ export namespace AutoMovieHumanNativeRadialContact {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; nothing is retained.
    */
   export function seed(line: (s: number) => readonly number[], from: number, to: number, host: IHost, samples: number = 64): IResult {
-    if (!(Number.isFinite(from) && Number.isFinite(to) && to > from && Number.isInteger(samples) && samples >= 2))
-      throw new Error("radial contact needs an ordered finite seed window and at least two samples");
+    if (to <= from || samples < 2)
+      throw new Error("radial contact needs an ordered seed window and at least two samples");
     const o0: readonly number[] = host.at(0).origin;
     const o1: readonly number[] = host.at(1).origin;
     const t: V = [o1[0]! - o0[0]!, o1[1]! - o0[1]!, o1[2]! - o0[2]!];
     const speed2: number = t[0] * t[0] + t[1] * t[1] + t[2] * t[2];
-    if (!(Number.isFinite(speed2) && speed2 > 0)) throw new Error("radial contact host course has no direction");
-    const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-    const chart = (p: readonly number[]): { station: number; phase: number; r: number; frame: IFrame } => {
+    if (Math.abs(speed2) === Infinity || speed2 <= 0) throw new Error("radial contact host course has no direction");
+    function dot(a: readonly number[], b: readonly number[]): number {
+      return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    }
+    function chart(p: readonly number[]): ISeedChartResult {
       const station: number = dot([p[0]! - o0[0]!, p[1]! - o0[1]!, p[2]! - o0[2]!], t) / speed2;
       const frame: IFrame = host.at(station);
       const q: V = [p[0]! - frame.origin[0]!, p[1]! - frame.origin[1]!, p[2]! - frame.origin[2]!];
       const [a, b]: number[] = [dot(q, frame.u), dot(q, frame.v)];
       return { station, phase: Math.atan2(b!, a!), r: Math.hypot(a!, b!), frame };
-    };
-    const inside = (s: number): number => {
-      const c = chart(line(s));
-      if (!(c.station >= host.domain[0] && c.station <= host.domain[1])) return NaN;
+    }
+    // Null where the line's point charts outside the host's station domain.
+    function inside(s: number): number | null {
+      const c: ISeedChartResult = chart(line(s));
+      if (c.station < host.domain[0] || c.station > host.domain[1]) return null;
       const h: readonly number[] = host.point(c.station, c.phase);
       const g: V = [h[0]! - c.frame.origin[0]!, h[1]! - c.frame.origin[1]!, h[2]! - c.frame.origin[2]!];
       return c.r - Math.hypot(dot(g, c.frame.u), dot(g, c.frame.v));
-    };
+    }
+    // Both ends lie in the host domain; an interior point outside it has no
+    // sign, which stops the engine root and refuses the seed.
+    function refine(low: number, high: number): number {
+      const found: ReturnType<typeof AutoMovieEngineMath.bracketedRootSearch> =
+        AutoMovieEngineMath.bracketedRootSearch(
+          inside,
+          low,
+          high,
+          1e-9 * Math.max(1, Math.abs(high)),
+          64,
+        );
+      if (!found.success)
+        throw new Error(
+          `radial contact: the seed line leaves the host's station domain at ${found.at} mm while its crossing is refined`,
+        );
+      return found.value;
+    }
     let previous: number = from;
-    let before: number = inside(from);
+    let before: number | null = inside(from);
     let at: number | null = null;
     for (let k: number = 1; k <= samples && at === null; ++k) {
       const s: number = from + ((to - from) * k) / samples;
-      const now: number = inside(s);
-      if (Number.isFinite(before) && Number.isFinite(now) && before * now <= 0)
-        at = before === 0 ? previous : now === 0 ? s : AutoMovieEngineMath.bracketedRoot(inside, previous, s, 1e-9 * Math.max(1, Math.abs(s)), 64);
+      const now: number | null = inside(s);
+      if (before !== null && now !== null && before * now <= 0)
+        at = before === 0 ? previous : now === 0 ? s : refine(previous, s);
       previous = s;
       before = now;
     }
     if (at === null) throw new Error("radial contact: the seed line does not cross its host in its window");
     const p: readonly number[] = line(at);
-    const c = chart(p);
+    const c: ISeedChartResult = chart(p);
     const phase: number = ((c.phase % turn) + turn) % turn;
     const h: readonly number[] = host.point(c.station, phase);
     return { part: at, host: [c.station, phase], point: [p[0]!, p[1]!, p[2]!], target: [h[0]!, h[1]!, h[2]!] };
   }
 
   const turn: number = 2 * Math.PI;
+
+  interface ISeedChartResult { station: number; phase: number; r: number; frame: IFrame }
 }

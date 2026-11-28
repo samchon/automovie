@@ -34,11 +34,7 @@ export namespace AutoMovieHumanConicRelief {
     columns: number,
     half: readonly number[],
   ): number[] {
-    if (
-      !Number.isInteger(rows) ||
-      !Number.isInteger(columns) ||
-      columns % 2 !== 1
-    )
+    if (columns % 2 !== 1)
       throw new Error(
         "mirrored: a net of " +
           rows +
@@ -113,14 +109,15 @@ export namespace AutoMovieHumanConicRelief {
    */
   export function list(
     entries: readonly (
-      | IAutoMovieLoftRelief
-      | IAutoMovieHumanConicRelief.ITwin
+      | IAutoMovieHumanConicRelief.Entry
+      | IAutoMovieHumanConicRelief.LegacyEntry
     )[],
   ): IAutoMovieLoftRelief[] {
     const out: IAutoMovieLoftRelief[] = [];
-    for (const entry of entries) {
-      if (!("twin" in entry)) {
-        out.push(entry);
+    for (const raw of entries) {
+      const entry: IAutoMovieHumanConicRelief.Entry = admitEntry(raw);
+      if (entry.type === "direct") {
+        out.push(entry.net);
         continue;
       }
       const original: IAutoMovieLoftRelief | undefined = out.find(
@@ -151,4 +148,18 @@ export namespace AutoMovieHumanConicRelief {
     const heights: ExpandedHeights = relief.heights;
     return heights[STORED] ?? heights.length;
   }
+}
+
+/*
+ * Tag an untagged stored entry once, so `list` reads only the tag. Generated
+ * family data still writes nets and twins untagged; an untagged entry is a
+ * twin exactly when it names the net it reflects.
+ */
+function admitEntry(
+  entry: IAutoMovieHumanConicRelief.Entry | IAutoMovieHumanConicRelief.LegacyEntry,
+): IAutoMovieHumanConicRelief.Entry {
+  if (entry.type !== undefined) return entry;
+  return entry.twin === undefined
+    ? { type: "direct", net: entry }
+    : { ...entry, type: "reflected" };
 }

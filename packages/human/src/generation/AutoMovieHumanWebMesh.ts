@@ -40,13 +40,13 @@ export namespace AutoMovieHumanWebMesh {
     const { levelOf, lip, chart, plainAt } = surface;
 
     // Vertices: the lips and crest of every web, shared by its two children.
-    const vertex = (
+    function vertex(
       p: Vec3,
-      coordinates: [number, number, number] = [NaN, NaN, NaN],
-    ): number => {
+      coordinates: [number, number, number] = [Infinity, Infinity, Infinity],
+    ): number {
       input.coordinates.push(...coordinates);
       return AutoMovieHumanLoftMesh.vertices(mesh, [p])[0]!;
-    };
+    }
     const construction: IAutoMovieHumanConstructionPath[] = [];
     for (const web of webs.values()) {
       web.crest = vertex(web.S);
@@ -189,11 +189,11 @@ export namespace AutoMovieHumanWebMesh {
         const x: number[] = lists[i]!;
         const y: number[] = lists[(i + 1) % n]!;
         for (let r: number = 0; r < rows; r++) {
-          const tri = (a: number, b: number, d: number): void => {
+          function tri(a: number, b: number, d: number): void {
             if (a === b || b === d || a === d) return;
             if (down) mesh.indices.push(a, b, d);
             else mesh.indices.push(a, d, b);
-          };
+          }
           tri(x[r + 1]!, x[r]!, y[r + 1]!);
           tri(y[r + 1]!, x[r]!, y[r]!);
         }

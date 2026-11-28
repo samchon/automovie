@@ -26,8 +26,9 @@ export namespace IAutoMovieHumanBodySurface {
      * Loft coordinates of every vertex, flat `[chain, station, phase, ...]`:
      * the index of the chain in the calibration that evaluated it, the station
      * (height or tilted-frame station, mm) and the phase (radians). A pole apex
-     * has phase NaN; a vertex the aperture cut or the lid tuck derived from
-     * others has all three NaN.
+     * has phase Infinity; a vertex the aperture cut or the lid tuck derived
+     * from others has all three Infinity. Infinity is the absent marker the
+     * flat numeric array can hold.
      *
      * These are the skin's own surface parameters. The rig and every attachment
      * bind to them instead of to vertex or triangle numbers, which change with

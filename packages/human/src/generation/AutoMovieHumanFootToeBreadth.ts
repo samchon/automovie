@@ -29,8 +29,9 @@ export namespace AutoMovieHumanFootToeBreadth {
     const tip: AutoMovieVector3Tuple = input.lines[input.index]!.tip;
     const length: number = Math.hypot(...G.sub(tip, head));
     const tangent: AutoMovieVector3Tuple = G.unit(G.sub(tip, head));
-    const pointAt = (s: number): AutoMovieVector3Tuple =>
-      G.plus(head, G.scale(tangent, s));
+    function pointAt(s: number): AutoMovieVector3Tuple {
+      return G.plus(head, G.scale(tangent, s));
+    }
     const neighbours: IAutoMovieHumanFootToeLines.ILine[] = [
       input.index - 1,
       input.index + 1,
@@ -44,11 +45,12 @@ export namespace AutoMovieHumanFootToeBreadth {
 
     // The toe's own half breadth: the shaft tapered by the span law, widened
     // by the root's flare and the pulp.
-    const shape = (s: number): number =>
-      shaft *
+    function shape(s: number): number {
+      return shaft *
       AutoMovieHumanFootToeTaper.at(input.index, length, shaft, s)[0] *
       AutoMovieHumanFootToeRootFlare.factor(s, length) *
       AutoMovieHumanFootToePulp.factor(input.index, s / length);
+    }
 
     return {
       head,

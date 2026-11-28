@@ -122,7 +122,7 @@ namespace FamilyConicEarRound {
   }
 
   /** Every vertex of each owner, millimetres, keyed by owner name. */
-  const byOwner = (dump: IDump): Map<string, number[][]> => {
+  function byOwner(dump: IDump): Map<string, number[][]> {
     const out: Map<string, Set<number>> = new Map();
     dump.triangle.forEach((owner: number, t: number): void => {
       const name: string = dump.names[owner]!;
@@ -140,15 +140,16 @@ namespace FamilyConicEarRound {
         ]),
       ]),
     );
-  };
+  }
 
   /** A 1 mm grid of points for nearest-point queries within a few millimetres. */
-  const grid = (
+  function grid(
     points: readonly number[][],
-  ): ((p: readonly number[], reach: number) => number) => {
+  ): ((p: readonly number[], reach: number) => number) {
     const cells: Map<string, number[][]> = new Map();
-    const key = (x: number, y: number, z: number): string =>
-      x + "," + y + "," + z;
+    function key(x: number, y: number, z: number): string {
+      return x + "," + y + "," + z;
+    }
     for (const p of points) {
       const k: string = key(
         Math.floor(p[0]!),
@@ -177,7 +178,7 @@ namespace FamilyConicEarRound {
               );
       return best;
     };
-  };
+  }
 
   /**
    * `--crossing[=<plate family json>]`: where each tube merged on the plate (the helix, the antihelix) crosses it, before any realization.
@@ -188,18 +189,18 @@ namespace FamilyConicEarRound {
    * the plate meets it in one loop only where its top line stands outside and its bottom line (phase pi) inside. `--tube=<family json>`
    * checks a candidate family in place of the stored one of its name.
    */
-  const crossing = async (file: string | undefined): Promise<string[]> => {
+  async function crossing(file: string | undefined): Promise<string[]> {
     const plate: IAutoMovieHumanConicLoft.IFamily =
       file === undefined
         ? AutoMovieHumanF1.BODY.ear
         : JSON.parse(await fs.readFile(file, "utf8"));
-    const sample = (
+    function sample(
       family: IAutoMovieHumanConicLoft.IFamily,
       step: number,
     ): {
       chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]>;
       stations: number[];
-    } => {
+    } {
       const [bottom, top] = family.tips ?? [null, null];
       const from: number = bottom === null ? family.knots[0]! : bottom.tip;
       const to: number = top === null ? family.knots.at(-1)! : top.tip;
@@ -213,19 +214,20 @@ namespace FamilyConicEarRound {
       if (loft.chain === null)
         throw new Error("--crossing: " + family.name + " does not loft");
       return { chain: loft.chain, stations };
-    };
+    }
     const host = sample(plate, 0.25);
     const PHASES: number = 720;
     const points: number[][] = [];
     const normals: number[][] = [];
     for (let i: number = 1; i + 1 < host.stations.length; ++i)
       for (let j: number = 0; j < PHASES; ++j) {
-        const at = (s: number, k: number): number[] =>
-          AutoMovieEngineLoftChain.point(
+        function at(s: number, k: number): number[] {
+          return AutoMovieEngineLoftChain.point(
             host.chain,
             s,
             (2 * Math.PI * ((k + PHASES) % PHASES)) / PHASES,
           );
+        }
         const p: number[] = at(host.stations[i]!, j);
         const ds: number[] = [0, 1, 2].map(
           (c: number): number =>
@@ -314,8 +316,9 @@ namespace FamilyConicEarRound {
     }
     // Nearest host point by a 1 mm grid, widened ring by ring until the nearest found is closer than the ring's reach.
     const cells: Map<string, number[]> = new Map();
-    const key = (x: number, y: number, z: number): string =>
-      x + "," + y + "," + z;
+    function key(x: number, y: number, z: number): string {
+      return x + "," + y + "," + z;
+    }
     points.forEach((p: number[], i: number): void => {
       const k: string = key(
         Math.floor(p[0]!),
@@ -326,7 +329,7 @@ namespace FamilyConicEarRound {
       list.push(i);
       cells.set(k, list);
     });
-    const signed = (q: readonly number[]): number => {
+    function signed(q: readonly number[]): number {
       let best: number = Infinity;
       let k: number = -1;
       const [x, y, z]: number[] = [
@@ -362,7 +365,7 @@ namespace FamilyConicEarRound {
         (q[1]! - p[1]!) * n[1]! +
         (q[2]! - p[2]!) * n[2]!
       );
-    };
+    }
     // `--tube=<family json>` (repeatable) stands in for the stored family of the same name, so a candidate is checked before it is written.
     const candidates: IAutoMovieHumanConicLoft.IFamily[] = await Promise.all(
       process.argv
@@ -440,15 +443,15 @@ namespace FamilyConicEarRound {
         { length: I * P },
         (_: unknown, n: number): number => n,
       );
-      const findRoot = (n: number): number => {
+      function findRoot(n: number): number {
         let m: number = n;
         while (parent[m] !== m) {
           parent[m] = parent[parent[m]!]!;
           m = parent[m]!;
         }
         return m;
-      };
-      const crossed = (i: number, j: number): boolean => {
+      }
+      function crossed(i: number, j: number): boolean {
         const corners: number[] = [
           grid[i]![j]!,
           grid[i]![(j + 1) % P]!,
@@ -459,7 +462,7 @@ namespace FamilyConicEarRound {
           corners.some((v: number): boolean => v > 0) &&
           corners.some((v: number): boolean => v <= 0)
         );
-      };
+      }
       const isCell: boolean[] = Array.from(
         { length: I * P },
         (_: unknown, n: number): boolean =>
@@ -534,17 +537,17 @@ namespace FamilyConicEarRound {
       }
     }
     return lines;
-  };
+  }
 
   /** The outermost side distance (largest z) of a triangle soup over a grid of (x, y), millimetres; NaN where nothing lies over a cell. */
-  const outermost = (
+  function outermost(
     positions: ArrayLike<number>,
     indices: ArrayLike<number>,
     keep: (t: number) => boolean,
     xs: readonly number[],
     ys: readonly number[],
     least: number,
-  ): Float64Array => {
+  ): Float64Array {
     const z: Float64Array = new Float64Array(xs.length * ys.length).fill(NaN);
     const [x0, y0]: number[] = [xs[0]!, ys[0]!];
     const step: number = xs.length > 1 ? xs[1]! - xs[0]! : 1;
@@ -597,7 +600,7 @@ namespace FamilyConicEarRound {
         }
     }
     return z;
-  };
+  }
 
   /**
    * `--map=<x0>,<x1>,<y0>,<y1>[,<step>]` (mm; step 1): the outermost skin over a box, seen from the side, row by row, before a part is laid
@@ -607,11 +610,11 @@ namespace FamilyConicEarRound {
    * of its outermost cell, and in each row the extent in `x` past `--edge=<mm>` (default 72, the skull's level beside the ear) on both, so
    * an outline's width and slant are compared at every level.
    */
-  const map = async (
+  async function map(
     root: string,
     spec: string,
     dumpDir: string | undefined,
-  ): Promise<string[]> => {
+  ): Promise<string[]> {
     const [x0, x1, y0, y1, step]: number[] = [
       ...spec.split(",").map(Number),
       1,
@@ -692,15 +695,16 @@ namespace FamilyConicEarRound {
         return best === null ? "." : best[0];
       };
     }
-    const at = (z: Float64Array, i: number, y: number): number =>
-      z[ascending.indexOf(y) * xs.length + i]!;
+    function at(z: Float64Array, i: number, y: number): number {
+      return z[ascending.indexOf(y) * xs.length + i]!;
+    }
     const lines: string[] = [
       `box x ${x0}..${x1}, y ${y0}..${y1}, step ${step} mm; edge ${edge} mm; reference = the f1 head's outermost skin${dumpDir === undefined ? "" : "; generated = " + dumpDir}`,
     ];
-    const grid = (
+    function grid(
       title: string,
       cell: (i: number, y: number) => string,
-    ): void => {
+    ): void {
       lines.push(
         "",
         "# " + title,
@@ -715,7 +719,7 @@ namespace FamilyConicEarRound {
               .map((_: number, i: number): string => cell(i, y).padStart(5))
               .join(""),
         );
-    };
+    }
     grid("reference side distance, mm", (i: number, y: number): string =>
       Number.isFinite(at(ref, i, y)) ? at(ref, i, y).toFixed(1) : ".",
     );
@@ -759,20 +763,20 @@ namespace FamilyConicEarRound {
           low = v;
         }
       });
-      const extent = (values: number[]): string => {
+      function extent(values: number[]): string {
         const inside: number[] = xs.filter(
           (_: number, i: number): boolean => values[i]! > edge,
         );
         return inside.length === 0
           ? "none"
           : `${inside[0]}..${inside.at(-1)} (${(inside.at(-1)! - inside[0]!).toFixed(1)})`;
-      };
+      }
       lines.push(
         `${String(y).padStart(8)} | crests ${crests.join(" ") || "none"} | extent ref ${extent(row)}${gen === null ? "" : " gen " + extent(xs.map((_: number, i: number): number => at(gen!, i, y)))}`,
       );
     }
     return lines;
-  };
+  }
 
   /** Realize, render and write the round. */
   export async function main(): Promise<void> {
@@ -841,8 +845,9 @@ namespace FamilyConicEarRound {
     const realizeMs: number = Math.round(performance.now() - started);
     const mesh = real.mesh;
     const T: number = mesh.indices.length / 3;
-    const ownerOfVertex = (v: number): string =>
-      mesh.owners[mesh.coordinates[v * 3]!]!;
+    function ownerOfVertex(v: number): string {
+      return mesh.owners[mesh.coordinates[v * 3]!]!;
+    }
     const names: string[] = [];
     const triangle: number[] = [];
     for (let t: number = 0; t < T; ++t) {

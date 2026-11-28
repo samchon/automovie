@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
@@ -76,26 +77,27 @@ export namespace AutoMovieHumanLegWalk {
     gap: number,
     parent?: IAutoMovieHumanLegProximal.IParent,
   ): IAutoMovieHumanLegWalk.IDefinition {
-    const prepared: IAutoMovieHumanWalkPart.ISource | string = source(
+    const preparedResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> = source(
       name,
       bones,
       law,
       gap,
     );
-    if (typeof prepared === "string")
+    if (!preparedResult.success)
       return {
         part: null,
         view: null,
-        ankleStation: NaN,
+        ankleStation: null,
         diagnostics: [
           {
             producer: `walk.${name}`,
             level: 2,
             contract: "axis",
-            detail: prepared,
+            detail: preparedResult.reason,
           },
         ],
       };
+    const prepared: IAutoMovieHumanWalkPart.ISource = preparedResult.value;
     const base: IAutoMovieHumanLegWalk.IDefinition = {
       ...AutoMovieHumanSiteViewPart.define(prepared.input),
       ankleStation: prepared.station(2, 1),
@@ -237,7 +239,7 @@ export namespace AutoMovieHumanLegWalk {
     bones: Pick<IAutoMovieHumanLegBones.IBones, "hip" | "knee" | "ankle">,
     law: IAutoMovieHumanLegWalk.ILaw,
     gap: number,
-  ): IAutoMovieHumanWalkPart.ISource | string {
+  ): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> {
     const laws: IAutoMovieHumanLegWalk.ISiteLaw[] = SITES.map(
       (s: string): IAutoMovieHumanLegWalk.ISiteLaw => law(s),
     );
@@ -265,7 +267,7 @@ export namespace AutoMovieHumanLegWalk {
 
     // A site's share of its bone from its height: the femur (bone 1) from
     // the hip down, the tibia (bone 2) from the knee down.
-    function place(height: number): { bone: number; share: number } {
+    function place(height: number): ISourcePlaceResult {
       return height >= bones.knee[1]
         ? {
             bone: 1,
@@ -297,7 +299,7 @@ export namespace AutoMovieHumanLegWalk {
     // of reading that profile at five sites and replacing it by a sparse
     // angle spline influenced by the two hidden poles. Public tapes remain
     // their own unaltered sites. The intermediate rows are not measurements.
-    const placed: { site: string; law: IAutoMovieHumanLegWalk.ISiteLaw }[] = [
+    const placed: ISourcePlacedItem[] = [
       ...SITES,
       ...(law.intermediate ?? []),
     ]
@@ -323,7 +325,7 @@ export namespace AutoMovieHumanLegWalk {
         site: site.site,
         ...place(site.law.height),
         edges: median(site.law.height, site.law.edges),
-        fullness: { girth: site.law.girth },
+        fullness: { type: "girth", girth: site.law.girth },
       }),
     );
     const knee: IAutoMovieHumanLegWalk.ISiteLaw = laws[SITES.indexOf("knee")]!;
@@ -350,6 +352,10 @@ export namespace AutoMovieHumanLegWalk {
       gap,
     });
   }
+
+  interface ISourcePlaceResult { bone: number; share: number }
+
+  interface ISourcePlacedItem { site: string; law: IAutoMovieHumanLegWalk.ISiteLaw }
 }
 
 /*

@@ -54,7 +54,13 @@ export interface IAutoMovieHumanHandFinger {
    * Its nail plate along the line: the root and free edge lengths, the plate's
    * width, and the unit dorsal direction at the root, left frame.
    */
-  nail: {
+  nail: IAutoMovieHumanHandFinger.INail;
+}
+
+/** Named shapes of `IAutoMovieHumanHandFinger`. */
+export namespace IAutoMovieHumanHandFinger {
+  /** The `nail` of `IAutoMovieHumanHandFinger`. */
+  export interface INail {
     /** Proximal nail-plate station along the digit's centre line, millimetres. */
     root: number;
     /**
@@ -69,5 +75,5 @@ export interface IAutoMovieHumanHandFinger {
      * frame; geometric consumers apply the documented normalization rule.
      */
     dorsal: AutoMovieVector3Tuple;
-  };
+  }
 }

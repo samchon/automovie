@@ -49,9 +49,8 @@ export namespace AutoMovieHumanHeadSourceAxis {
       u: { x: u[0], y: u[1], z: u[2] },
       v: { x: v[0], y: v[1], z: v[2] },
     };
-    const axis: IAutoMovieViewAxis.IAxis | string =
-      AutoMovieEngineViewParallelAxis.from(declaration);
-    if (typeof axis === "string") throw new Error(`Head source axis: ${axis}`);
-    return axis;
+    const axisResult = AutoMovieEngineViewParallelAxis.from(declaration);
+    if (!axisResult.success) throw new Error(`Head source axis: ${axisResult.reason}`);
+    return axisResult.value;
   }
 }

@@ -147,7 +147,7 @@ function leg(
  */
 function unit(direction: readonly number[]): AutoMovieVector3Tuple {
   const length: number = Math.hypot(...direction);
-  if (!(length > 0))
+  if (length <= 0)
     throw new Error("An arm bind direction must have positive length");
   return [
     direction[0]! / length,

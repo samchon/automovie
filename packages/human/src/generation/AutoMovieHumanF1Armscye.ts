@@ -67,7 +67,23 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/design.md#prohibited-design-shortcuts No default hides which rule a caller chose for another part than the arm.
    * @evidence contracts/development/common.md#meaningful-documentation Lengths in mm of the part's course.
    */
-  export type IRule = { type: "ring"; ring: number; near: number } | { type: "outermost"; within: number } | { type: "surface"; side: (p: readonly number[]) => number };
+  export type IRule = IRingRule | IOutermostRule | ISurfaceRule;
+
+  export interface IRingRule {
+    type: "ring";
+    ring: number;
+    near: number;
+  }
+
+  export interface IOutermostRule {
+    type: "outermost";
+    within: number;
+  }
+
+  export interface ISurfaceRule {
+    type: "surface";
+    side: (p: readonly number[]) => number;
+  }
 
   /**
    * The arm's root ring the contact is sought about, mm of the arm's course: one millimetre before its first knot, which stands 2 mm
@@ -117,7 +133,9 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/common.md#meaningful-documentation States frames and units.
    */
   export function surface(thorax: IAutoMovieHumanSegmentFrame, shoulder: readonly number[], elbow: readonly number[]): AutoMovieHumanLandmarkSurface.ISurface {
-    const world = (local: readonly number[]): [number, number, number] => [0, 1, 2].map((k: number): number => thorax.origin[k]! + local[0]! * thorax.axes[0][k]! + local[1]! * thorax.axes[1][k]! + local[2]! * thorax.axes[2][k]!) as [number, number, number];
+    function world(local: readonly number[]): [number, number, number] {
+      return [0, 1, 2].map((k: number): number => thorax.origin[k]! + local[0]! * thorax.axes[0][k]! + local[1]! * thorax.axes[1][k]! + local[2]! * thorax.axes[2][k]!) as [number, number, number];
+    }
     return AutoMovieHumanLandmarkSurface.create(shoulder, LANDMARKS_MM.map(world), elbow);
   }
 
@@ -141,12 +159,14 @@ export namespace AutoMovieHumanF1Armscye {
     // By the dividing surface the loop is both skins cut by it, which is one generator for every part on a host's side.
     if (rule.type === "surface") return AutoMovieHumanJoinLoop.create(trunk, arm, count, rule.side);
     const [host, part]: IAutoMovieLoftViewFullSource.IReader[] = [Full.create(trunk), Full.create(arm)];
-    const outermost: number | undefined = rule.type === "outermost" ? rule.within : undefined;
-    const [ring, near]: [number, number] = rule.type === "ring" ? [rule.ring, rule.near] : [NaN, NaN];
-    if (rule.type === "ring" && part!.domain[0] > ring - near)
+    if (rule.type === "ring" && part!.domain[0] > rule.ring - rule.near)
       throw new Error("armscye: the arm's face starts at " + part!.domain[0] + " mm, past the contact's reach");
-    const sub = (a: readonly number[], b: readonly number[]): V => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-    const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    function sub(a: readonly number[], b: readonly number[]): V {
+      return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+    }
+    function dot(a: readonly number[], b: readonly number[]): number {
+      return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    }
 
     // The trunk's chart of a world point: its course is straight and its frame constant, which is checked at both ends of its domain.
     const [foot, head]: IAutoMovieLoftSectionFrame[] = [trunk.axis.at(host!.domain[0]), trunk.axis.at(host!.domain[1])];
@@ -155,31 +175,35 @@ export namespace AutoMovieHumanF1Armscye {
     const tangent: V = [along[0] / length, along[1] / length, along[2] / length];
     if (Math.abs(length - (host!.domain[1] - host!.domain[0])) > 1e-6 || Math.hypot(...sub(head!.u, foot!.u)) > 1e-9 || Math.abs(dot(tangent, foot!.u)) > 1e-9)
       throw new Error("armscye: the trunk's course is not straight with level sections");
-    const chart = (p: readonly number[]): [number, number, number] => {
+    function chart(p: readonly number[]): [number, number, number] {
       const q: V = sub(p, foot!.origin);
       return [host!.domain[0] + dot(q, tangent), Math.atan2(dot(q, foot!.v), dot(q, foot!.u)), Math.hypot(dot(q, foot!.u), dot(q, foot!.v))];
-    };
-    const skin = (station: number, phase: number): number => {
+    }
+    function skin(station: number, phase: number): number {
       const q: V = sub(host!.point(station, phase), trunk.axis.at(station).origin);
       return Math.hypot(dot(q, foot!.u), dot(q, foot!.v));
-    };
+    }
 
     // How far inside the trunk's skin a point stands, mm, measured along the trunk's own radius; outside the trunk's stations, outside.
-    const depth = (p: readonly number[]): number => {
+    function depth(p: readonly number[]): number {
       const [station, phase, radius]: [number, number, number] = chart(p);
       return station < host!.domain[0] || station > host!.domain[1] ? -radius : skin(station, phase) - radius;
-    };
+    }
 
     // An arm whose course leaves the trunk obliquely has no ring beside the armscye: its contact is the station past which each
     // station line stays outside the trunk, the last leaving within `outermost` mm of the face's start. A phase without one takes its
     // nearest neighbour's.
-    const last = (): number[] => {
+    function last(outermost: number): number[] {
       const from: number = part!.domain[0];
-      const found: number[] = Array.from({ length: PHASES }, (_: unknown, j: number): number => {
+      // Null where the phase's face never leaves the trunk within reach.
+      const found: (number | null)[] = Array.from({ length: PHASES }, (_: unknown, j: number): number | null => {
         const phase: number = (2 * Math.PI * j) / PHASES;
-        const at = (s: number): number => depth(part!.point(s, phase));
-        let [station, previous]: [number, number] = [NaN, at(from)];
-        for (let s: number = from + 0.5; s <= from + outermost!; s += 0.5) {
+        function at(s: number): number {
+          return depth(part!.point(s, phase));
+        }
+        let station: number | null = null;
+        let previous: number = at(from);
+        for (let s: number = from + 0.5; s <= from + outermost; s += 0.5) {
           const d: number = at(s);
           if (previous > 0 && d <= 0) {
             let [lo, hi]: [number, number] = [s - 0.5, s];
@@ -194,30 +218,40 @@ export namespace AutoMovieHumanF1Armscye {
         }
         return station;
       });
-      if (found.every(Number.isNaN)) throw new Error("armscye: the arm's face never leaves the trunk within " + outermost + " mm");
-      return found.map((s: number, j: number): number => {
-        for (let d: number = 0; d < PHASES; ++d) for (const k of [j + d, j - d]) if (!Number.isNaN(found[(k + PHASES) % PHASES]!)) return found[(k + PHASES) % PHASES]!;
-        return s;
+      if (found.every((s: number | null): boolean => s === null)) throw new Error("armscye: the arm's face never leaves the trunk within " + outermost + " mm");
+      return found.map((_: number | null, j: number): number => {
+        for (let d: number = 0; d < PHASES; ++d)
+          for (const k of [j + d, j - d]) {
+            const near: number | null = found[(k + PHASES) % PHASES]!;
+            if (near !== null) return near;
+          }
+        // Unreachable: at least one phase holds a station.
+        throw new Error("armscye: no phase holds a station");
       });
-    };
+    }
 
     // The crossing nearest the ring at each arm phase, or the ring.
-    const raw: number[] = outermost !== undefined ? last() : Array.from({ length: PHASES }, (_: unknown, j: number): number => {
-      const phase: number = (2 * Math.PI * j) / PHASES;
-      const at = (s: number): number => depth(part!.point(s, phase));
-      for (let step: number = 0.25; step <= near; step += 0.25)
-        for (const s of [ring - step, ring + step]) {
-          let [lo, hi]: [number, number] = s < ring ? [s, s + 0.25] : [s - 0.25, s];
-          if (at(lo) * at(hi) > 0) continue;
-          for (let i: number = 0; i < 40; ++i) {
-            const middle: number = (lo + hi) / 2;
-            if (at(lo) * at(middle) <= 0) hi = middle;
-            else lo = middle;
-          }
-          return (lo + hi) / 2;
+    function around(ring: number, near: number): number[] {
+      return Array.from({ length: PHASES }, (_: unknown, j: number): number => {
+        const phase: number = (2 * Math.PI * j) / PHASES;
+        function at(s: number): number {
+          return depth(part!.point(s, phase));
         }
-      return ring;
-    });
+        for (let step: number = 0.25; step <= near; step += 0.25)
+          for (const s of [ring - step, ring + step]) {
+            let [lo, hi]: [number, number] = s < ring ? [s, s + 0.25] : [s - 0.25, s];
+            if (at(lo) * at(hi) > 0) continue;
+            for (let i: number = 0; i < 40; ++i) {
+              const middle: number = (lo + hi) / 2;
+              if (at(lo) * at(middle) <= 0) hi = middle;
+              else lo = middle;
+            }
+            return (lo + hi) / 2;
+          }
+        return ring;
+      });
+    }
+    const raw: number[] = rule.type === "outermost" ? last(rule.within) : around(rule.ring, rule.near);
 
     // Faired round the arm's phase by a periodic Gaussian.
     const reach: number = Math.ceil((3 * FAIR_RAD * PHASES) / (2 * Math.PI));
@@ -244,8 +278,8 @@ export namespace AutoMovieHumanF1Armscye {
     // The ellipse about the loop's centroid on its half extents, and the loop's share of it at each clock.
     const centre: [number, number] = [0, 1].map((k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / PHASES) as [number, number];
     const semi: [number, number] = [0, 1].map((k: number): number => Math.max(...points.map((p: [number, number]): number => Math.abs(p[k]! - centre[k]!)))) as [number, number];
-    if (!(semi[0] > 0 && semi[1] > 0 && semi[1] < Math.PI)) throw new Error("armscye: the loop's half extents on the trunk's chart are " + semi.join(" mm and ") + " rad");
-    const polar: { clock: number; share: number; j: number }[] = points.map((p: [number, number], j: number): { clock: number; share: number; j: number } => {
+    if (semi[0] <= 0 || semi[1] <= 0 || semi[1] >= Math.PI) throw new Error("armscye: the loop's half extents on the trunk's chart are " + semi.join(" mm and ") + " rad");
+    const polar: ICreatePolarItem[] = points.map((p: [number, number], j: number): { clock: number; share: number; j: number } => {
       const [x, y]: [number, number] = [(p[0] - centre[0]) / semi[0], (p[1] - centre[1]) / semi[1]];
       return { clock: Math.atan2(y, x), share: Math.hypot(x, y), j };
     });
@@ -268,18 +302,18 @@ export namespace AutoMovieHumanF1Armscye {
       throw new Error("armscye: the loop is not star-shaped about its centre on the trunk's chart (" + back + " of " + PHASES + " steps turn back)");
 
     // The share at each column's clock, read between the two loop points either side of it.
-    const sorted: { clock: number; share: number; j: number }[] = polar
+    const sorted: ICreateSortedItem[] = polar
       .map((p: { clock: number; share: number; j: number }): { clock: number; share: number; j: number } => ({ ...p, clock: ((sense * p.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) }))
       .sort((a: { clock: number }, b: { clock: number }): number => a.clock - b.clock);
-    const at = (clock: number): { share: number; j: number } => {
+    function at(clock: number): ICreateAtResult {
       const k: number = sorted.findIndex((p: { clock: number }): boolean => p.clock >= clock);
       const [a, b] = [sorted[(k <= 0 ? sorted.length : k) - 1]!, sorted[k < 0 ? 0 : k]!];
       const span: number = ((b.clock - a.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
       const share: number = span === 0 ? a.share : a.share + ((b.share - a.share) * (((clock - a.clock) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI))) / span;
       return { share, j: b.j };
-    };
+    }
     const shape: number[] = Array.from({ length: count }, (_: unknown, k: number): number => at((2 * Math.PI * k) / count).share);
-    const first: { share: number; j: number } = at(0);
+    const first: ICreateFirst = at(0);
     return {
       loop: {
         centre: { station: centre[0] / 1000, phase: centre[1] },
@@ -316,4 +350,12 @@ export namespace AutoMovieHumanF1Armscye {
    */
   const FAIR_RAD: number = (15 * Math.PI) / 180;
   type V = [number, number, number];
+
+  interface ICreatePolarItem { clock: number; share: number; j: number }
+
+  interface ICreateSortedItem { clock: number; share: number; j: number }
+
+  interface ICreateAtResult { share: number; j: number }
+
+  interface ICreateFirst { share: number; j: number }
 }

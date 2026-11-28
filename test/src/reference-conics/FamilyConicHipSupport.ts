@@ -117,7 +117,7 @@ namespace FamilyConicHipSupport {
     const canonical: string = name.replace(/\.mirror$/, "");
     const course: string[] | undefined = T.COURSES[canonical];
     if (course === undefined) return null;
-    const descends = (frame: string): boolean => {
+    function descends(frame: string): boolean {
       let current: string | null = frame;
       while (current !== null) {
         if (current === "femur") return true;
@@ -129,7 +129,7 @@ namespace FamilyConicHipSupport {
         current = entry.parent;
       }
       return false;
-    };
+    }
     const carried: boolean[] = course.map((datum: string): boolean =>
       descends(T.POINTS[datum]!.frame),
     );
@@ -167,7 +167,7 @@ namespace FamilyConicHipSupport {
     if (normal === null)
       return { unavailable: "Actual host end plane degenerate" };
     const scale: number = AutoMovieEngineConstructionViews.SCALE;
-    const curve: IAutoMovieConstructionSplitSeam.ISeam | string | undefined =
+    const made: ReturnType<typeof AutoMovieEngineConstructionSplitSeam.create> | undefined =
       split.profile === undefined
         ? undefined
         : AutoMovieEngineConstructionSplitSeam.create({
@@ -184,8 +184,10 @@ namespace FamilyConicHipSupport {
               ? {}
               : { heading: split.profile.heading }),
           });
-    if (typeof curve === "string")
-      return { unavailable: "Actual seam: " + curve };
+    // A split without a profile has no seam to refuse.
+    if (made !== undefined && !made.success)
+      return { unavailable: "Actual seam: " + made.reason };
+    const curve: IAutoMovieConstructionSplitSeam.ISeam | undefined = made?.value;
     return {
       host: {
         name: split.hostFace,
@@ -221,8 +223,7 @@ namespace FamilyConicHipSupport {
               domain,
               unavailable: "Actual child rail leaves its open owned domain",
             };
-          const band: IAutoMovieConstructionSplitBand.IBand | string =
-            AutoMovieEngineConstructionSplitBand.create({
+          const bandResult = AutoMovieEngineConstructionSplitBand.create({
               name: child.band,
               host: { surface: host.surface, station: layer.y, into: hostInto },
               arc:
@@ -240,13 +241,14 @@ namespace FamilyConicHipSupport {
                 ? {}
                 : { seam: { curve, corner: split.profile.corner } }),
             });
-          if (typeof band === "string")
+          if (!bandResult.success)
             return {
               name: child.partFace,
               rail,
               domain,
-              unavailable: "Actual SplitBand: " + band,
+              unavailable: "Actual SplitBand: " + bandResult.reason,
             };
+          const band: IAutoMovieConstructionSplitBand.IBand = bandResult.value;
           return {
             name: child.partFace,
             rail,

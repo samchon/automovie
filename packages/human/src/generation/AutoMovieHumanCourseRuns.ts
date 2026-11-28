@@ -28,6 +28,11 @@ export namespace AutoMovieHumanCourseRuns {
   /** Course stations of the run ends, increasing, mm; at least two. */
   export type IRuns = readonly number[];
 
+  export type IPlace = {
+    run: number;
+    tau: number;
+  };
+
   /**
    * A station map that also gives its first two derivatives.
    *
@@ -55,11 +60,12 @@ export namespace AutoMovieHumanCourseRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one array.
    */
   export function joints(centres: readonly V3[], halves: readonly number[]): number[] {
-    const course: IAutoMovieViewJointedCourse.ICourse | string = AutoMovieEngineViewJointedCourse.prepare(
+    const courseResult = AutoMovieEngineViewJointedCourse.prepare(
       centres.map((c: V3): [number, number, number] => [c[0]!, c[1]!, c[2]!]),
       halves,
     );
-    if (typeof course === "string") throw new Error("course runs: " + course);
+    if (!courseResult.success) throw new Error("course runs: " + courseResult.reason);
+    const course = courseResult.value;
     const turns: IAutoMovieViewJointedCourse.ITurn[] = course.turns;
     const last: IAutoMovieViewJointedCourse.ITurn | undefined = turns.at(-1);
     const end: number = last === undefined ? course.lengths[0]! : last.start + 2 * last.half + course.lengths.at(-1)! - last.setback;
@@ -90,15 +96,15 @@ export namespace AutoMovieHumanCourseRuns {
     const n: number = from.length - 1;
     if (n < 1 || from.length !== to.length || halves.length !== n - 1) throw new Error("smooth material map needs matching run ends and one window per interior end");
     for (const runs of [from, to])
-      if (!runs.every((s: number, k: number): boolean => Number.isFinite(s) && (k === 0 || s > runs[k - 1]!)))
-        throw new Error("smooth material map run ends must be finite and increasing");
-    if (!halves.every((h: number): boolean => Number.isFinite(h) && h >= 0)) throw new Error("smooth material map windows must be finite and nonnegative");
+      if (!runs.every((s: number, k: number): boolean => k === 0 || s > runs[k - 1]!))
+        throw new Error("smooth material map run ends must be increasing");
+    if (!halves.every((h: number): boolean => h >= 0)) throw new Error("smooth material map windows must be nonnegative");
     if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return identity;
 
     // The window of interior end i (between runs i - 1 and i) has half length h[i]; h[0] and h[n] are the course's ends, without one.
     const h: number[] = [0, ...halves, 0];
     const L: number[] = from.slice(1).map((s: number, i: number): number => s - from[i]!);
-    for (let i: number = 0; i < n; ++i) if (!(h[i]! + h[i + 1]! <= L[i]!)) throw new Error("smooth material map windows overlap in run " + i);
+    for (let i: number = 0; i < n; ++i) if (h[i]! + h[i + 1]! > L[i]!) throw new Error("smooth material map windows overlap in run " + i);
 
     // Tridiagonal rows: lower k_(i-1), diagonal k_i, upper k_(i+1) = the person's run length.
     const lower: number[] = L.map((_: number, i: number): number => SHARE * h[i]!);
@@ -111,10 +117,10 @@ export namespace AutoMovieHumanCourseRuns {
       k[i] = k[i]! - f * k[i - 1]!;
     }
     for (let i: number = n - 1; i >= 0; --i) k[i] = (k[i]! - (i + 1 < n ? upper[i]! * k[i + 1]! : 0)) / diagonal[i]!;
-    if (!k.every((ratio: number): boolean => Number.isFinite(ratio) && ratio > 0)) throw new Error("smooth material map is not monotone: a run's solved ratio is not positive");
+    if (!k.every((ratio: number): boolean => Math.abs(ratio) !== Infinity && ratio > 0)) throw new Error("smooth material map is not monotone: a run's solved ratio is not positive");
     const a: number[] = [...from];
     const b: number[] = [...to];
-    const jet = (s: number): [number, number, number] => {
+    function jet(s: number): [number, number, number] {
       let run: number = 0;
       while (run < n - 1 && s > a[run + 1]!) ++run;
 
@@ -130,7 +136,7 @@ export namespace AutoMovieHumanCourseRuns {
         before + (after - before) * blend,
         ((after - before) * 30 * t * t * (1 - t) * (1 - t)) / (2 * w),
       ];
-    };
+    }
     return Object.assign((s: number): number => jet(s)[0], { jet });
   }
 
@@ -139,7 +145,7 @@ export namespace AutoMovieHumanCourseRuns {
    *
    * @evidence contracts/development/implementation.md#principled-implementation Sums the straight segment lengths, the definition the limb law used for its last run end.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over the centres.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A course with fewer than two centres or a nonfinite length is refused.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A course with fewer than two centres or a nonpositive length is refused.
    * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the centre count.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure sum coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one number and retains nothing.
@@ -153,7 +159,7 @@ export namespace AutoMovieHumanCourseRuns {
         centres[k]![1]! - centres[k - 1]![1]!,
         centres[k]![2]! - centres[k - 1]![2]!,
       );
-    if (!(Number.isFinite(total) && total > 0)) throw new Error("course length is not finite and positive");
+    if (total <= 0) throw new Error("course length is not positive");
     return total;
   }
 
@@ -163,18 +169,16 @@ export namespace AutoMovieHumanCourseRuns {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The station minimizing the course origin's distance to the point on [0, to], a unimodal refinement around the best millimetre.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One scan and one golden-section bracket.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A nonfinite point or length is refused rather than clamped.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The nearest station is read, never clamped to a course end.
    * @evidence contracts/development/implementation.md#efficient-algorithms ceil(to) + 1 axis reads for the scan and 120 for the refinement.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure query coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing beyond its scalar result.
    */
   export function nearest(axis: IAutoMovieViewAxis.IAxis, to: number, p: V3): number {
-    if (![to, p[0], p[1], p[2]].every((x: number | undefined): boolean => Number.isFinite(x)))
-      throw new Error("nearest course station needs a finite point and length");
-    const d = (s: number): number => {
+    function d(s: number): number {
       const o: readonly number[] = axis.at(s).origin;
       return Math.hypot(o[0]! - p[0]!, o[1]! - p[1]!, o[2]! - p[2]!);
-    };
+    }
     let best: number = 0;
     for (let s: number = 0; s <= to; s += 1) if (d(s) < d(best)) best = s;
     let a: number = Math.max(0, best - 1);
@@ -214,13 +218,13 @@ export namespace AutoMovieHumanCourseRuns {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The run index and tau of the limb law's `carry`.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One linear walk over the run ends.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Fewer than two ends or a nonfinite station is refused.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Fewer than two ends are refused.
    * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the run count.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure query coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two numbers.
    */
-  export function place(s: number, runs: IRuns): { run: number; tau: number } {
-    if (runs.length < 2 || !Number.isFinite(s)) throw new Error("a run place needs a finite station and two run ends");
+  export function place(s: number, runs: IRuns): IPlace {
+    if (runs.length < 2) throw new Error("a run place needs two run ends");
     let run: number = 0;
     while (run < runs.length - 2 && s > runs[run + 1]!) ++run;
     return { run, tau: (s - runs[run]!) / (runs[run + 1]! - runs[run]!) };
@@ -241,8 +245,8 @@ export namespace AutoMovieHumanCourseRuns {
     if (from.length < 2 || from.length !== to.length)
       throw new Error("material map needs matching run ends");
     for (const runs of [from, to])
-      if (!runs.every((s: number, k: number): boolean => Number.isFinite(s) && (k === 0 || s > runs[k - 1]!)))
-        throw new Error("material map run ends must be finite and increasing");
+      if (!runs.every((s: number, k: number): boolean => k === 0 || s > runs[k - 1]!))
+        throw new Error("material map run ends must be increasing");
     if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return identity;
     const a: number[] = [...from];
     const b: number[] = [...to];
@@ -261,32 +265,34 @@ export namespace AutoMovieHumanCourseRuns {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The limb law's `extreme`, read at the same millimetre grid from the run's start so f1's sites are reproduced.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One scan.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A nonfinite reading is never selected; a window without one finite reading is refused.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An absent (null) reading is never selected; a window without one reading is refused.
    * @evidence contracts/development/implementation.md#efficient-algorithms (to - from) / step + 1 reads.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure scan coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing beyond its scalar result.
    */
-  export function extreme(read: (s: number) => number, from: number, to: number, step: number, pick: 1 | -1): number {
-    if (![from, to, step].every(Number.isFinite) || !(step > 0) || to < from)
-      throw new Error("extreme needs a finite ordered window and a positive step");
+  export function extreme(read: (s: number) => number | null, from: number, to: number, step: number, pick: 1 | -1): number {
+    if (step <= 0 || to < from)
+      throw new Error("extreme needs an ordered window and a positive step");
     let best: number | null = null;
-    let value: number = NaN;
+    let value: number = 0;
     for (let s: number = from; s <= to; s += step) {
-      const v: number = read(s);
-      if (!Number.isFinite(v)) continue;
+      const v: number | null = read(s);
+      if (v === null) continue;
       if (best === null || pick * v > pick * value) {
         best = s;
         value = v;
       }
     }
-    if (best === null) throw new Error("extreme found no finite reading in its window");
+    if (best === null) throw new Error("extreme found no reading in its window");
     return best;
   }
 
   /*
    * The quintic smoothstep's integral from 0: `5 t^4 / 2 - 3 t^5 + t^6`, which is 5/64 at a half and 1/2 at one.
    */
-  const lift = (t: number): number => t * t * t * t * (2.5 + t * (-3 + t));
+  function lift(t: number): number {
+    return t * t * t * t * (2.5 + t * (-3 + t));
+  }
 
   /*
    * Half of a turn window's blend that falls on the far side of its joint, as a share of the window's half length: 5/32.

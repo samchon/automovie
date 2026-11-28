@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadMassSource,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -62,14 +63,12 @@ export namespace AutoMovieHumanHeadMassSource {
     const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
     const g: number = m.glabella[1];
     const neck: typeof plan.neck.curves = plan.neck.curves;
-    const preparedRadius:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure
-      | null =
+    const preparedRadius: IAutoMovieViewOutline.IResult | null =
       neck === undefined ? null : AutoMovieEngineViewOutline.create(neck.radius);
-    if (preparedRadius !== null && "detail" in preparedRadius)
+    if (preparedRadius !== null && !preparedRadius.success)
       throw new Error(`Head neck radius: ${preparedRadius.detail}`);
-    const radius: IAutoMovieViewOutline.IOutline | null = preparedRadius;
+    const radius: IAutoMovieViewOutline.IOutline | null =
+      preparedRadius === null ? null : preparedRadius.value;
 
     // Preserve the original lower scalar support. The actual part domain
     // starts at the regular shared boundary without refitting that support.
@@ -140,7 +139,7 @@ export namespace AutoMovieHumanHeadMassSource {
     stations.push(last);
     if (
       bottom !== undefined &&
-      !(Number.isFinite(bottom) && bottom >= first && bottom < last)
+      (bottom < first || bottom >= last)
     )
       throw new Error(
         "Head mass needs a regular lower boundary inside its unchanged original source domain",
@@ -192,22 +191,22 @@ export namespace AutoMovieHumanHeadMassSource {
       ),
       radius,
     );
-    const preparedFront:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(front, {
-      top: last,
-    });
-    if ("detail" in preparedFront)
-      throw new Error(`Head front declaration: ${preparedFront.detail}`);
-    const readFront: (y: number) => number = (y: number): number => {
-      const value: number | string = AutoMovieEngineViewOutline.value(
+    const preparedFrontResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(front, {
+        top: last,
+      });
+    if (!preparedFrontResult.success)
+      throw new Error(`Head front declaration: ${preparedFrontResult.detail}`);
+    const preparedFront: IAutoMovieViewOutline.IOutline = preparedFrontResult.value;
+    function readFront(y: number): number {
+      const valueResult = AutoMovieEngineViewOutline.value(
         preparedFront,
         y,
       );
-      if (typeof value === "string")
-        throw new Error(`Head front declaration: ${value}`);
-      return value;
-    };
+      if (!valueResult.success)
+        throw new Error(`Head front declaration: ${valueResult.reason}`);
+      return valueResult.value;
+    }
 
     // Named caliper points constrain the actual section at their own X/Y.
     // A lateral maximum at the axis is not that point's breadth.
@@ -270,12 +269,15 @@ export namespace AutoMovieHumanHeadMassSource {
       const site: string = named.get(station) ?? `head.${k}`;
       const frame: IAutoMovieLoftSectionFrame = axis.at(station);
       const atPole: boolean = site === "vertex";
-      const radial: IAutoMovieViewOutline.IReading | string | null =
+      // Null above the neck's band or without a neck: the back profile reads.
+      const radialResult: IAutoMovieResult<IAutoMovieViewOutline.IReading> | null =
         radius !== null && station <= neck!.band[1]
           ? AutoMovieEngineViewOutline.at(radius, station)
           : null;
-      if (typeof radial === "string")
-        throw new Error(`Head neck radial source: ${radial}`);
+      if (radialResult !== null && !radialResult.success)
+        throw new Error(`Head neck radial source: ${radialResult.reason}`);
+      const radial: IAutoMovieViewOutline.IReading | null =
+        radialResult === null ? null : radialResult.value;
       const p: number = readFront(station);
       const b: number = atPole
         ? 0
@@ -290,7 +292,7 @@ export namespace AutoMovieHumanHeadMassSource {
       if (
         !atPole &&
         ![p, b, l].every(
-          (value: number): boolean => value > 0 && Number.isFinite(value),
+          (value: number): boolean => value > 0 && Math.abs(value) !== Infinity,
         )
       )
         throw new Error(

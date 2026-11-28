@@ -38,15 +38,15 @@ export namespace AutoMovieHumanNailLoop {
     const next: IAutoMovieLoftSectionFrame = axis.at(1);
     const along: number[] = [0, 1, 2].map((k: number): number => next.origin[k]! - start.origin[k]!);
     // The plate's own chart point `[u, v]` of its ring at a station and a phase.
-    const ring = (station: number, phase: number): [number, number] => {
+    function ring(station: number, phase: number): [number, number] {
       const frame: IAutoMovieLoftSectionFrame = axis.at(station);
       const p: number[] = AutoMovieEngineLoftChain.point(plate, station, phase);
       const d: number[] = [0, 1, 2].map((k: number): number => p[k]! - frame.origin[k]!);
       return [d[0]! * frame.u[0] + d[1]! * frame.u[1] + d[2]! * frame.u[2], d[0]! * frame.v[0] + d[1]! * frame.v[1] + d[2]! * frame.v[2]];
-    };
+    }
     // How far a point of the figure stands over the plate's upper face, mm, with the plate's chart point under it; null where no
     // upper face stands under or over it (past the plate's ends or its sides).
-    const over = (p: readonly number[]): { gap: number; station: number; phase: number } | null => {
+    function over(p: readonly number[]): ICreateOverResult | null {
       // The station whose section plane holds the point: from its place along the first stretch, by the fixed point of its distance
       // along the course's own direction there, since the course turns past the free edge.
       let station: number = Math.max(from + 1e-6, Math.min(to - 1e-6, [0, 1, 2].reduce((sum: number, k: number): number => sum + (p[k]! - start.origin[k]!) * along[k]!, 0)));
@@ -55,7 +55,7 @@ export namespace AutoMovieHumanNailLoop {
         const ahead: IAutoMovieLoftSectionFrame = axis.at(station + 1e-4);
         const step: number = [0, 1, 2].reduce((sum: number, k: number): number => sum + ((p[k]! - here.origin[k]!) * (ahead.origin[k]! - here.origin[k]!)) / 1e-4, 0);
         station += step;
-        if (!(station > from && station < to - 1e-4)) return null;
+        if (station <= from || station >= to - 1e-4) return null;
       }
       const frame: IAutoMovieLoftSectionFrame = axis.at(station);
       const d: number[] = [0, 1, 2].map((k: number): number => p[k]! - frame.origin[k]!);
@@ -73,15 +73,17 @@ export namespace AutoMovieHumanNailLoop {
         else b = middle;
       }
       return { gap: u - ring(station, (a + b) / 2)[0], station, phase: (a + b) / 2 };
-    };
+    }
     const { centre, semi }: { centre: [number, number]; semi: [number, number] } = nail.outline;
-    const chart = (clock: number, share: number): [number, number] => [Math.min(tip, centre[0] + share * semi[0] * Math.cos(clock)), centre[1] + share * semi[1] * Math.sin(clock)];
+    function chart(clock: number, share: number): [number, number] {
+      return [Math.min(tip, centre[0] + share * semi[0] * Math.cos(clock)), centre[1] + share * semi[1] * Math.sin(clock)];
+    }
     // Inside the curve the skin lies under the plate's face; outside it stands over it, or no face is there.
-    const outside = (clock: number, share: number): boolean => {
+    function outside(clock: number, share: number): boolean {
       const [s, t]: [number, number] = chart(clock, share);
-      const found: { gap: number } | null = over(AutoMovieEngineLoftChain.point(host, s, t));
+      const found: ICreateFound | null = over(AutoMovieEngineLoftChain.point(host, s, t));
       return found === null || found.gap > 0;
-    };
+    }
     const shape: number[] = [];
     for (let k: number = 0; k < count; ++k) {
       const clock: number = (2 * Math.PI * k) / count;
@@ -98,7 +100,7 @@ export namespace AutoMovieHumanNailLoop {
       shape.push(a);
     }
     const [s, t]: [number, number] = chart(0, shape[0]!);
-    const seed: { station: number; phase: number } | null = over(AutoMovieEngineLoftChain.point(host, s, t));
+    const seed: ICreateSeed | null = over(AutoMovieEngineLoftChain.point(host, s, t));
     if (seed === null) throw new Error("nail loop: " + nail.plate.name + "'s curve has no point on the plate at clock 0");
     return {
       centre: [centre[0] / 1000, centre[1]],
@@ -113,4 +115,10 @@ export namespace AutoMovieHumanNailLoop {
    * Phases a plate's ring is scanned at for its side extreme.
    */
   const SCAN: number = 24;
+
+  interface ICreateOverResult { gap: number; station: number; phase: number }
+
+  interface ICreateFound { gap: number }
+
+  interface ICreateSeed { station: number; phase: number }
 }

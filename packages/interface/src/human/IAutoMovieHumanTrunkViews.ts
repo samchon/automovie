@@ -1,4 +1,5 @@
 import type { IAutoMovieViewSection } from "../construction/IAutoMovieViewSection";
+import type { IAutoMovieHumanSectionSite } from "./IAutoMovieHumanSectionSite";
 import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConnection";
 
 /**
@@ -31,13 +32,7 @@ export interface IAutoMovieHumanTrunkViews {
    * point. Its height is the crotch's (ISO 8559-1 5.7.6, the inseam over the
    * lateral malleolus), its forward place on the median line.
    */
-  perineum: {
-    /** Height, mm. */
-    y: number;
-
-    /** Forward place, mm. */
-    x: number;
-  };
+  perineum: IAutoMovieHumanTrunkViews.IPerineum;
 
   /**
    * The sites, by strictly rising height above the perineum, each a knot of
@@ -52,20 +47,7 @@ export interface IAutoMovieHumanTrunkViews {
    * noncolliding heights or the scalar owner refuses. Absent for independently
    * authored standalone views.
    */
-  backProfile?: {
-    /**
-     * Anatomical measurement-site identity, shared by the source law and its
-     * diagnostic rows.
-     */
-    site: string;
-    /** Vertical station in the registered body frame, calibration millimetres. */
-    y: number;
-    /**
-     * Posterior profile's forward coordinate in the body frame, calibration
-     * millimetres.
-     */
-    back: number;
-  }[];
+  backProfile?: IAutoMovieHumanTrunkViews.IBackProfileItem[];
 }
 
 /**
@@ -110,17 +92,35 @@ export namespace IAutoMovieHumanTrunkViews {
      * the site's box, or a sourced conic shoulder value in `(0, 1)` where no
      * tape is taken (`AutoMovieEngineViewSection.ELLIPSE` is the ellipse).
      */
-    fullness:
-      | {
-          /** Closed section tape length, millimetres. */
-          girth: number;
-        }
-      | {
-          /**
-           * Dimensionless native conic shoulder controlling section fullness;
-           * the owning section builder admits its range.
-           */
-          shoulder: number;
-        };
+    fullness: Fullness;
+  }
+
+  export type Fullness =
+    | Omit<IAutoMovieHumanSectionSite.IGirth, "jet">
+    | Omit<IAutoMovieHumanSectionSite.IShoulder, "jet">;
+
+  /** The `perineum` of `IAutoMovieHumanTrunkViews`. */
+  export interface IPerineum {
+    /** Height, mm. */
+    y: number;
+
+    /** Forward place, mm. */
+    x: number;
+  }
+
+  /** One element of `backProfile` of `IAutoMovieHumanTrunkViews`. */
+  export interface IBackProfileItem {
+    /**
+     * Anatomical measurement-site identity, shared by the source law and its
+     * diagnostic rows.
+     */
+    site: string;
+    /** Vertical station in the registered body frame, calibration millimetres. */
+    y: number;
+    /**
+     * Posterior profile's forward coordinate in the body frame, calibration
+     * millimetres.
+     */
+    back: number;
   }
 }

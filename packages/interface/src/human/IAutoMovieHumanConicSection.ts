@@ -36,8 +36,24 @@ export namespace IAutoMovieHumanConicSection {
      * arc, so the wall stood 1.0 to 1.7 mm under the sole and each section
      * fitted alone without it came within 0.4 to 0.85 mm.
      */
-    least?: number | readonly number[];
+    least?: Least | LegacyLeast;
   }
+
+  export type Least = IUniformLeast | IPerArcLeast;
+
+  export interface IUniformLeast {
+    type: "uniform";
+    shoulder: number;
+    shoulders?: never;
+  }
+
+  export interface IPerArcLeast {
+    type: "perArc";
+    shoulders: readonly number[];
+    shoulder?: never;
+  }
+
+  export type LegacyLeast = number | readonly number[];
 
   /** One anchor of a layout. */
   export interface IAnchor {

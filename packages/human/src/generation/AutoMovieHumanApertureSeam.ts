@@ -37,13 +37,13 @@ export namespace AutoMovieHumanApertureSeam {
     across: IAutoMovieHumanApertureSeam.DrawnAcross,
   ): IAutoMovieHumanApertureSpan.IPoint[] {
     const n: number = seam.contact.length - 1;
-    const line = (z: number): number => {
+    function line(z: number): number {
       const u: number = Math.min(1, Math.abs(z) / seam.width) * n;
       const i: number = Math.min(n - 1, Math.floor(u));
       return (
         seam.contact[i]! + (u - i) * (seam.contact[i + 1]! - seam.contact[i]!)
       );
-    };
+    }
     return points.map(
       (
         p: IAutoMovieHumanApertureSpan.IPoint,
@@ -75,7 +75,7 @@ export namespace AutoMovieHumanApertureSeam {
             t,
           );
           const rate: number = (r[1] - line(r[2]) - (q[1] - line(q[2]))) / h;
-          if (!(Math.abs(rate) > 1e-9)) break;
+          if (Math.abs(rate) <= 1e-9) break;
           const next: number = s - miss / rate;
           if (next >= y0 && next <= y1) {
             s = next;

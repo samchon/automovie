@@ -55,14 +55,16 @@ namespace FamilyConicGate {
   /** Compare the two rounds and write the table. */
   export async function main(): Promise<void> {
     const root: string = path.resolve(process.cwd(), "..");
-    const pair = (flag: string): [string, string] => {
+    function pair(flag: string): [string, string] {
       const value: string[] | undefined = process.argv.find((a: string): boolean => a.startsWith(flag + "="))?.slice(flag.length + 1).split(",");
       if (value === undefined || value.length !== 2) throw new Error(flag + "=<accepted>,<new> is required");
       return [value[0]!, value[1]!];
-    };
+    }
     const [figureOld, figureNew]: [string, string] = pair("--figure");
     const [deviationOld, deviationNew]: [string, string] = pair("--deviation");
-    const read = async <X>(...parts: string[]): Promise<X> => JSON.parse(await fs.readFile(path.join(root, "test/.shots", ...parts), "utf8")) as X;
+    async function read<X>(...parts: string[]): Promise<X> {
+      return JSON.parse(await fs.readFile(path.join(root, "test/.shots", ...parts), "utf8")) as X;
+    }
     const note: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--accepted="))?.slice(11);
     const lines: string[] = ["whole-figure gate: accepted figure " + figureOld + " and deviation " + deviationOld + "; new figure " + figureNew + " and deviation " + deviationNew, ""];
     const failures: string[] = [];
@@ -84,7 +86,9 @@ namespace FamilyConicGate {
 
     // The owners: every cell, every owner.
     const [e, f]: { cells: ICell[] }[] = [await read<{ cells: ICell[] }>("family-conic-deviation", deviationOld, "owners.json"), await read<{ cells: ICell[] }>("family-conic-deviation", deviationNew, "owners.json")];
-    const key = (cell: ICell): string => cell.centreMm.join(",");
+    function key(cell: ICell): string {
+      return cell.centreMm.join(",");
+    }
     const accepted: Map<string, ICell> = new Map(e!.cells.map((cell: ICell): [string, ICell] => [key(cell), cell]));
     const fresh: Map<string, ICell> = new Map(f!.cells.map((cell: ICell): [string, ICell] => [key(cell), cell]));
     const rows: string[] = [];

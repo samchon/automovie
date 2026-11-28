@@ -4,6 +4,8 @@ import type {
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
   IAutoMovieViewOutline,
+  IAutoMovieResult,
+  IAutoMovieRootSearch,
 } from "@automovie/interface";
 
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
@@ -33,21 +35,17 @@ export namespace AutoMovieHumanArmBreadth {
           : pole.end === "bottom"
             ? { bottom: pole.station }
             : { top: pole.station };
-    const curve:
-      | IAutoMovieViewOutline.IOutline
-      | IAutoMovieViewOutline.IFailure = AutoMovieEngineViewOutline.create(
-      AutoMovieHumanSiteViewPart.outline(input, quarter),
-      ends,
-    );
-    if ("detail" in curve) return curve.detail;
+    const curveResult: IAutoMovieViewOutline.IResult =
+      AutoMovieEngineViewOutline.create(
+        AutoMovieHumanSiteViewPart.outline(input, quarter),
+        ends,
+      );
+    if (!curveResult.success) return fail(curveResult.detail);
+    const curve: IAutoMovieViewOutline.IOutline = curveResult.value;
     if (
-      !(
-        domain[0] >= curve.domain[0] &&
-        domain[1] <= curve.domain[1] &&
-        domain[1] > domain[0]
-      )
+      domain[0] < curve.domain[0] || domain[1] > curve.domain[1] || domain[1] <= domain[0]
     )
-      return "Deltoid source domain lies outside its original curve";
+      return fail("Deltoid source domain lies outside its original curve");
     const stations: number[] = [
       domain[0],
       domain[1],
@@ -56,18 +54,21 @@ export namespace AutoMovieHumanArmBreadth {
       ),
       ...AutoMovieEngineViewOutline.criticalStations(curve),
     ].filter((s: number): boolean => s >= domain[0] && s <= domain[1]);
+    // The domain's ends lead the stations, so the first reading replaces both.
     let radius: number = -Infinity;
-    let station: number = NaN;
+    let station: number = domain[0];
     for (const s of stations) {
-      const value: number | string = AutoMovieEngineViewOutline.value(curve, s);
-      if (typeof value === "string" || !Number.isFinite(value))
-        return `Nonfinite deltoid source support at ${s}: ${value}`;
+      const sample: ReturnType<typeof AutoMovieEngineViewOutline.value> =
+        AutoMovieEngineViewOutline.value(curve, s);
+      if (!sample.success)
+        return fail(`Deltoid source support at ${s}: ${sample.reason}`);
+      const value: number = sample.value;
       if (sign * value > radius) {
         radius = sign * value;
         station = s;
       }
     }
-    return { radius, station };
+    return { success: true, value: { radius, station } };
   }
 
   /** Solve the fixed source family's public width, then verify the actual residual. */
@@ -77,11 +78,12 @@ export namespace AutoMovieHumanArmBreadth {
     domain: IAutoMovieHumanArmBreadth.Domain,
     breadth: number,
     lateral: number,
-  ): IAutoMovieHumanArmBreadth.IResult | string {
+  ): IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult> {
     const target: number = breadth / 2 - lateral;
-    if (![breadth, lateral, target].every(Number.isFinite) || !(target > 0))
-      return "Bideltoid leaves no positive outward support at the independently placed GH";
-    const family = (scale: number): IAutoMovieHumanSectionSource => ({
+    if (target <= 0)
+      return fail("Bideltoid leaves no positive outward support at the independently placed GH");
+    function family(scale: number): IAutoMovieHumanSectionSource {
+      return ({
       ...input,
       sites: input.sites.map(
         (site: IAutoMovieHumanSectionSite): IAutoMovieHumanSectionSite =>
@@ -98,50 +100,60 @@ export namespace AutoMovieHumanArmBreadth {
             : site,
       ),
     });
-    let failure: string | null = null;
-    const residual = (scale: number): number => {
+    }
+    // A refused support has no residual; its refusal is kept for the caller.
+    let failure: IAutoMovieResult.IFailure | null = null;
+    function residual(scale: number): number | null {
       const support: ReturnType<typeof maximum> = maximum(
         family(scale),
         side,
         domain,
       );
-      if (typeof support === "string") {
+      if (!support.success) {
         failure = support;
-        return NaN;
+        return null;
       }
-      return support.radius - target;
-    };
-    const lower: number = residual(0);
+      return support.value.radius - target;
+    }
+    function refused(): IAutoMovieResult.IFailure {
+      return failure ?? fail("Bideltoid fixed source family lost its support");
+    }
+    const lower: number | null = residual(0);
     let upper: number = 1;
-    let value: number = residual(upper);
+    let value: number | null = residual(upper);
     for (
       let step: number = 0;
-      step < 32 && Number.isFinite(value) && value < 0;
+      step < 32 && value !== null && value < 0;
       step++
     )
       value = residual((upper *= 2));
-    if (
-      failure !== null ||
-      !Number.isFinite(lower) ||
-      !Number.isFinite(value) ||
-      !(lower < 0 && value >= 0)
-    )
-      return (
-        failure ??
-        `Bideltoid fixed source family has no positive sign bracket: ${lower}, ${value}`
+    if (lower === null || value === null) return refused();
+    if (lower >= 0 || value < 0)
+      return fail(
+        `Bideltoid fixed source family has no positive sign bracket: ${lower}, ${value}`,
       );
-    const scale: number | null = AutoMovieEngineIllinois.root(
+    const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
       residual,
       0,
       upper,
       1e-10,
       100,
     );
-    if (scale === null || !Number.isFinite(scale) || !(scale > 0))
-      return "Bideltoid fixed source family has no finite positive multiplier";
-    const error: number = residual(scale);
-    if (failure !== null || !Number.isFinite(error) || Math.abs(error) > 1e-9)
-      return failure ?? `Bideltoid source residual ${error} mm exceeds 1e-9`;
-    return { input: family(scale), scale };
+    if (!found.success && found.type === "evaluation") return refused();
+    if (!found.success || found.value <= 0)
+      return fail("Bideltoid fixed source family has no positive multiplier");
+    const scale: number = found.value;
+    const error: number | null = residual(scale);
+    if (error === null) return refused();
+    if (Math.abs(error) > 1e-9)
+      return fail(`Bideltoid source residual ${error} mm exceeds 1e-9`);
+    return { success: true, value: { input: family(scale), scale } };
   }
+}
+
+/*
+ * A refused deltoid support or fit with its reason.
+ */
+function fail(reason: string): IAutoMovieResult.IFailure {
+  return { success: false, reason };
 }

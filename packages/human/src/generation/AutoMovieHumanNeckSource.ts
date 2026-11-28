@@ -43,15 +43,10 @@ export namespace AutoMovieHumanNeckSource {
     scale: number,
   ): IAutoMovieHumanNeckSource.IOutput {
     if (
-      !(
-        Number.isFinite(scale) &&
-        scale > 0 &&
-        inputs.neck > 0 &&
-        inputs.neckBase.girth > 0
-      )
+      scale <= 0 || inputs.neck <= 0 || inputs.neckBase.girth <= 0
     )
       throw new Error(
-        "A neck source needs positive tapes and a positive finite calibration scale",
+        "A neck source needs positive tapes and a positive calibration scale",
       );
     const prior: IAutoMovieHumanNeckPrior.IPrior =
       AutoMovieHumanNeckPrior.PRIOR;
@@ -96,14 +91,14 @@ export namespace AutoMovieHumanNeckSource {
     const priorPosterior: [number, number, number] = point(top, Math.PI);
     const previous: [number, number, number] = point(rows[last - 1]!, Math.PI);
     const dy: number = priorPosterior[1] - previous[1];
-    if (dy === 0 || !Number.isFinite(dy))
+    if (dy === 0 || Math.abs(dy) === Infinity)
       throw new Error(
-        "The neck's authored posterior endpoint has no finite height secant",
+        "The neck's authored posterior endpoint has no height secant",
       );
     const cervicaleX: number = inputs.neckBase.cervicaleOrigin * scale;
     const translationX: number = cervicaleX - priorPosterior[0];
-    if (![cervicaleX, translationX].every(Number.isFinite))
-      throw new Error("The local neck prior has no finite common C7 frame map");
+    if (![cervicaleX, translationX].every((value: number): boolean => Math.abs(value) !== Infinity))
+      throw new Error("The local neck prior has no common C7 frame map");
 
     // One rigid generating-frame map registers the local prior before any
 

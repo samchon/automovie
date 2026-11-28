@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanDigitWalk } from "./IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanSectionSource } from "./IAutoMovieHumanSectionSource";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
+import type { IAutoMovieHumanSourceRealization } from "./IAutoMovieHumanSourceRealization";
 import type { IAutoMovieHumanToeVertical } from "./IAutoMovieHumanToeVertical";
 
 /**
@@ -81,6 +82,24 @@ export namespace IAutoMovieHumanToePart {
      * signed radial curves.
      */
     origin: IAutoMovieViewParallelAxis.IOrigin;
+  }
+
+  /** A prepared toe source, or the realization that refused it. */
+  export type ISourceResult = ISourceSuccess | ISourceFailure;
+
+  /** A prepared toe source. */
+  export interface ISourceSuccess extends ISource {
+    /** Discriminator of a prepared source. */
+    success: true;
+  }
+
+  /** A refused toe source with its realization diagnostics. */
+  export interface ISourceFailure extends IAutoMovieHumanSourceRealization {
+    /** Discriminator of a refused source. */
+    success: false;
+    part: null;
+    loft: null;
+    view: null;
   }
 
   /**

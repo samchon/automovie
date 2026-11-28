@@ -170,11 +170,11 @@ export namespace AutoMovieHumanF1NativeSites {
     const trunkLength: number = Runs.length(trunk.centres);
     const foot0: AutoMovieVector3Tuple = [...trunkAxis.at(0).origin] as AutoMovieVector3Tuple;
     const tangent: AutoMovieVector3Tuple = F.unit(F.sub([...trunkAxis.at(trunkLength).origin] as AutoMovieVector3Tuple, foot0));
-    const origin = (name: string): number => {
+    function origin(name: string): number {
       const found: IAutoMovieHumanSegmentFrame | undefined = input.frames.get(name);
       if (found === undefined) throw new Error("native sites need the segment frame " + name);
       return F.dot(F.sub(found.origin, foot0), tangent);
-    };
+    }
     return {
       trunk: [0, origin("pelvis"), origin("thorax"), origin("head"), trunkLength],
       arm: Runs.joints(arm.centres, arm.halves),
@@ -200,11 +200,11 @@ export namespace AutoMovieHumanF1NativeSites {
     const { trunk, arm, hand, leg } = input.body;
     const ends: number[] = runs(input).trunk;
     const read: (s: number) => number[] = H.reader(trunk);
-    const reach = (s: number): number => {
-      if (!(s >= trunk.knots[0]! && s <= trunk.knots.at(-1)!)) return 0;
+    function reach(s: number): number {
+      if (s < trunk.knots[0]! || s > trunk.knots.at(-1)!) return 0;
       const chain: IAutoMovieHumanConicSection.IChain = S.resolve(read(s), trunk.layout);
       return chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
-    };
+    }
     return {
       trunk: [1, 2, 3].map((k: number): number => Math.min(reach(ends[k]!), (ends[k]! - ends[k - 1]!) / 2, (ends[k + 1]! - ends[k]!) / 2)),
       arm: [...arm.halves],
@@ -229,8 +229,9 @@ export namespace AutoMovieHumanF1NativeSites {
    */
   export function maps(reference: ISites, person: IInput): Record<keyof ISites["runs"], Runs.IMap> {
     const own: ISites["runs"] = runs(person);
-    const map = (course: keyof ISites["runs"]): Runs.IMap =>
-      Runs.smooth(reference.runs[course], own[course], reference.windows?.[course] ?? reference.runs[course].slice(2).map((): number => 0));
+    function map(course: keyof ISites["runs"]): Runs.IMap {
+      return Runs.smooth(reference.runs[course], own[course], reference.windows?.[course] ?? reference.runs[course].slice(2).map((): number => 0));
+    }
     return { trunk: map("trunk"), arm: map("arm"), hand: map("hand"), leg: map("leg") };
   }
 
@@ -246,14 +247,18 @@ export namespace AutoMovieHumanF1NativeSites {
    */
   export function evaluate(input: IInput): ISites {
     const { trunk, arm, hand, leg, breast } = input.body;
-    const point = (name: string): AutoMovieVector3Tuple => input.point(name);
+    function point(name: string): AutoMovieVector3Tuple {
+      return input.point(name);
+    }
 
     // The trunk course is straight: a point's station is its projection on the course from its first centre.
     const trunkAxis: IAutoMovieViewAxis.IAxis = H.axis(trunk);
     const trunkLength: number = Runs.length(trunk.centres);
     const foot0: AutoMovieVector3Tuple = [...trunkAxis.at(0).origin] as AutoMovieVector3Tuple;
     const tangent: AutoMovieVector3Tuple = F.unit(F.sub([...trunkAxis.at(trunkLength).origin] as AutoMovieVector3Tuple, foot0));
-    const trunkStation = (p: AutoMovieVector3Tuple): number => F.dot(F.sub(p, foot0), tangent);
+    function trunkStation(p: AutoMovieVector3Tuple): number {
+      return F.dot(F.sub(p, foot0), tangent);
+    }
     const courses: ISites["runs"] = runs(input);
     const trunkRuns: number[] = courses.trunk;
     const armRuns: number[] = courses.arm;
@@ -261,12 +266,12 @@ export namespace AutoMovieHumanF1NativeSites {
     const armAxis: IAutoMovieViewAxis.IAxis = H.axis(arm);
     const handAxis: IAutoMovieViewAxis.IAxis = H.axis(hand);
     const legAxis: IAutoMovieViewAxis.IAxis = H.axis(leg);
-    const site = (family: ISite["family"], station: number, definition: string, basis: ISite["basis"]): ISite => {
+    function site(family: ISite["family"], station: number, definition: string, basis: ISite["basis"]): ISite {
       const ends: number[] = courses[family];
       const names: readonly string[] = AutoMovieHumanF1NativeSitesData.ENDS[family];
       const { run, tau } = Runs.place(station, ends);
       return { family, station, definition, basis, run: { from: names[run]!, to: names[run + 1]!, index: run, tau }, segment: AutoMovieHumanF1NativeSitesData.SEGMENTS[family][run]! };
-    };
+    }
 
     // ISO 8559-1 5.3.13 hip level, the buttocks' greatest posterior projection: the largest bare posterior reach of the trunk's side
     // outline from its first knot up to midway between the hip centres' midpoint and suprasternale (above it the back's kyphosis and
@@ -274,10 +279,12 @@ export namespace AutoMovieHumanF1NativeSites {
     const trunkSource: ReturnType<typeof AutoMovieEngineLoftViewSource.create> = AutoMovieEngineLoftViewSource.create(H.source(trunk));
     if (trunkSource === null || trunkSource.source === null) throw new Error("native sites need the trunk's bare source");
     const bare = trunkSource.source;
-    const posterior = (s: number): number => {
-      const values = AutoMovieEngineLoftViewRead.values(bare, s);
-      return typeof values === "string" ? NaN : values.extents[2]!;
-    };
+    // Null where the bare source has no section at the station.
+    function posterior(s: number): number | null {
+      const values: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
+        AutoMovieEngineLoftViewRead.values(bare, s);
+      return !values.success ? null : values.value.extents[2]!;
+    }
     const hip: number = Runs.extreme(posterior, trunk.knots[0]!, (trunkRuns[1]! + trunkRuns[2]!) / 2, AutoMovieHumanF1NativeSitesData.STEP_MM, 1);
 
     // ANSUR II omphalion, the centre of the navel: the pit of the `trunk.navel` net, the net that draws the umbilicus. The net is its own
@@ -316,11 +323,12 @@ export namespace AutoMovieHumanF1NativeSites {
     const bust: number = trunkStation(apex!);
 
     // The limbs: ANSUR II and ISO 8559-1 girth sites by their landmarks (the limb law's `sites`).
-    const girth = (family: IAutoMovieHumanConicLoft.IFamily): ((s: number) => number) => {
+    // Each reader yields null where the family's section is faulted.
+    function girth(family: IAutoMovieHumanConicLoft.IFamily): ((s: number) => number | null) {
       const read: (s: number) => number[] = H.reader(family);
-      return (s: number): number => {
+      return (s: number): number | null => {
         const section: IAutoMovieViewChain.ISection = S.chain(read(s), family.layout);
-        if (section.fault !== null) return NaN;
+        if (section.fault !== null) return null;
         let total: number = 0;
         let previous: [number, number] | null = null;
         let first: [number, number] | null = null;
@@ -334,12 +342,12 @@ export namespace AutoMovieHumanF1NativeSites {
         }
         return total + Math.hypot(first![0] - previous![0], first![1] - previous![1]);
       };
-    };
+    }
     const armLength: number = armRuns.at(-1)!;
     const handLength: number = courses.hand.at(-1)!;
     const legLength: number = legRuns.at(-1)!;
-    const armGirth = girth(arm);
-    const legGirth = girth(leg);
+    const armGirth: (s: number) => number | null = girth(arm);
+    const legGirth: (s: number) => number | null = girth(leg);
     const crotchHeight: number = trunkAxis.at(trunk.knots[0]!).origin[1]!;
     let thigh: number = 0;
     while (thigh < legRuns[1]! && legAxis.at(thigh).origin[1]! > crotchHeight) thigh += 0.25;
@@ -348,11 +356,13 @@ export namespace AutoMovieHumanF1NativeSites {
     // phalanx), so the site is the station of the digit's course at its second centre, the first joint along it past its root. A digit's
     // first knot, where the caliper stood before, is where its fitted skin begins: no joint, and inside the palm's or the foot's envelope
     // once a digit's family starts at its root joint.
-    const digit = (family: IAutoMovieHumanConicLoft.IFamily, what: string): IDigitSite => ({
+    function digit(family: IAutoMovieHumanConicLoft.IFamily, what: string): IDigitSite {
+      return ({
       family: family.name,
       station: Runs.joints(family.centres, family.halves)[1]!,
       definition: what,
     });
+    }
 
     return {
       runs: courses,
@@ -402,13 +412,14 @@ export namespace AutoMovieHumanF1NativeSites {
   export function carry(reference: ISites, person: IInput): ISites {
     const own: ISites["runs"] = runs(person);
     const forward: Record<keyof ISites["runs"], Runs.IMap> = maps(reference, person);
-    const moved = <K extends string>(group: Record<K, ISite>): Record<K, ISite> =>
-      Object.fromEntries(
+    function moved<K extends string>(group: Record<K, ISite>): Record<K, ISite> {
+      return Object.fromEntries(
         (Object.entries(group) as [K, ISite][]).map(([key, value]: [K, ISite]): [K, ISite] => [
           key,
           { ...value, station: forward[value.family](value.station) },
         ]),
       ) as Record<K, ISite>;
+    }
     return {
       runs: own,
       windows: windows(person),

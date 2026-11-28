@@ -121,12 +121,7 @@ export namespace IAutoMovieHumanBodyLane {
     /** Arm site laws in proximal-to-distal order. */
     sites: IAutoMovieHumanArmWalk.ISiteLaw[];
     /** Elbow and wrist physical turn-window lengths, millimetres. */
-    joints: {
-      /** Full elbow depth defining its C2 turn-window length, millimetres. */
-      elbow: number;
-      /** Full wrist depth defining its C2 turn-window length, millimetres. */
-      wrist: number;
-    };
+    joints: ISideArmJoints;
     /**
      * Physical station and phase interval of this limb's shared fold with the
      * trunk.
@@ -170,6 +165,8 @@ export namespace IAutoMovieHumanBodyLane {
 
   /** A digit's input and its web's fold. */
   export interface IDigit {
+    type: "digit";
+    toe?: never;
     /**
      * Same prepared original consumed by both the selected reader and
      * production raw loft.
@@ -194,6 +191,8 @@ export namespace IAutoMovieHumanBodyLane {
    * The definition caller owns the record and its source input.
    */
   export interface IToe {
+    type: "toe";
+    digit?: never;
     /**
      * Same final fixed-chart original consumed by production and selected
      * readers.
@@ -281,5 +280,13 @@ export namespace IAutoMovieHumanBodyLane {
      * from the final tree.
      */
     sources: IAutoMovieHumanNamedSource[];
+  }
+
+  /** The `joints` of `ISideArm`. */
+  export interface ISideArmJoints {
+    /** Full elbow depth defining its C2 turn-window length, millimetres. */
+    elbow: number;
+    /** Full wrist depth defining its C2 turn-window length, millimetres. */
+    wrist: number;
   }
 }

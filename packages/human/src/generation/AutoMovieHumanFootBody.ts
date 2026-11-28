@@ -8,6 +8,7 @@ import type {
   IAutoMovieHumanLimbFrame,
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootArc } from "./AutoMovieHumanFootArc";
@@ -45,7 +46,7 @@ export namespace AutoMovieHumanFootBody {
     // A broken contract degrades and is recorded once per kind and place.
     const sink: IAutoMovieLoftContract.IDiagnostic[] = input.diagnostics ?? [];
     const recorded: Set<string> = new Set();
-    const record = (contract: string, detail: string): void => {
+    function record(contract: string, detail: string): void {
       if (recorded.has(detail)) return;
       recorded.add(detail);
       sink.push({
@@ -54,27 +55,28 @@ export namespace AutoMovieHumanFootBody {
         contract,
         detail,
       });
-    };
+    }
 
     // The section at a station, or why its premise fails there.
-    const attempt = (
+    function attempt(
       station: number,
       force: boolean,
-    ): IAutoMovieHumanFootBody.ISection | string => {
+    ): IAutoMovieResult<IAutoMovieHumanFootBody.ISection> {
       const frame: IAutoMovieLoftSectionFrame = AutoMovieHumanFootFan.plane(
         line,
         station,
       );
-      const local = (p: AutoMovieVector3Tuple): Vec2 => {
+      function local(p: AutoMovieVector3Tuple): Vec2 {
         const r: AutoMovieVector3Tuple = G.sub(p, line.origin);
 
         return [G.dot(r, frame.v), G.dot(r, frame.u)];
-      };
-      const world = (q: Vec2): AutoMovieVector3Tuple =>
-        G.plus(
+      }
+      function world(q: Vec2): AutoMovieVector3Tuple {
+        return G.plus(
           line.origin,
           G.plus(G.scale(frame.v, q[0]), G.scale(frame.u, q[1])),
         );
+      }
       const C: Vec2 = local(
         AutoMovieHumanFootGuide.at(guides.crest, line, station),
       );
@@ -104,14 +106,16 @@ export namespace AutoMovieHumanFootBody {
         Em[1] < M[1] &&
         M[1] < C[1];
       if (!ordered && !force)
-        return (
-          `guide points out of order at station ${station.toFixed(3)}: ` +
-          [C, X, El, Em, M]
-            .map(
-              (q: Vec2): string => `(${q[0].toFixed(1)}, ${q[1].toFixed(1)})`,
-            )
-            .join(" ")
-        );
+        return {
+          success: false,
+          reason:
+            `guide points out of order at station ${station.toFixed(3)}: ` +
+            [C, X, El, Em, M]
+              .map(
+                (q: Vec2): string => `(${q[0].toFixed(1)}, ${q[1].toFixed(1)})`,
+              )
+              .join(" "),
+        };
 
       // The guides' jets: what both arcs meeting at each point copy.
       const jets: IAutoMovieHumanFootSectionJets.IJets =
@@ -141,7 +145,7 @@ export namespace AutoMovieHumanFootBody {
             ),
         );
 
-      return {
+      return { success: true, value: {
         ring: Array.from(
           { length: ORDER },
           (_: unknown, m: number): AutoMovieVector3Tuple =>
@@ -154,44 +158,48 @@ export namespace AutoMovieHumanFootBody {
 
         // The upper boundary (medial point, crest, lateral point) and the
         // lower one are graphs over the across coordinate.
-        pinches: (v: number): { dorsal: number; plantar: number } => ({
+        pinches: (v: number): IOfPinchesResult => ({
           dorsal: sectors.find(v, v >= C[0] ? [0] : [4]),
           plantar: sectors.find(v, [1, 2, 3]),
         }),
-      };
-    };
+      } };
+    }
 
     // A section whose guide points fall out of order degrades to the
     // nearest station, searched outward, whose points stand in order; with
     // none, the pieces are drawn on the points as they stand.
-    const section = (station: number): IAutoMovieHumanFootBody.ISection => {
-      const own: IAutoMovieHumanFootBody.ISection | string = attempt(
+    function section(station: number): IAutoMovieHumanFootBody.ISection {
+      const own: IAutoMovieResult<IAutoMovieHumanFootBody.ISection> = attempt(
         station,
         false,
       );
-      if (typeof own !== "string") return own;
+      if (own.success) return own.value;
       const step: number = line.end / SEARCH_STEPS;
       for (let k: number = 1; k <= SEARCH_STEPS; k++)
         for (const s of [station - k * step, station + k * step]) {
           if (s < 0 || s > line.end) continue;
-          const near: IAutoMovieHumanFootBody.ISection | string = attempt(
+          const near: IAutoMovieResult<IAutoMovieHumanFootBody.ISection> = attempt(
             s,
             false,
           );
-          if (typeof near !== "string") {
+          if (near.success) {
             record(
               "the five guide points stand in the section's order",
-              `${own}; read at station ${s.toFixed(3)}`,
+              `${own.reason}; read at station ${s.toFixed(3)}`,
             );
-            return near;
+            return near.value;
           }
         }
       record(
         "the five guide points stand in the section's order",
-        `${own}; no station in order`,
+        `${own.reason}; no station in order`,
       );
-      return attempt(station, true) as IAutoMovieHumanFootBody.ISection;
-    };
+      // A forced attempt draws the pieces on the points as they stand.
+      const forced: IAutoMovieResult<IAutoMovieHumanFootBody.ISection> =
+        attempt(station, true);
+      if (!forced.success) throw new Error(forced.reason);
+      return forced.value;
+    }
     const stations: number[] = [
       ...Array.from(
         { length: YAW_LAYERS },
@@ -223,6 +231,8 @@ export namespace AutoMovieHumanFootBody {
       },
     };
   }
+
+  interface IOfPinchesResult { dorsal: number; plantar: number }
 }
 
 type Vec2 = AutoMovieVector2Tuple;

@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieHumanSectionSource } from "./IAutoMovieHumanSectionSource";
 
 /**
@@ -26,15 +27,16 @@ export namespace IAutoMovieHumanArmBreadth {
 
   /**
    * Maximum outward deltoid support with its attaining station, both
-   * millimetres; a string is the source admission or nonfinite-support refusal.
-   * Read the selected source's outward support using the common scalar owner.
+   * millimetres, or the source admission failure. Read the selected source's
+   * outward support using the common scalar owner.
    */
-  export type IMaximumResult =
-    | {
-        /** Largest outward deltoid support from the arm axis, millimetres. */
-        radius: number;
-        /** Arm-axis station attaining that outward support, millimetres. */
-        station: number;
-      }
-    | string;
+  export type IMaximumResult = IAutoMovieResult<IMaximum>;
+
+  /** The largest outward deltoid support and where it is attained. */
+  export interface IMaximum {
+    /** Largest outward deltoid support from the arm axis, millimetres. */
+    radius: number;
+    /** Arm-axis station attaining that outward support, millimetres. */
+    station: number;
+  }
 }

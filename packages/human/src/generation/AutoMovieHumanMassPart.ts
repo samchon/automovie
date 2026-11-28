@@ -104,21 +104,21 @@ export namespace AutoMovieHumanMassPart {
 
     // The frame at the centre: the axis along the host's outward normal (levelled
     // where the caller asks) and the caller's up.
-    const j: IAutoMovieSolidSurface.IJet | string | undefined =
-      input.originalSource === undefined
-        ? input.host?.jet(input.centre[0], input.centre[1])
-        : AutoMovieEngineConstruction.loftViewWorldJet(
-            input.originalSource.source,
-            input.originalSource.part.axis,
-            input.centre[0],
-            input.centre[1],
-          );
-    if (j === undefined || typeof j === "string")
-      return fail(
-        typeof j === "string"
-          ? j
-          : "The mass has no actual parent world2 reader",
+    let j: IAutoMovieSolidSurface.IJet;
+    if (input.originalSource === undefined) {
+      const host = input.host?.jet(input.centre[0], input.centre[1]);
+      if (host === undefined) return fail("The mass has no actual parent world2 reader");
+      j = host;
+    } else {
+      const original = AutoMovieEngineConstruction.loftViewWorldJet(
+        input.originalSource.source,
+        input.originalSource.part.axis,
+        input.centre[0],
+        input.centre[1],
       );
+      if (!original.success) return fail(original.reason);
+      j = original.value;
+    }
     const orientation: 1 | -1 | undefined =
       input.originalSource?.orientation ?? input.host?.orientation;
     if (orientation === undefined)
@@ -136,11 +136,9 @@ export namespace AutoMovieHumanMassPart {
           ? unit([normal[0], 0, normal[2]])
           : normal;
     if (levelled === null)
-      return fail("the requested mass axis has no finite nonzero direction");
+      return fail("the requested mass axis has no nonzero direction");
     const n: AutoMovieVector3Tuple = levelled;
     const origin: AutoMovieVector3Tuple = input.sourceFrame?.origin ?? j.p;
-    if (!origin.every(Number.isFinite))
-      return fail("the source wall origin is not finite");
     const u: AutoMovieVector3Tuple | null = unit(
       sub(input.up, scale(n, dot(input.up, n))),
     );
@@ -148,7 +146,7 @@ export namespace AutoMovieHumanMassPart {
       return fail("the up direction lies along the host's normal");
     const v: AutoMovieVector3Tuple = cross(u, n);
     const lean: number = dot(v, input.lateral);
-    if (lean === 0 || !Number.isFinite(lean))
+    if (lean === 0)
       return fail(
         "the lateral direction lies square to the footprint's plane across",
       );
@@ -160,7 +158,7 @@ export namespace AutoMovieHumanMassPart {
     }
     const footprint: [number, number, number, number] = chart(input.footprint);
     if (
-      !(input.amplitude > 0) ||
+      input.amplitude <= 0 ||
       !input.footprint.every((e: number): boolean => e > 0)
     )
       return fail(
@@ -170,8 +168,8 @@ export namespace AutoMovieHumanMassPart {
       const p: IAutoMovieHumanMassPart.IInput["profile"][number] =
         input.profile[k]!;
       if (
-        !(p.at > 0 && p.at < 1) ||
-        (k > 0 && !(p.at > input.profile[k - 1]!.at)) ||
+        p.at <= 0 || p.at >= 1 ||
+        (k > 0 && p.at <= input.profile[k - 1]!.at) ||
         !p.shares.every((s: number): boolean => s > 0 && s <= 1)
       )
         return fail(
@@ -188,13 +186,13 @@ export namespace AutoMovieHumanMassPart {
     // [[E, F], [F, G]] (a, b) = (d . S_u, d . S_v), and
     // kappa = N . S_dd / |S_d|^2 along it.
     const facing: number = dot(n, normal);
-    if (!(facing > 0))
+    if (facing <= 0)
       return fail("the axis turns away from the host's outward side");
     const E: number = dot(j.u, j.u);
     const F: number = dot(j.u, j.v);
     const G: number = dot(j.v, j.v);
     const det: number = E * G - F * F;
-    if (!(det > 0))
+    if (det <= 0)
       return fail(
         `the host's first fundamental form is singular at [${input.centre.join(", ")}]`,
       );
@@ -220,7 +218,7 @@ export namespace AutoMovieHumanMassPart {
             0,
             (footprint[q]! * dot(d, normal)) / facing,
           );
-          if (!(kappa > 0)) return tilt;
+          if (kappa <= 0) return tilt;
           const R: number = 1 / kappa;
           const e: number = Math.min(footprint[q]!, R);
           return tilt + R - Math.sqrt(R * R - e * e);
@@ -247,13 +245,13 @@ export namespace AutoMovieHumanMassPart {
         site: "embedded",
         station: 0,
         edges: edges([1, 1, 1, 1]),
-        fullness: { shoulder: input.shoulder },
+        fullness: { type: "shoulder", shoulder: input.shoulder },
       },
       {
         site: "footprint",
         station: embed,
         edges: edges([1, 1, 1, 1]),
-        fullness: { shoulder: input.shoulder },
+        fullness: { type: "shoulder", shoulder: input.shoulder },
       },
       ...input.profile.map(
         (
@@ -263,7 +261,7 @@ export namespace AutoMovieHumanMassPart {
           site: `profile ${k}`,
           station: embed + p.at * input.amplitude,
           edges: edges(p.shares),
-          fullness: { shoulder: input.shoulder },
+          fullness: { type: "shoulder", shoulder: input.shoulder },
         }),
       ),
     ];

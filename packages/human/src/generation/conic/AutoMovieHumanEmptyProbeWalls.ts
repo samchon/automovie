@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewChain } from "@automovie/engine";
+import { AutoMovieEngineGeometry, AutoMovieEngineViewChain } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -160,14 +160,15 @@ export namespace AutoMovieHumanEmptyProbeWalls {
     const frame: IAutoMovieLoftSectionFrame = side.wall.axis.at(station);
     const toward: number[] = sub(target, frame.origin);
     const phi: number = Math.atan2(dot(toward, frame.v), dot(toward, frame.u));
-    const radius: number = AutoMovieEngineViewChain.radius(
+    const at: IAutoMovieViewChain.IRead | null = AutoMovieEngineViewChain.read(
       side.wall.section(station),
       phi,
     );
-    if (!Number.isFinite(radius))
+    if (at === null)
       throw new Error(
         `empty probes: ${side.wall.family.name}'s section at ${station} mm has no wall at phase ${phi}`,
       );
+    const radius: number = Math.hypot(...at.point);
     return [0, 1, 2].map(
       (c: number): number =>
         frame.origin[c]! +
@@ -188,7 +189,7 @@ export namespace AutoMovieHumanEmptyProbeWalls {
       );
       return (Math.max(...values) - Math.min(...values)) / 2;
     });
-    return Math.PI * (3 * (a! + b!) - Math.sqrt((3 * a! + b!) * (a! + 3 * b!)));
+    return AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a!, b!);
   }
 
   /*
@@ -225,7 +226,7 @@ export namespace AutoMovieHumanEmptyProbeWalls {
       Math.min(last, best + 1),
     ];
     let [flo, fhi]: [number, number] = [slope(lo), slope(hi)];
-    if (!(flo <= 0 && fhi >= 0)) return best;
+    if (flo > 0 || fhi < 0) return best;
     for (let k: number = 0; k < 100 && hi - lo > 1e-12; ++k) {
       const s: number =
         fhi === flo ? (lo + hi) / 2 : lo - (flo * (hi - lo)) / (fhi - flo);

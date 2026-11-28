@@ -66,10 +66,10 @@ export namespace AutoMovieHumanConicRecentre {
 
     // The two families must read the same chain: admit both at every knot and halfway between neighbours.
     const stations: number[] = knots.flatMap((s: number, m: number): number[] => (m === 0 ? [s] : [(knots[m - 1]! + s) / 2, s]));
-    const read = (rows: readonly (readonly number[])[]): ((s: number) => number[]) => {
+    function read(rows: readonly (readonly number[])[]): ((s: number) => number[]) {
       const fields: IAutoMovieNaturalCubicSpline[] = rows.map((row: readonly number[]): IAutoMovieNaturalCubicSpline => spline(knots, row));
       return (s: number): number[] => fields.map((field: IAutoMovieNaturalCubicSpline): number => AutoMovieEngineNaturalSpline.evaluate(field, s));
-    };
+    }
     const [before, after] = [read(family.values), read(values)];
     const [cu, cv] = [spline(knots, line.u), spline(knots, line.v)];
     for (const s of stations) {
@@ -108,15 +108,16 @@ export namespace AutoMovieHumanConicRecentre {
   export function axis(base: IAutoMovieViewAxis.IAxis, knots: readonly number[], line: IAutoMovieHumanConicRecentre.ILine): IAutoMovieViewAxis.IAxis {
     const [cu, cv] = [spline(knots, line.u), spline(knots, line.v)];
     type V = [number, number, number];
-    const mix = (terms: readonly (readonly [number, readonly number[]])[]): V =>
-      [0, 1, 2].map((c: number): number => terms.reduce((sum: number, [k, vector]: readonly [number, readonly number[]]): number => sum + k * vector[c]!, 0)) as V;
-    const at = (station: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> => {
+    function mix(terms: readonly (readonly [number, readonly number[]])[]): V {
+      return [0, 1, 2].map((c: number): number => terms.reduce((sum: number, [k, vector]: readonly [number, readonly number[]]): number => sum + k * vector[c]!, 0)) as V;
+    }
+    function at(station: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> {
       const frame: ReturnType<IAutoMovieViewAxis.IAxis["at"]> = base.at(station);
       return {
         ...frame,
         origin: mix([[1, frame.origin], [AutoMovieEngineNaturalSpline.evaluate(cu, station), frame.u], [AutoMovieEngineNaturalSpline.evaluate(cv, station), frame.v]]),
       };
-    };
+    }
     if (base.jet === undefined) return { at };
     return {
       at,
@@ -162,5 +163,7 @@ export namespace AutoMovieHumanConicRecentre {
     return angle < 0 ? angle + 2 * Math.PI : angle;
   }
 
-  const spline = (knots: readonly number[], values: readonly number[]): IAutoMovieNaturalCubicSpline => AutoMovieEngineNaturalSpline.create(knots, values);
+  function spline(knots: readonly number[], values: readonly number[]): IAutoMovieNaturalCubicSpline {
+    return AutoMovieEngineNaturalSpline.create(knots, values);
+  }
 }

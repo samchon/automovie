@@ -153,7 +153,7 @@ export namespace AutoMovieHumanHeadNeckBaseTrial {
       const b: IAutoMovieViewPart.IKnot = height.knots[i + 1]!;
       for (const knot of radius.knots) {
         const y: number = knot.station;
-        if (!(y > Math.min(a.value, b.value) && y < Math.max(a.value, b.value)))
+        if (y <= Math.min(a.value, b.value) || y >= Math.max(a.value, b.value))
           continue;
         let lo: number = a.station;
         let hi: number = b.station;
@@ -263,11 +263,11 @@ export namespace AutoMovieHumanHeadNeckBaseTrial {
 function prepareScalar(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieViewOutline.IOutline {
-  const prepared: ReturnType<typeof AutoMovieEngineViewOutline.create> =
+  const preparedResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(outline);
-  if ("detail" in prepared)
-    throw new Error("Neck original source: " + prepared.detail);
-  return prepared;
+  if (!preparedResult.success)
+    throw new Error("Neck original source: " + preparedResult.detail);
+  return preparedResult.value;
 }
 
 /*
@@ -277,9 +277,9 @@ function read(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const result: ReturnType<typeof AutoMovieEngineViewOutline.at> =
-    AutoMovieEngineViewOutline.at(outline, station);
-  if (typeof result === "string") throw new Error(result);
+  const outcome = AutoMovieEngineViewOutline.at(outline, station);
+  if (!outcome.success) throw new Error(outcome.reason);
+  const result = outcome.value;
   if (result.stationJet === null)
     throw new Error("Neck original course has no regular derivative");
   return result;

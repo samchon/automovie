@@ -107,15 +107,25 @@ namespace FamilyConicNail {
   /** Turn at a mesh vertex that is listed as a fold, degrees, concave. */
   const FOLD: number = 8;
 
-  const sub = (a: readonly number[], b: readonly number[]): V => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const neg = (a: V): V => [-a[0], -a[1], -a[2]];
-  const unit = (a: readonly number[]): V => {
+  function sub(a: readonly number[], b: readonly number[]): V {
+    return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  }
+  function dot(a: readonly number[], b: readonly number[]): number {
+    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  }
+  function cross(a: V, b: V): V {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function neg(a: V): V {
+    return [-a[0], -a[1], -a[2]];
+  }
+  function unit(a: readonly number[]): V {
     const n: number = Math.hypot(a[0]!, a[1]!, a[2]!);
     return [a[0]! / n, a[1]! / n, a[2]! / n];
-  };
-  const round = (x: number, digits: number = 2): number => Math.round(x * 10 ** digits) / 10 ** digits;
+  }
+  function round(x: number, digits: number = 2): number {
+    return Math.round(x * 10 ** digits) / 10 ** digits;
+  }
 
   /** Distance from a chart point to a closed polygon's boundary, mm. */
   function distance(p: C.P, polygon: readonly C.P[]): number {
@@ -221,10 +231,10 @@ namespace FamilyConicNail {
     if (end === null || share === undefined) throw new Error("no tip or no dome share for " + family.name);
     const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(family);
     const last: number = family.knots.at(-1)!;
-    const reach = (s: number): number => {
+    function reach(s: number): number {
       const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanConicSection.resolve(read(Math.min(s, last)), family.layout);
       return chain.guides.reduce((sum: number, g: number, q: number): number => sum + Math.abs(chain.input.points[g]![q % 2]!), 0) / 4;
-    };
+    }
     const start: AutoMovieHumanTipDome.IStart = AutoMovieHumanTipDome.start(reach, end.tip, share, family.knots[1]!);
     return { family: { ...family, tips: [family.tips?.[0] ?? null, { ...end, from: Math.min(start.from, last) }] }, was: end.from, start };
   }
@@ -355,15 +365,18 @@ namespace FamilyConicNail {
       // The realized skin read in the nail's own frame: the median cut and the section midway along the visible plate.
       const lateral: V = cross(frame.distal, frame.dorsal);
       const mm: IAutoMovieMillimeterMesh = { positions: mesh.positions.map((x: number): number => x * 1000), indices: mesh.indices };
-      const cut = (which: IAutoMovieMillimeterMesh, origin: V, u: V, v: V): number[][][] =>
-        R.chains(which, { origin, u, v })
+      function cut(which: IAutoMovieMillimeterMesh, origin: V, u: V, v: V): number[][][] {
+        return R.chains(which, { origin, u, v })
           .map((piece: { points: C.P[]; closed: boolean }): number[][] => {
             const turn: number[] = turns(piece.points, piece.closed);
             return piece.points.map((p: C.P, i: number): number[] => [round(p[0]), round(p[1]), round(turn[i]!, 0)]);
           })
           .filter((piece: number[][]): boolean => piece.length > 2);
+      }
       const [fold, edge]: [number, number] = readings.span;
-      const clip = (pieces: number[][][], a: number, b: number, low: number): number[][][] => pieces.map((piece: number[][]): number[][] => piece.filter((p: number[]): boolean => p[0]! > a && p[0]! < b && p[1]! > low)).filter((piece: number[][]): boolean => piece.length > 2);
+      function clip(pieces: number[][][], a: number, b: number, low: number): number[][][] {
+        return pieces.map((piece: number[][]): number[][] => piece.filter((p: number[]): boolean => p[0]! > a && p[0]! < b && p[1]! > low)).filter((piece: number[][]): boolean => piece.length > 2);
+      }
       const middle: V = [0, 1, 2].map((k: number): number => frame.origin[k]! + frame.distal[k]! * ((fold + edge) / 2)) as V;
       row.median = { generated: clip(cut(mm, frame.origin, frame.distal, frame.dorsal), fold - 3, edge + 2, -1), reference: clip(cut(source.body, frame.origin, frame.distal, frame.dorsal), fold - 3, edge + 2, -1) };
       row.section = { generated: clip(cut(mm, middle, lateral, frame.dorsal), -readings.width, readings.width, -1), reference: clip(cut(source.body, middle, lateral, frame.dorsal), -readings.width, readings.width, -1) };
@@ -380,7 +393,7 @@ namespace FamilyConicNail {
         row.figureThrown = error instanceof Error ? error.message : String(error);
       }
       row.figureVertices = figured === null ? null : figured.positions.length / 3;
-      const keep = (positions: ArrayLike<number>, indices: ArrayLike<number>, scale: number): number[] => {
+      function keep(positions: ArrayLike<number>, indices: ArrayLike<number>, scale: number): number[] {
         const kept: number[] = [];
         for (let t: number = 0; t < indices.length; t += 3)
           if (
@@ -391,7 +404,7 @@ namespace FamilyConicNail {
           )
             kept.push(indices[t]!, indices[t + 1]!, indices[t + 2]!);
         return kept;
-      };
+      }
       const shown: [string, N.Mesh[]][] = [
         ["reference", [{ id: "reference", positions: Array.from(source.body.positions, (x: number): number => x / 1000), indices: keep(source.body.positions, source.body.indices, 1), colour: [0.64, 0.65, 0.67] }]],
         ["figure", figured === null ? [] : [{ id: "figure", positions: figured.positions, indices: keep(figured.positions, figured.indices, 1000), colour: [0.64, 0.65, 0.67] }]],
@@ -399,7 +412,9 @@ namespace FamilyConicNail {
       ];
       const target: N.Point = [0, 1, 2].map((k: number): number => (frame.origin[k]! + frame.distal[k]! * readings.tip * 0.55) / 1000) as N.Point;
       const scale: number = 720 / ((readings.tip + 6) / 1000);
-      const blend = (a: V, b: V, c: V): V => unit([a[0] + b[0] + c[0], a[1] + b[1] + c[1], a[2] + b[2] + c[2]]);
+      function blend(a: V, b: V, c: V): V {
+        return unit([a[0] + b[0] + c[0], a[1] + b[1] + c[1], a[2] + b[2] + c[2]]);
+      }
       const cameras: [string, V, V][] = [
         ["dorsal", frame.dorsal, frame.distal],
         ["lateral", lateral, frame.distal],
@@ -474,16 +489,20 @@ namespace FamilyConicNail {
           claimed[face] = count;
         }
       report.nailOwned = claimed;
-      const palette = (owner: string): [number, number, number] => (owner.startsWith("fold.nail.") ? [0.25, 0.4, 0.9] : owner.startsWith("nail.") ? [0.85, 0.25, 0.25] : owner.startsWith("band.") ? [0.25, 0.7, 0.3] : [0.64, 0.65, 0.67]);
+      function palette(owner: string): [number, number, number] {
+        return (owner.startsWith("fold.nail.") ? [0.25, 0.4, 0.9] : owner.startsWith("nail.") ? [0.85, 0.25, 0.25] : owner.startsWith("band.") ? [0.25, 0.7, 0.3] : [0.64, 0.65, 0.67]);
+      }
       for (const made of nails)
         for (const side of [1, -1]) {
-          const flip = (a: readonly number[]): V => [a[0]!, a[1]!, side * a[2]!];
+          function flip(a: readonly number[]): V {
+            return [a[0]!, a[1]!, side * a[2]!];
+          }
           const frame: { origin: V; distal: V; dorsal: V } = { origin: flip(made.nail.frame.origin), distal: flip(made.nail.frame.distal), dorsal: flip(made.nail.frame.dorsal) };
           const lateral: V = cross(frame.distal, frame.dorsal);
-          const near = (v: number): boolean => {
+          function near(v: number): boolean {
             const d: V = sub([mesh.positions[v * 3]! * 1000, mesh.positions[v * 3 + 1]! * 1000, mesh.positions[v * 3 + 2]! * 1000], frame.origin);
             return dot(d, frame.distal) > -6 && Math.hypot(dot(d, frame.dorsal), dot(d, lateral)) < 1.2 * made.nail.readings.breadth;
-          };
+          }
           const groups: Map<string, number[]> = new Map();
           for (let t: number = 0; t < mesh.indices.length; t += 3) {
             if (!(near(mesh.indices[t]!) && near(mesh.indices[t + 1]!) && near(mesh.indices[t + 2]!))) continue;
@@ -594,13 +613,14 @@ namespace FamilyConicNail {
       }
 
       // The median cut, charted `[along, dorsal]` from the joint: every chain's vertices on the dorsal side over the segment, with their turns.
-      const median = (mesh: IAutoMovieMillimeterMesh): number[][][] =>
-        R.chains(mesh, { origin: at.origin, u: at.distal, v: at.dorsal })
+      function median(mesh: IAutoMovieMillimeterMesh): number[][][] {
+        return R.chains(mesh, { origin: at.origin, u: at.distal, v: at.dorsal })
           .map((piece: { points: C.P[]; closed: boolean }): number[][] => {
             const turn: number[] = turns(piece.points, piece.closed);
             return piece.points.map((p: C.P, i: number): number[] => [round(p[0]), round(p[1]), round(turn[i]!, 0)]).filter((row: number[]): boolean => row[0]! > -2 && row[0]! < tip + 2 && row[1]! > -2 && row[1]! < 1.5 * reach);
           })
           .filter((piece: number[][]): boolean => piece.length > 2);
+      }
 
       survey.push({
         digit: family.name,
@@ -631,7 +651,9 @@ namespace FamilyConicNail {
       }
       const target: N.Point = [0, 1, 2].map((k: number): number => (at.origin[k]! + at.distal[k]! * tip * 0.5) / 1000) as N.Point;
       const scale: number = 720 / ((tip + 6) / 1000);
-      const mix = (a: V, b: V, c: V): V => unit([a[0] + b[0] + c[0], a[1] + b[1] + c[1], a[2] + b[2] + c[2]]);
+      function mix(a: V, b: V, c: V): V {
+        return unit([a[0] + b[0] + c[0], a[1] + b[1] + c[1], a[2] + b[2] + c[2]]);
+      }
       // Each camera looks from `back` with the digit's tip toward the top of the picture; the end-on view puts the dorsal side up.
       const cameras: [string, V, V][] = [
         ["dorsal", at.dorsal, at.distal],

@@ -144,11 +144,11 @@ export namespace AutoMovieHumanFeatureTemplate {
   export function between(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, span: ISpan): ITemplate {
     const line: AutoMovieVector3Tuple = F.sub(to, from);
     const length: number = Math.hypot(line[0], line[1], line[2]);
-    if (!(length > 0)) throw new Error("feature template: the landmarks of " + span.name + " coincide");
+    if (length <= 0) throw new Error("feature template: the landmarks of " + span.name + " coincide");
     const along: AutoMovieVector3Tuple = F.scale(line, 1 / length);
     const side: AutoMovieVector3Tuple = F.cross(span.outward, along);
     const breadth: number = Math.hypot(side[0], side[1], side[2]);
-    if (!(breadth > 1e-9 * Math.hypot(span.outward[0], span.outward[1], span.outward[2]))) throw new Error("feature template: the outward direction of " + span.name + " runs along its span");
+    if (breadth <= 1e-9 * Math.hypot(span.outward[0], span.outward[1], span.outward[2])) throw new Error("feature template: the outward direction of " + span.name + " runs along its span");
     const template: ITemplate = {
       name: span.name,
       class: span.class,
@@ -180,7 +180,7 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function at(template: ITemplate, change: IChange): ITemplate {
-    for (const ratio of [change.along, change.across, change.tissue]) if (!(Number.isFinite(ratio) && ratio > 0)) throw new Error("feature template: every ratio must be finite and positive");
+    for (const ratio of [change.along, change.across, change.tissue]) if (ratio <= 0) throw new Error("feature template: every ratio must be positive");
     admit(template);
     const { along, across }: ITemplate = template;
     const [a, b]: [number, number] = [F.dot(template.centre, along), F.dot(template.centre, across)];
@@ -246,10 +246,10 @@ export namespace AutoMovieHumanFeatureTemplate {
     const { along, across }: ITemplate = template;
     if (Math.abs(F.dot(along, along) - 1) > 1e-9 || Math.abs(F.dot(across, across) - 1) > 1e-9 || Math.abs(F.dot(along, across)) > 1e-9)
       throw new Error("feature template: the directions of " + template.name + " must be unit and square");
-    if (!(template.extent.along > 0 && template.extent.across > 0)) throw new Error("feature template: the extents of " + template.name + " must be positive");
+    if (template.extent.along <= 0 || template.extent.across <= 0) throw new Error("feature template: the extents of " + template.name + " must be positive");
     const n: number = template.squareness ?? 2;
-    if (!(n >= 2)) throw new Error("feature template: the squareness of " + template.name + " must be at least 2");
-    if (template.flat !== undefined && !(template.flat >= 0 && template.flat < 1)) throw new Error("feature template: the plateau of " + template.name + " must lie in [0, 1)");
+    if (n < 2) throw new Error("feature template: the squareness of " + template.name + " must be at least 2");
+    if (template.flat !== undefined && (template.flat < 0 || template.flat >= 1)) throw new Error("feature template: the plateau of " + template.name + " must lie in [0, 1)");
     if (n !== 2 && template.flat === undefined) throw new Error("feature template: the squared footprint of " + template.name + " takes a plateau");
   }
 }

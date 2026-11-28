@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieHumanFootSource,
   IAutoMovieHumanSiteControls,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -89,16 +88,15 @@ export namespace AutoMovieHumanFootSource {
     if (owner.region !== undefined) return owner.region.at(station);
     if (owner.field === undefined)
       throw new Error("A direct original contact has no prepared native field");
-    const values: IAutoMovieLoftViewRead.IValues | string =
-      AutoMovieEngineLoftViewRead.values(owner.field, station);
-    if (typeof values === "string") throw new Error(values);
-    const jets: IAutoMovieLoftViewRead.IJets | string =
-      AutoMovieEngineLoftViewRead.jets(owner.field, station);
+    const valuesResult = AutoMovieEngineLoftViewRead.values(owner.field, station);
+    if (!valuesResult.success) throw new Error(valuesResult.reason);
+    const values = valuesResult.value;
+    const jets = AutoMovieEngineLoftViewRead.jets(owner.field, station);
     return {
       phase: AutoMovieEngineLoftSectionNative.phase(values),
       jet:
-        typeof jets === "string" ? null : AutoMovieEngineLoftSectionNative.jet(jets),
-      unavailable: typeof jets === "string" ? jets : null,
+        !jets.success ? null : AutoMovieEngineLoftSectionNative.jet(jets.value),
+      unavailable: !jets.success ? jets.reason : null,
     };
   }
 

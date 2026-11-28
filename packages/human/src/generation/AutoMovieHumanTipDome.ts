@@ -42,13 +42,13 @@ export namespace AutoMovieHumanTipDome {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function start(reach: (station: number) => number, pole: number, share: number, least: number): IStart {
-    if (!(Number.isFinite(share) && share > 0)) throw new Error("tip dome: the share must be finite and positive");
-    if (!(pole > least)) throw new Error("tip dome: the pole must lie past the earliest start");
-    const gap = (station: number): number => {
+    if (share <= 0) throw new Error("tip dome: the share must be positive");
+    if (pole <= least) throw new Error("tip dome: the pole must lie past the earliest start");
+    function gap(station: number): number {
       const r: number = reach(station);
-      if (!(Number.isFinite(r) && r > 0)) throw new Error("tip dome: the reach at " + station + " mm is not positive");
+      if (r <= 0) throw new Error("tip dome: the reach at " + station + " mm is not positive");
       return pole - station - share * r;
-    };
+    }
     if (gap(least) <= 0) return { from: least, held: true };
     let [low, high]: [number, number] = [least, pole];
     for (let k: number = 0; k < HALVINGS; ++k) {

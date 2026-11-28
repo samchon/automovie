@@ -7,11 +7,13 @@ export namespace AutoMovieHumanF1SegmentLengthsData {
    */
   export const FINGERS: readonly string[] = ["index", "middle", "ring", "pinky", "thumb"];
 
-  export const joint = (name: string): IAutoMovieHumanSegmentJoint => {
+  export function joint(name: string): IAutoMovieHumanSegmentJoint {
     const found: IAutoMovieHumanSegmentJoint | undefined = T.CHAIN.find((j: IAutoMovieHumanSegmentJoint): boolean => j.name === name);
     if (found === undefined) throw new Error("f1's chain has no joint " + name);
     return found;
-  };
+  }
 
-  export const norm = (v: AutoMovieVector3Tuple): number => Math.hypot(v[0], v[1], v[2]);
+  export function norm(v: AutoMovieVector3Tuple): number {
+    return Math.hypot(v[0], v[1], v[2]);
+  }
 }

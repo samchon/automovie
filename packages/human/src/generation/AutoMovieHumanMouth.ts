@@ -92,15 +92,16 @@ export namespace AutoMovieHumanMouth {
     // The front wall wraps the canines' outer faces and the gums over the
     // incisors' necks; the molar section wraps the first molars and rises to
     // the palate's vault.
-    const at = (
+    function at(
       jaw: string,
       side: string,
       tooth: string,
-    ): IAutoMovieHumanToothPlacement =>
-      teeth.find(
+    ): IAutoMovieHumanToothPlacement {
+      return teeth.find(
         (t: IAutoMovieHumanToothPlacement): boolean =>
           t.name === `${jaw}.${side}.${tooth}`,
       )!;
+    }
     const canine: IAutoMovieHumanToothPlacement = at("upper", "left", "canine");
     const molar: IAutoMovieHumanToothPlacement = at(
       "upper",
@@ -122,8 +123,9 @@ export namespace AutoMovieHumanMouth {
       "left",
       "centralIncisor",
     );
-    const outer = (t: IAutoMovieHumanToothPlacement): number =>
-      t.neck[2] + (t.out[2] * t.crown.depth) / 2;
+    function outer(t: IAutoMovieHumanToothPlacement): number {
+      return t.neck[2] + (t.out[2] * t.crown.depth) / 2;
+    }
     const upperReach: number =
       Prior.UPPER[0]!.height + Prior.GINGIVA + Prior.MUCOSA;
     const lowerReach: number =
@@ -276,11 +278,11 @@ export namespace AutoMovieHumanMouth {
         let s: number = (length * i) / count;
         let z: number;
         let up: number;
-        const arc = (centre: number, from: number): void => {
+        function arc(centre: number, from: number): void {
           const phi: number = from + s / g;
           z = centre + g * Math.cos(phi);
           up = g * Math.sin(phi);
-        };
+        }
         if (s < (Math.PI / 2) * g) arc(straight, 0);
         else if ((s -= (Math.PI / 2) * g) < 2 * straight) {
           z = straight - s;

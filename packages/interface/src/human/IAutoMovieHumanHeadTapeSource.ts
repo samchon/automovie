@@ -19,13 +19,15 @@ export namespace IAutoMovieHumanHeadTapeSource {
     /** Actual phase-pi posterior anchor, world mm. */
     back: AutoMovieVector3Tuple;
     /** Physical source station bounds, increasing and closed, in mm. */
-    range: {
-      /** Lower physical station. */
-      start: number;
-      /** Upper physical station. */
-      end: number;
-    };
+    range: IPlaneRange;
   }
+
+  export type IPlaneRange = {
+    /** Lower physical station. */
+    start: number;
+    /** Upper physical station. */
+    end: number;
+  };
 
   /**
    * Same actual mass and admitted complete original scalar family.

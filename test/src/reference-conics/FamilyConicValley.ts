@@ -55,14 +55,14 @@ export namespace FamilyConicValley {
    * @evidence contracts/development/common.md#meaningful-documentation States the measure and the three outcomes.
    */
   export function pairs(chains: readonly { points: P[]; closed: boolean }[], pierced: readonly (P | null)[]): IPair[] {
-    const holds = (points: readonly P[], q: P): boolean => {
+    function holds(points: readonly P[], q: P): boolean {
       let turn: number = 0;
       for (let i: number = 0; i < points.length; ++i) {
         const [a, b]: P[] = [points[i]!, points[(i + 1) % points.length]!];
         turn += Math.atan2((a![0] - q[0]) * (b![1] - q[1]) - (a![1] - q[1]) * (b![0] - q[0]), (a![0] - q[0]) * (b![0] - q[0]) + (a![1] - q[1]) * (b![1] - q[1]));
       }
       return Math.abs(turn) > Math.PI;
-    };
+    }
     const owner: (number | null)[] = pierced.map((q: P | null): number | null => {
       if (q === null) return null;
       const k: number = chains.findIndex((chain: { points: P[]; closed: boolean }): boolean => chain.closed && holds(chain.points, q));
@@ -83,21 +83,26 @@ export namespace FamilyConicValley {
         out.push({ kind: "apart", span, gap });
         continue;
       }
-      const along = (p: P): number => ((p[0] - qa![0]) * (qb![0] - qa![0]) + (p[1] - qa![1]) * (qb![1] - qa![1])) / (span * span);
-      const left = (p: P): boolean => (qb![0] - qa![0]) * (p[1] - qa![1]) - (qb![1] - qa![1]) * (p[0] - qa![0]) > 0;
+      function along(p: P): number {
+        return ((p[0] - qa![0]) * (qb![0] - qa![0]) + (p[1] - qa![1]) * (qb![1] - qa![1])) / (span * span);
+      }
+      function left(p: P): boolean {
+        return (qb![0] - qa![0]) * (p[1] - qa![1]) - (qb![1] - qa![1]) * (p[0] - qa![0]) > 0;
+      }
       const depths: [number, number] = [0, 0];
       for (const side of [0, 1]) {
         const local: P[] = chains[a]!.points.filter((p: P): boolean => left(p) === (side === 0) && along(p) > -BEYOND && along(p) < 1 + BEYOND);
         if (local.length < 2) continue;
         const hull: P[] = R.hull([...local, qa!, qb!]) as P[];
-        const inside = (p: P): number =>
-          Math.min(...hull.map((h: P, k: number): number => {
+        function inside(p: P): number {
+          return Math.min(...hull.map((h: P, k: number): number => {
             // The distance to the hull's edge as a segment, not to its line: a far edge's line can pass close by.
             const g: P = hull[(k + 1) % hull.length]!;
             const e: P = [g[0] - h[0], g[1] - h[1]];
             const t: number = Math.max(0, Math.min(1, ((p[0] - h[0]) * e[0] + (p[1] - h[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1] || 1)));
             return Math.hypot(p[0] - h[0] - t * e[0], p[1] - h[1] - t * e[1]);
           }));
+        }
         for (const p of local) if (along(p) > 0 && along(p) < 1) depths[side] = Math.max(depths[side]!, inside(p));
       }
       out.push({ kind: "one", span, depths });

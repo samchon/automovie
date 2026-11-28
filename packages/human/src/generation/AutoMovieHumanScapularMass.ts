@@ -88,7 +88,9 @@ export namespace AutoMovieHumanScapularMass {
     };
 
     // On the back the phase falls as the lateral place rises.
-    const lateralOf = (u: number): number => o[2] + u * mass.frame.lateral[2];
+    function lateralOf(u: number): number {
+      return o[2] + u * mass.frame.lateral[2];
+    }
     const edges: number[] = [
       input.phaseOf(lateralOf(mass.reach.u[0])),
       input.phaseOf(lateralOf(mass.reach.u[1])),

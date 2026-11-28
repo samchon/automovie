@@ -80,9 +80,13 @@ namespace FamilyConicTrunkCentre {
   /** Phases a section is read at for its margin and its spacing. */
   const ROUND: number = 720;
 
-  const argument = (name: string): string | undefined => process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+  function argument(name: string): string | undefined {
+    return process.argv.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+  }
 
-  const fixed = (x: number, digits: number = 1): string => x.toFixed(digits);
+  function fixed(x: number, digits: number = 1): string {
+    return x.toFixed(digits);
+  }
 
   /** A section's reading about the origin its field vector is written about. */
   function reading(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): IReading {
@@ -122,7 +126,9 @@ namespace FamilyConicTrunkCentre {
     const knots: number[] = family.knots;
     const span: number[] = knots.map((s: number, k: number): number => ((knots[k + 1] ?? s) - (knots[k - 1] ?? s)) / 2);
     const total: number = span.reduce((sum: number, w: number): number => sum + w, 0);
-    const mean = (f: (k: number) => number): number => span.reduce((sum: number, w: number, k: number): number => sum + w * f(k), 0) / total;
+    function mean(f: (k: number) => number): number {
+      return span.reduce((sum: number, w: number, k: number): number => sum + w * f(k), 0) / total;
+    }
     const [s0, u0]: [number, number] = [mean((k: number): number => knots[k]!), mean((k: number): number => raw.u[k]!)];
     const slope: number = mean((k: number): number => (knots[k]! - s0) * (raw.u[k]! - u0)) / mean((k: number): number => (knots[k]! - s0) ** 2);
     return { u: knots.map((s: number): number => u0 + slope * (s - s0)), v: knots.map((): number => 0) };
@@ -135,12 +141,24 @@ namespace FamilyConicTrunkCentre {
     return result.chain;
   }
 
-  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const sub = (a: readonly number[], b: readonly number[]): V3 => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-  const cross = (a: readonly number[], b: readonly number[]): V3 => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
-  const length = (a: readonly number[]): number => Math.hypot(a[0]!, a[1]!, a[2]!);
-  const unit = (a: readonly number[]): V3 => [a[0]! / length(a), a[1]! / length(a), a[2]! / length(a)];
-  const clamp = (x: number, most: number): number => Math.max(-most, Math.min(most, x));
+  function dot(a: readonly number[], b: readonly number[]): number {
+    return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  }
+  function sub(a: readonly number[], b: readonly number[]): V3 {
+    return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  }
+  function cross(a: readonly number[], b: readonly number[]): V3 {
+    return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+  }
+  function length(a: readonly number[]): number {
+    return Math.hypot(a[0]!, a[1]!, a[2]!);
+  }
+  function unit(a: readonly number[]): V3 {
+    return [a[0]! / length(a), a[1]! / length(a), a[2]! / length(a)];
+  }
+  function clamp(x: number, most: number): number {
+    return Math.max(-most, Math.min(most, x));
+  }
 
   /** A lofted chain as a surface with the course it is charted about. */
   interface ISurface {
@@ -204,7 +222,9 @@ namespace FamilyConicTrunkCentre {
    * side of it.
    */
   function around(outline: readonly [number, number][], columns: number, sense: 1 | -1): IAutoMovieConstructionPortLoop {
-    const span = (c: 0 | 1): [number, number] => [Math.min(...outline.map((q: [number, number]): number => q[c])), Math.max(...outline.map((q: [number, number]): number => q[c]))];
+    function span(c: 0 | 1): [number, number] {
+      return [Math.min(...outline.map((q: [number, number]): number => q[c])), Math.max(...outline.map((q: [number, number]): number => q[c]))];
+    }
     const [stations, phases]: [number, number][] = [span(0), span(1)];
     const centre: [number, number] = [(stations![0] + stations![1]) / 2, (phases![0] + phases![1]) / 2];
     const semi: [number, number] = [(stations![1] - stations![0]) / 2, (phases![1] - phases![0]) / 2];
@@ -230,8 +250,9 @@ namespace FamilyConicTrunkCentre {
   }
 
   /** A loop's column addresses, `[station mm, phase rad]`. */
-  const columnsOf = (loop: IAutoMovieConstructionPortLoop): [number, number][] =>
-    (loop.shape ?? []).map((share: number, k: number, all: number[]): [number, number] => AutoMovieEngineConstruction.constructionPortAddress(loop, (2 * Math.PI * k) / all.length, share));
+  function columnsOf(loop: IAutoMovieConstructionPortLoop): [number, number][] {
+    return (loop.shape ?? []).map((share: number, k: number, all: number[]): [number, number] => AutoMovieEngineConstruction.constructionPortAddress(loop, (2 * Math.PI * k) / all.length, share));
+  }
 
   /**
    * The engine's angle premise of a port's correspondence (`AutoMovieEngineConstructionPortCurve`, `phases`): the loop's columns, read as
@@ -251,7 +272,9 @@ namespace FamilyConicTrunkCentre {
     const d0: V3 = sub(ring[0]!, centre);
     const e1: V3 = unit(sub(d0, normal.map((x: number): number => x * dot(d0, normal))));
     const e2: V3 = cross(normal, e1);
-    const at = (p: V3): number => Math.atan2(dot(sub(p, centre), e2), dot(sub(p, centre), e1));
+    function at(p: V3): number {
+      return Math.atan2(dot(sub(p, centre), e2), dot(sub(p, centre), e1));
+    }
     const steps: number[] = loop.map((_: V3, k: number): number => {
       const x: number = at(loop[(k + 1) % loop.length]!) - at(loop[k]!);
       return x - 2 * Math.PI * Math.round(x / (2 * Math.PI));
@@ -278,22 +301,26 @@ namespace FamilyConicTrunkCentre {
    */
   async function stage(trunk: IAutoMovieHumanConicLoft.IFamily, line: IAutoMovieHumanConicRecentre.ILine, requested: number[], lines: string[], folder: string): Promise<void> {
     const knots: number[] = trunk.knots;
-    const round = (x: number, digits: number): number => Math.round(x * 10 ** digits) / 10 ** digits;
+    function round(x: number, digits: number): number {
+      return Math.round(x * 10 ** digits) / 10 ** digits;
+    }
     const tip: IAutoMovieHumanConicLoft.ITip = trunk.tips![1]!;
     const originU: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(knots, line.u);
-    const move = (s: number): number => AutoMovieEngineNaturalSpline.evaluate(originU, s);
+    function move(s: number): number {
+      return AutoMovieEngineNaturalSpline.evaluate(originU, s);
+    }
     const values: number[][] = Recentre.shift(trunk, line).map((row: number[]): number[] => row.map((x: number): number => round(x, 4)));
     const centre: [number, number] = [round((tip.centre?.[0] ?? 0) - move(tip.from), 2), 0];
     const laid: IAutoMovieHumanConicLoft.IFamily = { ...trunk, values, origin: line, turn: undefined, reliefs: undefined, tips: [null, { ...tip, centre }] };
-    const surface = (family: IAutoMovieHumanConicLoft.IFamily): ISurface => {
+    function surface(family: IAutoMovieHumanConicLoft.IFamily): ISurface {
       const chain: IAutoMovieLoftChain = loft(H.part(family, requested));
       return { axis: H.axis(family), range: [knots[0]!, tip.tip], point: (s: number, t: number): V3 => AutoMovieEngineLoftChain.point(chain, s, t) as V3 };
-    };
+    }
     const storedBare: ISurface = surface({ ...trunk, turn: undefined, reliefs: undefined });
     const storedFull: ISurface = surface({ ...trunk, turn: undefined });
     const madeBare: ISurface = surface(laid);
     const normal: V3 = unit(cross(storedBare.axis.at(knots[0]!).u, storedBare.axis.at(knots[0]!).v));
-    const sweep = (what: string, from: ISurface, onto: ISurface, stations: number[], phases: number, free: (s: number) => boolean): void => {
+    function sweep(what: string, from: ISurface, onto: ISurface, stations: number[], phases: number, free: (s: number) => boolean): void {
       let [sum, count, worst, where]: [number, number, number, number[]] = [0, 0, 0, [NaN, NaN]];
       for (const s of stations)
         for (let j: number = 0; j < phases; ++j) {
@@ -304,8 +331,10 @@ namespace FamilyConicTrunkCentre {
           if (d > worst) [worst, where] = [d, [s, t]];
         }
       lines.push(`${what}: ${count} points: mean ${(sum / count).toExponential(2)} mm, greatest ${worst.toExponential(2)} mm at station ${fixed(where[0]!, 2)} phase ${fixed(where[1]!, 3)}`);
-    };
-    const every = (from: number, to: number, pace: number): number[] => Array.from({ length: Math.floor((to - from) / pace + 1e-9) + 1 }, (_: unknown, i: number): number => from + i * pace);
+    }
+    function every(from: number, to: number, pace: number): number[] {
+      return Array.from({ length: Math.floor((to - from) / pace + 1e-9) + 1 }, (_: unknown, i: number): number => from + i * pace);
+    }
 
     lines.push("", "== stage 1 ==", `origin u at the knots: ${JSON.stringify(line.u)}`);
     sweep("bare wall as stored (values to the stored precision, the line as IFamily.origin) against the stored bare wall, in the section planes", madeBare, storedBare, every(knots[0]! + 0.5, tip.from, 1), 96, (): boolean => false);
@@ -314,14 +343,14 @@ namespace FamilyConicTrunkCentre {
     lines.push("", `-- the cap from ${tip.from} to ${tip.tip}: stored centre ${JSON.stringify(tip.centre)}, laid again with ${JSON.stringify(centre)}; the origin's move is ${fixed(move(tip.from), 2)} mm at its first section and ${fixed(move(tip.tip), 2)} at its tip --`);
     const capStations: number[] = every(tip.from, tip.tip - 0.05, 0.25);
     // The height of a surface over a point of the plane across the course: the station whose section passes through it.
-    const heightOver = (onto: ISurface, p: V3): number | null => {
-      const outside = (s: number): number => {
+    function heightOver(onto: ISurface, p: V3): number | null {
+      function outside(s: number): number {
         const frame = onto.axis.at(s);
         const d: V3 = sub(p, frame.origin);
         const [x, y]: [number, number] = [dot(d, frame.u), dot(d, frame.v)];
         const q: V3 = sub(onto.point(s, Math.atan2(y, x)), frame.origin);
         return Math.hypot(x, y) - Math.hypot(dot(q, frame.u), dot(q, frame.v));
-      };
+      }
       let [low, high]: [number, number] = [tip.from - 26, tip.tip - 1e-6];
       if (!(outside(low) < 0) || !(outside(high) > 0)) return null;
       for (let i: number = 0; i < 50; ++i) {
@@ -330,8 +359,8 @@ namespace FamilyConicTrunkCentre {
         else high = middle;
       }
       return (low + high) / 2;
-    };
-    const capCompare = (what: string, from: ISurface, onto: ISurface, stations: number[]): void => {
+    }
+    function capCompare(what: string, from: ISurface, onto: ISurface, stations: number[]): void {
       let [plane, planeMost, planeAt, rise, riseMost, riseAt, count, lost]: [number, number, number[], number, number, number[], number, number] = [0, 0, [NaN, NaN], 0, 0, [NaN, NaN], 0, 0];
       let [lowest, highest]: [number, number] = [Infinity, -Infinity];
       for (const s of stations)
@@ -356,7 +385,7 @@ namespace FamilyConicTrunkCentre {
       lines.push(
         `${what}: ${count} points (${lost} with no height over them): in the section plane mean ${fixed(plane / count, 3)} mm, greatest ${fixed(planeMost, 3)} at station ${fixed(planeAt[0]!, 2)} phase ${fixed(planeAt[1]!, 3)}; in height mean ${fixed(rise / count, 3)} mm, greatest ${fixed(riseMost, 3)} at station ${fixed(riseAt[0]!, 2)} phase ${fixed(riseAt[1]!, 3)}, from ${fixed(lowest, 3)} to ${fixed(highest, 3)} (the surface compared with stands higher where positive)`,
       );
-    };
+    }
     capCompare("stored bare cap against the cap laid again", storedBare, madeBare, capStations);
     capCompare("stored cap with its nets against the bare cap laid again (what the nets over it must carry)", storedFull, madeBare, capStations);
     const poleNew: V3 = madeBare.axis.at(tip.tip).origin as V3;
@@ -375,11 +404,11 @@ namespace FamilyConicTrunkCentre {
 
     // The nets.
     const directions: Map<string, { axis: V3; turn?: V3 }> = new Map();
-    const inFrame = (name: string, d: readonly number[]): { local: V3; world: V3 } => {
+    function inFrame(name: string, d: readonly number[]): { local: V3; world: V3 } {
       const frame: IAutoMovieHumanSegmentFrame = Placement.frame(Placing.DIRECTIONS[name]!.frame);
       const local: V3 = F.toLocalDirection(frame, [d[0]!, d[1]!, d[2]!]).map((x: number): number => round(x, 4) + 0) as V3;
       return { local, world: F.toWorldDirection(frame, local) };
-    };
+    }
     const converted: Nets.INet[] = Nets.convert({
       stored: { axis: storedBare.axis, point: storedBare.point, stations: storedBare.range },
       made: { axis: madeBare.axis, point: madeBare.point, stations: madeBare.range },
@@ -402,8 +431,9 @@ namespace FamilyConicTrunkCentre {
     });
     const made: IAutoMovieLoftRelief[] = converted.map((net: Nets.INet): IAutoMovieLoftRelief => net.relief);
     const madeFull: ISurface = surface({ ...laid, reliefs: made });
-    const skew = (s: number): boolean =>
-      s > tip.from - 20 || (trunk.reliefs ?? []).some((net: IAutoMovieLoftRelief): boolean => s > net.stations.start && s < net.stations.end && Math.abs(dot(net.axis, normal)) > 1e-9);
+    function skew(s: number): boolean {
+      return s > tip.from - 20 || (trunk.reliefs ?? []).some((net: IAutoMovieLoftRelief): boolean => s > net.stations.start && s < net.stations.end && Math.abs(dot(net.axis, normal)) > 1e-9);
+    }
     lines.push(
       "",
       "-- the nets, converted in the stored order (each fitted on the nets before it) --",
@@ -435,7 +465,9 @@ namespace FamilyConicTrunkCentre {
         });
         twin = off.toExponential(1);
       }
-      const most = (x: IAutoMovieLoftRelief): number => Math.max(...x.heights.map(Math.abs));
+      function most(x: IAutoMovieLoftRelief): number {
+        return Math.max(...x.heights.map(Math.abs));
+      }
       const own: { axis: V3; turn?: V3 } | undefined = directions.get(stored.name);
       lines.push(
         [
@@ -457,7 +489,9 @@ namespace FamilyConicTrunkCentre {
     sweep("the same over the last 0.3 mm under the tip, true distance", madeFull, storedFull, every(tip.tip - 0.29, tip.tip - 0.02, 0.03), 96, (): boolean => true);
 
     // The switch-in texts.
-    const numbers = (list: readonly number[]): string => "[" + list.map((x: number): string => String(x)).join(", ") + "]";
+    function numbers(list: readonly number[]): string {
+      return "[" + list.map((x: number): string => String(x)).join(", ") + "]";
+    }
     const text: string[] = [`  origin: {u: ${numbers(line.u)}, v: ${numbers(line.v)}},`, "  values: ["];
     values.forEach((row: number[]): number => text.push(`    ${numbers(row)},`));
     text.push("  ],", `  tips: [null, {from: ${tip.from}, tip: ${tip.tip}, centre: ${numbers(centre)}, own: true}],`, "  reliefs: AutoMovieHumanConicRelief.list([");
@@ -470,7 +504,9 @@ namespace FamilyConicTrunkCentre {
         placing.push(`    "${stored.name}.axis": {"frame": "${Placing.DIRECTIONS[stored.name + ".axis"]!.frame}", "local": ${numbers(own.axis)}},`);
         if (own.turn !== undefined) placing.push(`    "${stored.name}.turn": {"frame": "${Placing.DIRECTIONS[stored.name + ".turn"]!.frame}", "local": ${numbers(own.turn)}},`);
       }
-      const place = (which: string): string => `AutoMovieHumanF1Placement.direction("${stored.name}.${which}")`;
+      function place(which: string): string {
+        return `AutoMovieHumanF1Placement.direction("${stored.name}.${which}")`;
+      }
       const ends: string = `"axis":${place("axis")}${relief.turn === undefined ? "" : `, "turn":${place("turn")}`}`;
       const window: string = numbers([relief.phases.start, relief.phases.end].map((x: number): number => round(x, 4)));
       if (stored.name.endsWith(".twin")) {
@@ -491,28 +527,32 @@ namespace FamilyConicTrunkCentre {
 
     // The port loops.
     lines.push("", "-- the port loops --");
-    const worldOf = (onto: ISurface, loop: IAutoMovieConstructionPortLoop): V3[] => columnsOf(loop).map(([s, t]: [number, number]): V3 => onto.point(s, t));
-    const off = (from: readonly V3[], onto: readonly V3[]): string => {
+    function worldOf(onto: ISurface, loop: IAutoMovieConstructionPortLoop): V3[] {
+      return columnsOf(loop).map(([s, t]: [number, number]): V3 => onto.point(s, t));
+    }
+    function off(from: readonly V3[], onto: readonly V3[]): string {
       const all: number[] = from.map((p: V3): number => toPolyline(p, onto));
       const most: number = Math.max(...all);
       return `mean ${fixed(all.reduce((sum: number, x: number): number => sum + x, 0) / all.length, 3)}, greatest ${fixed(most, 3)} mm (at column ${all.indexOf(most)})`;
-    };
-    const clock = (loop: IAutoMovieConstructionPortLoop): number => {
+    }
+    function clock(loop: IAutoMovieConstructionPortLoop): number {
       // `AutoMovieHumanF1NativeRootClock.reclock`'s premise: the columns' angle about the loop's pole on its own ellipse strictly increases.
       const angles: number[] = columnsOf(loop).map(([s, t]: [number, number]): number => Math.atan2((t - loop.centre.phase) / (loop.sense * loop.semi.phaseRadians), (s - loop.centre.station * 1000) / (loop.semi.stationMetres * 1000)));
       return Math.min(...angles.map((a: number, k: number): number => {
         const x: number = angles[(k + 1) % angles.length]! - a;
         return x - 2 * Math.PI * Math.round(x / (2 * Math.PI));
       }));
-    };
-    const child = (family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieLoftChain => loft(H.part({ ...family, turn: undefined }, family.knots));
+    }
+    function child(family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieLoftChain {
+      return loft(H.part({ ...family, turn: undefined }, family.knots));
+    }
     const armRail = AutoMovieEnginePeriodicCubic.create(RootRails.forArm(1));
     const children: Record<string, { chain: IAutoMovieLoftChain; rail: (psi: number) => number } | null> = {
       arm: { chain: child(AutoMovieHumanF1.BODY.arm), rail: (psi: number): number => AutoMovieHumanF1.BODY.arm.knots[0]! + armRail.at(psi) },
       breast: { chain: child(AutoMovieHumanF1.BODY.breast), rail: (): number => AutoMovieHumanF1.BODY.breast.knots[0]! + RootRails.landing.breast },
       nose: null,
     };
-    const turnOf = (name: string, loop: readonly V3[]): string => {
+    function turnOf(name: string, loop: readonly V3[]): string {
       const own = children[name];
       if (own === null || own === undefined) return "the nose corresponds by length, not by angle";
       try {
@@ -521,12 +561,14 @@ namespace FamilyConicTrunkCentre {
       } catch (error: unknown) {
         return "not read: " + (error instanceof Error ? error.message.slice(0, 200) : String(error));
       }
-    };
-    const describe = (loop: IAutoMovieConstructionPortLoop): string =>
-      `centre [${fixed(loop.centre.station * 1000, 2)} mm, ${fixed(loop.centre.phase, 5)} rad] semi [${fixed(loop.semi.stationMetres * 1000, 2)} mm, ${fixed(loop.semi.phaseRadians, 5)} rad] sense ${loop.sense}`;
+    }
+    function describe(loop: IAutoMovieConstructionPortLoop): string {
+      return `centre [${fixed(loop.centre.station * 1000, 2)} mm, ${fixed(loop.centre.phase, 5)} rad] semi [${fixed(loop.semi.stationMetres * 1000, 2)} mm, ${fixed(loop.semi.phaseRadians, 5)} rad] sense ${loop.sense}`;
+    }
     const loopsText: string[] = [];
-    const emit = (name: string, loop: IAutoMovieConstructionPortLoop): number =>
-      loopsText.push(`// ${name}`, `{ centre: { station: ${fixed(loop.centre.station, 16)}, phase: ${fixed(loop.centre.phase, 16)} }, semi: { stationMetres: ${fixed(loop.semi.stationMetres, 16)}, phaseRadians: ${fixed(loop.semi.phaseRadians, 16)} }, sense: ${loop.sense}, shape: ${numbers(loop.shape ?? [])} },`);
+    function emit(name: string, loop: IAutoMovieConstructionPortLoop): number {
+      return loopsText.push(`// ${name}`, `{ centre: { station: ${fixed(loop.centre.station, 16)}, phase: ${fixed(loop.centre.phase, 16)} }, semi: { stationMetres: ${fixed(loop.semi.stationMetres, 16)}, phaseRadians: ${fixed(loop.semi.phaseRadians, 16)} }, sense: ${loop.sense}, shape: ${numbers(loop.shape ?? [])} },`);
+    }
     const recorded: [string, string, IAutoMovieConstructionPortLoop][] = [
       ["arm", "arm[0]", AutoMovieHumanF1.ROOT_CONTROLS.arm[0]],
       ["arm", "arm[1]", AutoMovieHumanF1.ROOT_CONTROLS.arm[1]],
@@ -554,7 +596,9 @@ namespace FamilyConicTrunkCentre {
     // `plane(0, 0)`), cutting the stored skin on the +Z side; the outermost crossing in front and behind at every station.
     const gh: V3 = Placement.frame("humerus").origin;
     const lateral: V3 = Placement.frame("thorax").axes[2];
-    const side = (s: number, t: number): number => dot(sub(storedFull.point(s, t), gh), lateral);
+    function side(s: number, t: number): number {
+      return dot(sub(storedFull.point(s, t), gh), lateral);
+    }
     const front: [number, number][] = [];
     const back: [number, number][] = [];
     let odd: number = 0;
@@ -589,12 +633,14 @@ namespace FamilyConicTrunkCentre {
       const ruleColumns: V3[] = worldOf(madeFull, rule);
       const today: V3[] = worldOf(storedFull, AutoMovieHumanF1.ROOT_CONTROLS.arm[0]);
       emit("arm[0] by rule", rule);
-      const toward = (p: V3): string => {
+      function toward(p: V3): string {
         const along: V3 = unit(sub(storedBare.axis.at(knots.at(-1)!).origin, storedBare.axis.at(knots[0]!).origin));
         const s: number = knots[0]! + dot(sub(p, storedBare.axis.at(knots[0]!).origin), along);
         return `station ${fixed(s, 1)} phase ${fixed(angleAt(storedBare.axis, s, p), 3)}`;
-      };
-      const farthest = (from: readonly V3[], onto: readonly V3[]): V3 => from.reduce((best: V3, p: V3): V3 => (toPolyline(p, onto) > toPolyline(best, onto) ? p : best), from[0]!);
+      }
+      function farthest(from: readonly V3[], onto: readonly V3[]): V3 {
+        return from.reduce((best: V3, p: V3): V3 => (toPolyline(p, onto) > toPolyline(best, onto) ? p : best), from[0]!);
+      }
       lines.push(
         `arm by rule: plane through the shoulder joint centre ${JSON.stringify(gh.map((x: number): number => round(x, 2)))} with normal ${JSON.stringify(lateral.map((x: number): number => round(x, 4)))}; it cuts the stored skin from station ${cut[0]![0]} to ${front.at(-1)![0]} (${odd} stations with other than two crossings, the outermost taken); ${describe(rule)}; clock premise least step ${clock(rule).toExponential(3)}; ${turnOf("arm", ruleColumns)}`,
         `arm by rule against recorded: the rule's columns to the recorded loop ${off(ruleColumns, today)}, farthest at ${toward(farthest(ruleColumns, today))}; recorded columns to the rule's loop ${off(today, ruleColumns)}, farthest at ${toward(farthest(today, ruleColumns))}; the encoded rule loop to its own cut ${off(ruleColumns, ruleWorld)}`,
@@ -609,8 +655,10 @@ namespace FamilyConicTrunkCentre {
       for (const band of [0, 1]) {
         const points: V3[] = Array.from({ length: 145 }, (_: unknown, k: number): V3 => ring.point(end, band * Math.PI + (Math.PI * k) / 144));
         const chords: number[] = points.slice(1).map((p: V3, k: number): number => length(sub(p, points[k]!)));
-        const turn = (k: number): number => (Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(points[k + 1]!, points[k]!)), unit(sub(points[k + 2]!, points[k + 1]!)))))) * 180) / Math.PI;
-        const arc = (from: number, to: number): number => {
+        function turn(k: number): number {
+          return (Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(points[k + 1]!, points[k]!)), unit(sub(points[k + 2]!, points[k + 1]!)))))) * 180) / Math.PI;
+        }
+        function arc(from: number, to: number): number {
           let sum: number = 0;
           let previous: V3 = ring.point(end, from);
           for (let i: number = 1; i <= 400; ++i) {
@@ -619,7 +667,7 @@ namespace FamilyConicTrunkCentre {
             previous = p;
           }
           return sum;
-        };
+        }
         // The station line through each column (the host phase held), beside the stored chart's station line through the same skin point.
         let [lean, leanAt, slow, fast]: [number, number, number, number] = [0, NaN, Infinity, 0];
         points.forEach((p: V3, k: number): void => {
@@ -672,7 +720,8 @@ namespace FamilyConicTrunkCentre {
       const chain: IAutoMovieHumanConicSection.IChain = S.resolve(old(s), layout);
       return chain.guides.reduce((sum: number, k: number): number => sum + Math.hypot(chain.input.points[k]![0], chain.input.points[k]![1]), 0) / chain.guides.length;
     });
-    const smooth = (centres: readonly number[], widths: readonly number[]): IAutoMovieHumanConicRecentre.ILine => ({
+    function smooth(centres: readonly number[], widths: readonly number[]): IAutoMovieHumanConicRecentre.ILine {
+      return ({
       v: knots.map((): number => 0),
       u: knots.map((s: number, k: number): number => {
         const width: number = widths[k]!;
@@ -686,6 +735,7 @@ namespace FamilyConicTrunkCentre {
         return sum / total;
       }),
     });
+    }
     const depth: number[] = knots.map((s: number): number => {
       const r: IReading = reading(old(s), layout);
       return (r.front - r.back) / 2;
@@ -702,8 +752,9 @@ namespace FamilyConicTrunkCentre {
       }
       return moment / total;
     });
-    const scale = (text: string): number[] =>
-      text.startsWith("local") ? local.map((r: number): number => r * (text.length > 5 ? Number(text.slice(6)) : 1)) : knots.map((): number => (text === "reach" ? reach : Number(text)));
+    function scale(text: string): number[] {
+      return text.startsWith("local") ? local.map((r: number): number => r * (text.length > 5 ? Number(text.slice(6)) : 1)) : knots.map((): number => (text === "reach" ? reach : Number(text)));
+    }
     const candidates: [string, IAutoMovieHumanConicRecentre.ILine][] = (argument("scales") ?? "0,reach,line").split(",").map((text: string): [string, IAutoMovieHumanConicRecentre.ILine] => {
       if (text === "line") return ["line", straight(trunk)];
       if (text === "centre") return ["centre", TrunkCentre.line(trunk)];
@@ -837,8 +888,10 @@ namespace FamilyConicTrunkCentre {
       const course: IAutoMovieViewAxis.IAxis = Recentre.axis(base, knots, line);
       const requested: number[] = [];
       for (let s: number = knots[0]!; s <= knots.at(-1)!; s += 2) requested.push(s);
-      const world = (chain: IAutoMovieLoftChain, s: number, t: number): V3 => AutoMovieEngineLoftChain.point(chain, s, t) as V3;
-      const compare = (what: string, stored: IAutoMovieLoftChain, made: IAutoMovieLoftChain, from: number, to: number, pace: number): void => {
+      function world(chain: IAutoMovieLoftChain, s: number, t: number): V3 {
+        return AutoMovieEngineLoftChain.point(chain, s, t) as V3;
+      }
+      function compare(what: string, stored: IAutoMovieLoftChain, made: IAutoMovieLoftChain, from: number, to: number, pace: number): void {
         let [gap, gapAt, polar]: [number, number[], number] = [0, [NaN, NaN], 0];
         let sum: number = 0;
         let count: number = 0;
@@ -847,7 +900,9 @@ namespace FamilyConicTrunkCentre {
             const t: number = (2 * Math.PI * (j + 0.37)) / 96;
             const p: V3 = world(stored, s, t);
             const [f, g] = [base.at(s), course.at(s)];
-            const about = (o: readonly number[], axis: readonly number[]): number => (p[0] - o[0]!) * axis[0]! + (p[1] - o[1]!) * axis[1]! + (p[2] - o[2]!) * axis[2]!;
+            function about(o: readonly number[], axis: readonly number[]): number {
+              return (p[0] - o[0]!) * axis[0]! + (p[1] - o[1]!) * axis[1]! + (p[2] - o[2]!) * axis[2]!;
+            }
             const angle: number = Math.atan2(about(f.origin, f.v), about(f.origin, f.u));
             polar = Math.max(polar, Math.abs(Math.atan2(Math.sin(angle - t), Math.cos(angle - t))));
             const q: V3 = world(made, s, Math.atan2(about(g.origin, g.v), about(g.origin, g.u)));
@@ -857,7 +912,7 @@ namespace FamilyConicTrunkCentre {
             if (d > gap) [gap, gapAt] = [d, [s, t]];
           }
         lines.push(`${what}: stations ${from} to ${to} every ${pace} mm, 96 phases: mean ${(sum / count).toExponential(2)} mm, greatest ${gap.toExponential(2)} mm at station ${gapAt[0]} phase ${fixed(gapAt[1]!, 3)}; the stored chain's phase is the polar angle within ${polar.toExponential(2)} rad`);
-      };
+      }
       lines.push("", `-- through the engine's view loft (${label}) --`);
       const bare: IAutoMovieHumanConicLoft.IFamily = { ...trunk, reliefs: undefined, tips: undefined, turn: undefined };
       const storedWall: IAutoMovieLoftChain = loft(H.part(bare, requested));

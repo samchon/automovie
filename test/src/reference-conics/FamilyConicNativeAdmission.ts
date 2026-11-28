@@ -150,10 +150,11 @@ namespace FamilyConicNativeAdmission {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Writes one plain receipt per case and retains only the original bank, bounded bone cache and current case's source diagnostics.
    */
   export async function main(): Promise<void> {
-    const option = (name: string): string | undefined =>
-      process.argv
+    function option(name: string): string | undefined {
+      return process.argv
         .find((argument: string): boolean => argument.startsWith(name + "="))
         ?.slice(name.length + 1);
+    }
     const output = option("--out"),
       catalogPath = option("--cases"),
       root = path.resolve(

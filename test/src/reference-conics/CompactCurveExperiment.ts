@@ -19,14 +19,18 @@ export async function CompactCurveExperiment(): Promise<void> {
   const wallBudgetMs: number = allClosed ? 120000 : 30000;
   await fs.mkdir(out, { recursive: true });
   const files: string[] = ["packages/recovery/src/curves/AutoMovieRecoveryCompactApproximation.ts", "packages/recovery/src/curves/internal/approximateRecoveryCompactCurves.ts", "packages/recovery/src/curves/AutoMovieRecoveryConicApproximation.ts", "packages/recovery/src/curves/internal/approximateRecoveryConicsAhn.ts", "packages/engine/src/math/internal/decomposeSingularMatrix.ts", "packages/engine/src/geometry/curve/internal/tessellateContourStrip64.ts", "test/src/reference-conics/CompactCurveSource.ts", "test/src/reference-conics/CompactCurveFit.ts", "test/src/reference-conics/CompactCurveLoft.ts", "test/src/reference-conics/CompactCurveExperiment.ts", "test/src/reference-conics/ConicPaperInput.ts", "test/src/reference-conics/ConicPaperRender.ts", "test/src/reference-conics/render/NodeCanvasCamera.ts", "test/src/reference-conics/render/NodeCanvasRaster.ts"];
-  const hashes = async (): Promise<{ file: string; sha256: string }[]> => Promise.all(files.map(async (file: string): Promise<{ file: string; sha256: string }> => ({ file, sha256: createHash("sha256").update(await fs.readFile(path.join(root, file))).digest("hex") })));
+  async function hashes(): Promise<{ file: string; sha256: string }[]> {
+    return Promise.all(files.map(async (file: string): Promise<{ file: string; sha256: string }> => ({ file, sha256: createHash("sha256").update(await fs.readFile(path.join(root, file))).digest("hex") })));
+  }
   const sourceIdentity: { file: string; sha256: string }[] = await hashes();
-  const loadedBodies = (): { name: string; sha256: string }[] => [
+  function loadedBodies(): { name: string; sha256: string }[] {
+    return [
     { name: "approximateAutoMovieRecoveryCompactCurves", body: AutoMovieRecoveryCompactApproximation.approximate.toString() },
     { name: "approximateAutoMovieRecoveryConicsAhn", body: AutoMovieRecoveryConicApproximation.approximateAhn.toString() },
     { name: "ConicPaperInput.load", body: I.load.toString() },
     ...Object.entries(AutoMovieRecoveryConicApproximation).filter(([, value]): boolean => typeof value === "function").map(([name, value]): { name: string; body: string } => ({ name: "AutoMovieRecoveryConicApproximation." + name, body: value.toString() })),
   ].map((item: { name: string; body: string }): { name: string; sha256: string } => ({ name: item.name, sha256: createHash("sha256").update(item.body).digest("hex") }));
+  }
   const loadedFunctionBodies: { name: string; sha256: string }[] = loadedBodies();
   const packet: I.Packet = await I.load(root);
   const pilot: ReturnType<typeof F.pilot> = F.pilot(packet);
@@ -78,7 +82,7 @@ export async function CompactCurveExperiment(): Promise<void> {
     lofts.push({ name: entry.name, loft });
     process.stdout.write(JSON.stringify({ event: "compact-loft", subject: entry.name, ...loft.audit, triangles: loft.mesh.indices.length / 3 }) + "\n");
   }
-  const summarize = (fit: F.Result): object => {
+  function summarize(fit: F.Result): object {
     const groups: { [key: string]: { statuses: { [status: string]: number }; oldPieces: number; newPieces: number; oldScalars: number; newScalars: number; crossedOldBoundaries: number } } = {};
     for (const record of fit.records) {
       const loop: I.Loop = byKey.get(record.key)!;
@@ -94,7 +98,7 @@ export async function CompactCurveExperiment(): Promise<void> {
       groups[key] = group;
     }
     return { degree: fit.degree, milliseconds: fit.milliseconds, options: fit.options, groups };
-  };
+  }
   let render: R.Result | null = null;
   const complete: Set<string>[] = fits.map((fit: F.Result): Set<string> => new Set(fit.records.filter((r: F.Record): boolean => r.status === "complete").map((r: F.Record): string => r.key)));
   const commonKeys: string[] = [...selected].filter((key: string): boolean => complete.every((keys: Set<string>): boolean => keys.has(key)));
@@ -112,13 +116,13 @@ export async function CompactCurveExperiment(): Promise<void> {
     return { degree: fit.degree, counts, appliedToRawResults: false, renderedHybrid: false, meaning: "Possible existing-coefficient retention, never native mesh fallback or an upgrade of the raw fitter status" };
   });
   const summaries: object[] = fits.map(summarize);
-  const save = async (): Promise<void> => {
+  async function save(): Promise<void> {
     const current: { file: string; sha256: string }[] = await hashes();
     const sameSources: boolean = JSON.stringify(current) === JSON.stringify(sourceIdentity);
     const receipt: object = { schema: "compact-curve-study-v1", startedUtc: id, completedUtc: new Date().toISOString(), out, rendererScope: "CPU NodeCanvasRaster only; production GPU not routed", sourceIdentity, currentSourceIdentity: current, frozenSources: sameSources, input: { closedCurves: packet.loops.length, spans: packet.loops.reduce((sum: number, loop: I.Loop): number => sum + loop.curve.spans.length, 0), sections: packet.sections, topologyGapSections: packet.topologyGapSections, hashes: packet.hashes, loadMs: packet.loadMs }, pilot, fits: fits.map(summarize), lofts: lofts.map(({ name, loft }): object => ({ name, ...loft.audit, vertices: loft.mesh.positions.length / 3, triangles: loft.mesh.indices.length / 3, displayCurves: loft.curves.length })), render, elapsedMs: performance.now() - started, limitations: ["Deterministic region/quality median pilot with reciprocal neighbours; all other closed inputs are explicitly unattempted, not whole-Human success.", "Position gaps refuse the complete source loop; tangent corners use exact one-sided first-nonzero analytic jets only for break classification. Callback derivatives are never replaced.", "Old and new use the same XZ world-mm scalar convention including shared endpoints, domain knots and one Y plane. Removing repeated source Y coordinates is reported separately from degree reduction.", "Fixed-degree/mixed approximation genuinely crosses soft original span knots; crossed-boundary counts are reported.", "Oval full fitting is unavailable. Mixed only compares implemented polynomial degrees and the implemented Ahn conic candidate.", "Independent tests are finite offset-node/polyline evidence, not a continuous Hausdorff or global-minimum certificate. No matched native-cut fitting-fidelity test was run.", "All strata and source quality verdicts remain present. Only complete independently checked rings enter new skin; no source or native surface fallback fills an omitted candidate.", "Only reciprocal one-to-one source links are lofted; branch/gap omissions and ring/strip failures remain explicit.", "A 0.125 mm quarter/midpoint chord test and 384-point cap are display sampling policies, not a certified surface bound.", "CPU PNGs and actual native framing do not establish production GPU success or visual acceptance."] };
     await fs.writeFile(path.join(out, "receipt.json"), JSON.stringify({ ...receipt, fits: summaries, selectionScope: allClosed ? "all-14160-closed-inputs-with-explicit-budgets" : "region-quality-pilot", requestedClosedCurves: selected.size, methodWallBudgetMs: wallBudgetMs, loadedFunctionBodies, loadedFunctionBodiesAtEnd: loadedBodies(), loadedBodyHashLimitation: "Function source hashes identify actual imported bodies; they do not serialize private closure values or prove transitive module identity. Source admission/freeze and file identities remain separate evidence.", representationSelection, bestValidated: { selectionFile: "bestValidated.selection.json", coefficientFile: "bestValidated.coefficients.json.gz", refittingCalls: 0, rule: "Minimum independently validated fitted scalar cost, retaining existing source coefficients if every fit fails or costs at least as much; raw fitter statuses remain unchanged" }, sameCompletedCurveComparison: { keys: commonKeys, methods: matched }, originalProducerDifference: "Original reference recoveryLocal uses operator=ruled, saved continuation, reports.open, and closed reconstruction. This closed-curve strip proxy does not run that complete reference reconstruction. No large neck/shoulder omission here proves source observation was impossible." }, null, 2));
     if (!sameSources) throw new Error("A frozen experiment source changed; receipt preserves the invalidated round");
-  };
+  }
   await save();
   await fs.writeFile(path.join(out, "phase.json"), JSON.stringify({ phase: "render", startedUtc: new Date().toISOString() }));
   render = await R.run(root, out, lofts);

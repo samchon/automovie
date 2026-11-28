@@ -1,3 +1,4 @@
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanDigitLine,
@@ -33,14 +34,14 @@ export namespace AutoMovieHumanDigitLine {
     const joints: number[] = [];
     let total: number = 0;
     for (const leg of legs) {
-      if (!(leg.length > 0))
+      if (leg.length <= 0)
         throw new Error(
           `A digit's leg needs a positive length, not ${leg.length}`,
         );
       total += leg.length;
       joints.push(total);
     }
-    const heading = (s: number): AutoMovieVector3Tuple => {
+    function heading(s: number): AutoMovieVector3Tuple {
       let d: AutoMovieVector3Tuple = legs[0]!.direction;
       for (let i: number = 0; i + 1 < legs.length; i++) {
         const soft: number = Math.max(1e-6, legs[i]!.turn);
@@ -54,7 +55,7 @@ export namespace AutoMovieHumanDigitLine {
         ];
       }
       return unit(d);
-    };
+    }
     const count: number = Math.max(8, Math.ceil(total / step));
     const h: number = total / count;
     const points: AutoMovieVector3Tuple[] = [start];
@@ -63,7 +64,7 @@ export namespace AutoMovieHumanDigitLine {
       const p: AutoMovieVector3Tuple = points[k - 1]!;
       points.push([p[0] + h * d[0], p[1] + h * d[1], p[2] + h * d[2]]);
     }
-    const at = (s: number): AutoMovieVector3Tuple => {
+    function at(s: number): AutoMovieVector3Tuple {
       const x: number = Math.min(count, Math.max(0, s / h));
       const k: number = Math.min(count - 1, Math.floor(x));
       const a: AutoMovieVector3Tuple = points[k]!;
@@ -74,12 +75,12 @@ export namespace AutoMovieHumanDigitLine {
         a[1] + f * (b[1] - a[1]),
         a[2] + f * (b[2] - a[2]),
       ];
-    };
-    const tangent = (s: number): AutoMovieVector3Tuple => {
+    }
+    function tangent(s: number): AutoMovieVector3Tuple {
       const a: AutoMovieVector3Tuple = at(Math.max(0, s - TANGENT));
       const b: AutoMovieVector3Tuple = at(Math.min(total, s + TANGENT));
       return unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
-    };
+    }
     return { points, step: h, length: total, joints, at, tangent };
   }
 }
@@ -96,8 +97,7 @@ function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
  * Smoothstep clamped to [0, 1].
  */
 function smooth(x: number): number {
-  const t: number = Math.min(1, Math.max(0, x));
-  return t * t * (3 - 2 * t);
+  return AutoMovieEngineEnvelope.smooth(x);
 }
 
 /*

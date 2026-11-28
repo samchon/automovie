@@ -60,7 +60,8 @@ export namespace RuledCompactFit {
     progress: (details: object) => Promise<void>,
   ): Promise<Summary> {
     const started: number = performance.now();
-    const empty = (): Counts => ({
+    function empty(): Counts {
+      return ({
       curves: 0,
       oldSpans: 0,
       newSpans: 0,
@@ -69,6 +70,7 @@ export namespace RuledCompactFit {
       oldFloat64Entries: 0,
       newFloat64Entries: 0,
     });
+    }
     const summary: Summary = {
       toleranceMm: 0.5,
       wallBudgetMs: 180000,
@@ -87,9 +89,10 @@ export namespace RuledCompactFit {
     let lastHeartbeat: number = started;
     let processed: number = 0;
     const qualifiedSections: Set<number> = new Set();
-    const alive = (): boolean =>
-      performance.now() - started < summary.wallBudgetMs &&
+    function alive(): boolean {
+      return performance.now() - started < summary.wallBudgetMs &&
       process.memoryUsage.rss() <= 8 * 1024 ** 3;
+    }
     for (const entry of loaded.cohort) {
       const begin: number = performance.now();
       const original: IAutoMovieCubicBezierCurve64 = entry.holder.curve;

@@ -225,7 +225,7 @@ export namespace AutoMovieHumanBodyRoots {
       const vertices: number[] = AutoMovieHumanLoftMesh.vertices(mesh, points);
       for (const [s, t] of charts)
         if (k === STEPS) coordinates.push(baseIndex, s, wrap(t));
-        else coordinates.push(NaN, NaN, NaN);
+        else coordinates.push(Infinity, Infinity, Infinity);
       rings.push(vertices);
     }
     const reference: V = normal(base, charts[0]![0], charts[0]![1]);
@@ -266,14 +266,14 @@ export namespace AutoMovieHumanBodyRoots {
   ): IAutoMovieHumanBodyRoots.TrimResult {
     const y0: number = chain.layers[0]!.y;
     const y1: number = chain.layers[chain.layers.length - 1]!.y;
-    const project = (s: number, t: number): [number, number, number] => {
+    function project(s: number, t: number): [number, number, number] {
       const p: V = at(chain, s, t);
       return [
         dot(p, outline.lateral),
         dot(p, outline.up),
         dot(p, outline.forward),
       ];
-    };
+    }
     // Starting point: a coarse search over the margin's heights.
     const target0: [number, number] = outline.points[0]!;
     let guess: [number, number] = [(heights[0] + heights[1]) / 2, 0];
@@ -345,8 +345,9 @@ export namespace AutoMovieHumanBodyRoots {
   const STEPS: number = 8;
 }
 
-const dot = (a: V, b: readonly number[]): number =>
-  a[0] * b[0]! + a[1] * b[1]! + a[2] * b[2]!;
+function dot(a: V, b: readonly number[]): number {
+  return a[0] * b[0]! + a[1] * b[1]! + a[2] * b[2]!;
+}
 
 type V = [number, number, number];
 
@@ -355,7 +356,9 @@ type V = [number, number, number];
  */
 const H: number = 0.05;
 
-const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+function sub(a: V, b: V): V {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
 
 /*
  * A loop's mean phase and station range.
@@ -490,18 +493,20 @@ function seam(
       (a: number, p: [number, number]): number => a + p[1],
       0,
     ) / innerCharts.length;
-  const near = (p: [number, number]): [number, number] =>
-    Number.isFinite(period)
+  function near(p: [number, number]): [number, number] {
+    return period !== Infinity
       ? [p[0], p[1] + period * Math.round((centre - p[1]) / period)]
       : [p[0], p[1]];
+  }
   const I: [number, number][] = innerCharts.map(near);
   let O: [number, number][] = outerCharts.map(near);
   let outerVertices: number[] = [...outer];
-  const area = (loop: [number, number][]): number =>
-    loop.reduce((a: number, p: [number, number], i: number): number => {
+  function area(loop: [number, number][]): number {
+    return loop.reduce((a: number, p: [number, number], i: number): number => {
       const q: [number, number] = loop[(i + 1) % loop.length]!;
       return a + (p[1] * q[0] - q[1] * p[0]);
     }, 0);
+  }
   if (Math.sign(area(I)) !== Math.sign(area(O))) {
     O = O.reverse();
     outerVertices = outerVertices.reverse();
@@ -521,7 +526,7 @@ function seam(
     ...outerVertices.slice(first),
     ...outerVertices.slice(0, first),
   ];
-  const fractions = (loop: [number, number][]): number[] => {
+  function fractions(loop: [number, number][]): number[] {
     const lengths: number[] = loop.map(
       (p: [number, number], i: number): number => {
         const q: [number, number] = loop[(i + 1) % loop.length]!;
@@ -534,7 +539,7 @@ function seam(
     for (let i: number = 0; i < loop.length; i++)
       out.push(out[i]! + lengths[i]! / total);
     return out;
-  };
+  }
   const fi: number[] = fractions(I);
   const fo: number[] = fractions(O);
   let i: number = 0;
@@ -573,11 +578,12 @@ function phaseSeam(
   outer: readonly number[],
   outerCharts: readonly [number, number][],
 ): void {
-  const rising = (charts: readonly [number, number][]): boolean =>
-    charts.reduce((a: number, p: [number, number], i: number): number => {
+  function rising(charts: readonly [number, number][]): boolean {
+    return charts.reduce((a: number, p: [number, number], i: number): number => {
       const q: [number, number] = charts[(i + 1) % charts.length]!;
       return a + Math.atan2(Math.sin(q[1] - p[1]), Math.cos(q[1] - p[1]));
     }, 0) >= 0;
+  }
   let innerVertices: number[] = [...inner];
   let I: [number, number][] = [...innerCharts];
   if (!rising(I)) {
@@ -590,10 +596,10 @@ function phaseSeam(
     outerVertices = outerVertices.reverse();
     O = O.reverse();
   }
-  const turn = (a: number, b: number): number => {
+  function turn(a: number, b: number): number {
     const d: number = (b - a) % (2 * Math.PI);
     return d < 0 ? d + 2 * Math.PI : d;
-  };
+  }
   let first: number = 0;
   let best: number = Infinity;
   O.forEach((p: [number, number], i: number): void => {
@@ -609,13 +615,13 @@ function phaseSeam(
     ...outerVertices.slice(0, first),
   ];
   // Phase turned from each loop's start, closing at a whole turn.
-  const turned = (loop: [number, number][]): number[] => {
+  function turned(loop: [number, number][]): number[] {
     const out: number[] = [0];
     for (let i: number = 1; i < loop.length; i++)
       out.push(out[i - 1]! + turn(loop[i - 1]![1], loop[i]![1]));
     out.push(2 * Math.PI);
     return out;
-  };
+  }
   const fi: number[] = turned(I);
   const fo: number[] = turned(O);
   let i: number = 0;

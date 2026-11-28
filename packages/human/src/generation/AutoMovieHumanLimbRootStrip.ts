@@ -41,12 +41,7 @@ export namespace AutoMovieHumanLimbRootStrip {
     // `lambda = chord / |f|`, which keeps the owner's tangent and curvature
     // vector (G2) whatever the owner's own speed, where the skin lies nearly
     // in the ring's plane and its station derivative grows without bound.
-    const columns: {
-      c: IAutoMovieHumanLimbRootStrip.IJet;
-      a: IAutoMovieHumanLimbRootStrip.IJet;
-      lc: number;
-      la: number;
-    }[] = start.map(
+    const columns: IStripColumn[] = start.map(
       (
         c: IAutoMovieHumanLimbRootStrip.IJet,
         m: number,
@@ -265,5 +260,12 @@ export namespace AutoMovieHumanLimbRootStrip {
    */
   function length(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
     return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  }
+
+  interface IStripColumn {
+    c: IAutoMovieHumanLimbRootStrip.IJet;
+    a: IAutoMovieHumanLimbRootStrip.IJet;
+    lc: number;
+    la: number;
   }
 }

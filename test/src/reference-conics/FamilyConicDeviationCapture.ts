@@ -137,9 +137,12 @@ export namespace FamilyConicDeviationCapture {
     // The reference triangles, filed by every cell their box touches, and the signed distance to the nearest of them (`FamilyConicNearest`).
     const reference: D.IGrid = D.grid([source.body, source.head]);
     const triangles: [V3, V3, V3][] = reference.triangles;
-    const key = (i: number, j: number, k: number): string =>
-      i + "," + j + "," + k;
-    const distance = (p: V3): number | null => D.distance(reference, p);
+    function key(i: number, j: number, k: number): string {
+      return i + "," + j + "," + k;
+    }
+    function distance(p: V3): number | null {
+      return D.distance(reference, p);
+    }
 
     // Every generated triangle into its bin, and its area and distance into its report cell.
     const binned: { positions: number[]; indices: number[] }[] = BINS.map(
@@ -224,7 +227,9 @@ export namespace FamilyConicDeviationCapture {
         report.set(id, cell);
       }
     }
-    const round = (x: number): number => Math.round(x * 100) / 100;
+    function round(x: number): number {
+      return Math.round(x * 100) / 100;
+    }
     const worst = [...report.entries()]
       .filter(([, cell]): boolean => cell.area > 20)
       .map(
@@ -504,29 +509,33 @@ export namespace FamilyConicDeviationCapture {
         )
         ?.slice("--owner-cell=".length) ?? REPORT_MM,
     );
-    const inBox = (p: V3): boolean =>
-      box === null ||
+    function inBox(p: V3): boolean {
+      return box === null ||
       [0, 1, 2].every(
         (c: number): boolean =>
           p[c]! >= Math.min(box[c]!, box[c + 3]!) &&
           p[c]! <= Math.max(box[c]!, box[c + 3]!),
       );
+    }
     const T: number = mesh.indices.length / 3;
-    const point = (v: number): V3 => [
+    function point(v: number): V3 {
+      return [
       mesh.positions[v * 3]! * 1000,
       mesh.positions[v * 3 + 1]! * 1000,
       mesh.positions[v * 3 + 2]! * 1000,
     ];
-    const ownerOf = (t: number): number => {
+    }
+    function ownerOf(t: number): number {
       const [a, b, c]: number[] = [0, 1, 2].map(
         (k: number): number => mesh.coordinates[mesh.indices[t * 3 + k]! * 3]!,
       );
       return a === b || a === c ? a! : b!;
-    };
-    const cellOf = (p: V3): string =>
-      [0, 1, 2].map((c: number): number => Math.floor(p[c]! / side)).join(",");
+    }
+    function cellOf(p: V3): string {
+      return [0, 1, 2].map((c: number): number => Math.floor(p[c]! / side)).join(",");
+    }
     const cells: Map<string, Map<number, IOwnerShare>> = new Map();
-    const share = (cell: string, owner: number): IOwnerShare => {
+    function share(cell: string, owner: number): IOwnerShare {
       const shares: Map<number, IOwnerShare> = cells.get(cell) ?? new Map();
       cells.set(cell, shares);
       const found: IOwnerShare = shares.get(owner) ?? {
@@ -539,7 +548,7 @@ export namespace FamilyConicDeviationCapture {
       };
       shares.set(owner, found);
       return found;
-    };
+    }
     const normals: Float64Array = new Float64Array(T * 3);
     const owners: Int32Array = new Int32Array(T);
     for (let t: number = 0; t < T; ++t) {
@@ -617,7 +626,9 @@ export namespace FamilyConicDeviationCapture {
           found.fold = Math.max(found.fold, fold);
         }
       }
-    const round = (x: number): number => Math.round(x * 100) / 100;
+    function round(x: number): number {
+      return Math.round(x * 100) / 100;
+    }
     const listed = [...cells.entries()]
       .map(([id, shares]) => {
         const rows = [...shares.entries()]

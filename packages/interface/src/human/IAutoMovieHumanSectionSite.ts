@@ -18,34 +18,29 @@ export interface IAutoMovieHumanSectionSite {
    * A taut-tape girth (mm) solved on the site's box, or a sourced conic
    * shoulder in `(0, 1)`.
    */
-  fullness:
-    | {
-        /** Closed section tape length, millimetres. */
-        girth: number;
-        /**
-         * Optional first/second derivatives in the whole source's normalized
-         * parameter, with the parent scalar's units; omission leaves these
-         * derivatives undeclared.
-         */
-        jet?: IAutoMovieViewPart.IKnot["jet"];
-      }
-    | {
-        /**
-         * Dimensionless native conic shoulder controlling section fullness; the
-         * owning section builder admits its range.
-         */
-        shoulder: number;
-        /**
-         * Optional first/second derivatives in the whole source's normalized
-         * parameter, with the parent scalar's units; omission leaves these
-         * derivatives undeclared.
-         */
-        jet?: IAutoMovieViewPart.IKnot["jet"];
-      };
+  fullness: IAutoMovieHumanSectionSite.Fullness;
 
   /**
    * Optional four edge jets in the whole source's normalized parameter, each
    * with its edge value's units.
    */
   jets?: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IKnot["jet"]>;
+}
+
+export namespace IAutoMovieHumanSectionSite {
+  export type Fullness = IGirth | IShoulder;
+
+  export interface IGirth {
+    type: "girth";
+    girth: number;
+    shoulder?: never;
+    jet?: IAutoMovieViewPart.IKnot["jet"];
+  }
+
+  export interface IShoulder {
+    type: "shoulder";
+    shoulder: number;
+    girth?: never;
+    jet?: IAutoMovieViewPart.IKnot["jet"];
+  }
 }

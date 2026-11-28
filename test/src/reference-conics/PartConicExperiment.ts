@@ -14,7 +14,7 @@ async function main(): Promise<void> {
   const root: string = path.resolve(process.cwd(), "..");
   const out: string = path.join(root, "test/.shots/part-conic-study", new Date().toISOString().replaceAll(":", "-"));
   await fs.mkdir(out, { recursive: true });
-  const phase = (value: string): void => { process.stdout.write(JSON.stringify({ event: "part-conic-phase", phase: value, pid: process.pid, out, elapsedMs: performance.now() - started, rss: process.memoryUsage().rss }) + "\n"); };
+  function phase(value: string): void { process.stdout.write(JSON.stringify({ event: "part-conic-phase", phase: value, pid: process.pid, out, elapsedMs: performance.now() - started, rss: process.memoryUsage().rss }) + "\n"); }
   phase("load-exact-source-and-native-cuts");
   const input: T.Input = await I.load(root);
   const parts: unknown[] = [];

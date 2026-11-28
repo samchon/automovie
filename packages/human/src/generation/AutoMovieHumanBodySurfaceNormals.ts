@@ -46,7 +46,7 @@ export namespace AutoMovieHumanBodySurfaceNormals {
       const index: number = coordinates[3 * v]!;
       const s: number = coordinates[3 * v + 1]!;
       const t: number = coordinates[3 * v + 2]!;
-      if (!Number.isFinite(index) || !Number.isFinite(t)) continue;
+      if (index === Infinity || t === Infinity) continue;
       const target: IAutoMovieLoftChain = calibration.chains[index]!;
 
       // Owned cap Point0 is sufficient for geometry, not physical2. Keep
@@ -95,7 +95,7 @@ export namespace AutoMovieHumanBodySurfaceNormals {
         dt[0]! * ds[1]! - dt[1]! * ds[0]!,
       ];
       const length: number = Math.hypot(n[0]!, n[1]!, n[2]!);
-      if (!(length > 1e-12)) continue;
+      if (length <= 1e-12) continue;
       const m: number[] = mesh.slice(3 * v, 3 * v + 3);
       let c: number = (n[0]! * m[0]! + n[1]! * m[1]! + n[2]! * m[2]!) / length;
       const sign: number = c < 0 ? -1 : 1;
@@ -162,7 +162,7 @@ export namespace AutoMovieHumanBodySurfaceNormals {
     for (let v: number = 0; v < count && 3 * v + 2 < coordinates.length; v++) {
       const chain: number = coordinates[3 * v]!;
       const s: number = coordinates[3 * v + 1]!;
-      if (!Number.isFinite(chain) || !Number.isFinite(s)) continue;
+      if (chain === Infinity || s === Infinity) continue;
       let d: number = Infinity;
       for (const r of rings[chain]!) d = Math.min(d, Math.abs(s - r));
       if (d >= BLEND) continue;
@@ -221,7 +221,7 @@ export namespace AutoMovieHumanBodySurfaceNormals {
           (i: number): number => n[i]! + w * (sum[i]! / k - n[i]!),
         );
         const length: number = Math.hypot(b[0]!, b[1]!, b[2]!);
-        if (!(length > 1e-12)) continue;
+        if (length <= 1e-12) continue;
         changed.push(v);
         for (let i: number = 0; i < 3; i++) values.push(b[i]! / length);
       }

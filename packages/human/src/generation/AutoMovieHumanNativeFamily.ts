@@ -8,7 +8,11 @@ import {
   AutoMovieHumanNativeSourceAuthority as A,
 } from "./conic/AutoMovieHumanNativeSourceAuthority";
 import { AutoMovieHumanNativeSourceLaw } from "./AutoMovieHumanNativeSourceLaw";
-import { AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+} from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -56,10 +60,7 @@ export namespace AutoMovieHumanNativeFamily {
     /** Once-resolved complete native feature definitions, shared with the root target. */
     features: IAutoMovieLoftRelief[];
     /** Complete native root/head targets under their distinct exact source contracts; null declares none. */
-    protection: readonly {
-      sources: ReadonlyMap<string, IAutoMovieViewPart>;
-      requirement: N.IProtection;
-    }[];
+    protection: readonly ISpecProtectionItem[];
   }
 
   /**
@@ -75,8 +76,9 @@ export namespace AutoMovieHumanNativeFamily {
    */
   export function create(spec: ISpec): IAutoMovieHumanConicLoft.IFamily {
     const prior: IAutoMovieHumanConicLoft.IFamily = spec.original;
-    const centreAt = (s: number): AutoMovieVector2Tuple =>
-      spec.centre === undefined ? [0, 0] : spec.centre.jet(s).value;
+    function centreAt(s: number): AutoMovieVector2Tuple {
+      return spec.centre === undefined ? [0, 0] : spec.centre.jet(s).value;
+    }
     const columns: number[][] = prior.knots.map(
       (s: number, k: number): number[] =>
         vector(
@@ -90,8 +92,8 @@ export namespace AutoMovieHumanNativeFamily {
       (_: number[], f: number): number[] =>
         columns.map((column: number[]): number => column[f]!),
     );
-    const tip = (end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null =>
-      end === null
+    function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
+      return end === null
         ? null
         : {
             ...end,
@@ -110,6 +112,7 @@ export namespace AutoMovieHumanNativeFamily {
                   ) as [number, number],
                 }),
           };
+    }
     const made: IAutoMovieHumanConicLoft.IFamily = {
       ...spec.bone,
       knots: prior.knots.map(spec.station),
@@ -119,11 +122,13 @@ export namespace AutoMovieHumanNativeFamily {
         ? {}
         : { tips: [tip(prior.tips[0]), tip(prior.tips[1])] }),
     };
-    const original: IAutoMovieViewPart | undefined = spec.originals.get(
+    const stored: IAutoMovieViewPart | undefined = spec.originals.get(
       prior.name,
     );
-    if (original === undefined)
+    if (stored === undefined)
       throw new Error("native original controls absent for " + prior.name);
+    // The hoisted source preparation below sees the controls the refusal established.
+    const original: IAutoMovieViewPart = stored;
     // A scale that carries its jet is applied to the source function itself, a(s)·f(s), when the original source is read in this
     // family's own material stations; knot-sampled controls would leave the wall between knots off the law. Such a scale is uniform
     // only when it is constant by construction: equal samples at the family's knots do not show what it does between them.
@@ -145,7 +150,7 @@ export namespace AutoMovieHumanNativeFamily {
     /*
      * The caller cap/scalar scope is prepared once, independently of tessellation.
      */
-    const prepareSource = (family: IAutoMovieHumanConicLoft.IFamily): IPreparedSource => {
+    function prepareSource(family: IAutoMovieHumanConicLoft.IFamily): IPreparedSource {
       const caps: string = JSON.stringify(family.tips ?? null);
       const selected: IAutoMovieViewPart | undefined = spec.authority === undefined ? undefined :
         A.select(spec.authority, family, made, spec.originals);
@@ -170,8 +175,8 @@ export namespace AutoMovieHumanNativeFamily {
         // A request whose caps differ from the generated family's (production drops a limb's distal cap, as its original source does)
         // has its own source function: the original controls under the requested caps, unscaled. A jet-carrying scale applies to that
         // function as it does to the stored original; scaling its knot controls instead would miss the law between the family's knots.
-        const uncap = (end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null =>
-          end === null || end.centre === undefined
+        function uncap(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
+          return end === null || end.centre === undefined
             ? end
             : {
                 ...end,
@@ -181,8 +186,9 @@ export namespace AutoMovieHumanNativeFamily {
                     (x - centreAt(end.from)[k]!) / spec.scale(end.from)[k]!,
                 ) as [number, number],
               };
-        const requested = (): IAutoMovieViewPart =>
-          H.part(
+        }
+        function requested(): IAutoMovieViewPart {
+          return H.part(
             {
               ...family,
               native: undefined,
@@ -196,6 +202,7 @@ export namespace AutoMovieHumanNativeFamily {
             },
             original.stations,
           );
+        }
         // A scaling centre moves coordinates as a station function even under a constant ratio, so only the function law can carry
         // it; an exact unit ratio leaves every coordinate where it is and keeps the paths below.
         const centred: boolean =
@@ -227,12 +234,12 @@ export namespace AutoMovieHumanNativeFamily {
                   centred ? spec.centre : undefined,
                 )
               : canonical);
-        const scalar = (
+        function scalar(
           next: IAutoMovieViewPart.IOutline,
           select: (part: IAutoMovieViewPart) => IAutoMovieViewPart.IOutline,
           radial: boolean,
           label: string,
-        ): IAutoMovieViewPart.IOutline => {
+        ): IAutoMovieViewPart.IOutline {
           let result: IAutoMovieViewPart.IOutline = next;
           for (const owner of spec.protection) {
             const target: IAutoMovieViewPart | undefined = owner.sources.get(
@@ -257,30 +264,32 @@ export namespace AutoMovieHumanNativeFamily {
             }
           }
           return result;
-        };
-        const quarters = <T>(
+        }
+        function quarters<T>(
           items: IAutoMovieViewPart.IQuarters<T>,
           apply: (item: T, k: number) => T,
-        ): IAutoMovieViewPart.IQuarters<T> =>
-          items.map(apply) as IAutoMovieViewPart.IQuarters<T>;
-        const top = (part: IAutoMovieViewPart): IAutoMovieViewPart.ITop => {
+        ): IAutoMovieViewPart.IQuarters<T> {
+          return items.map(apply) as IAutoMovieViewPart.IQuarters<T>;
+        }
+        function top(part: IAutoMovieViewPart): IAutoMovieViewPart.ITop {
           if (part.fullness.kind !== "top")
             throw new Error(
               "native shared control target requires complete top source",
             );
           return part.fullness;
-        };
+        }
         let fullness: IAutoMovieViewPart.Fullness = source.fullness;
         if (spec.protection.length !== 0) {
           if (fullness.kind !== "top")
             throw new Error(
               "native protected source needs complete top controls",
             );
-          const split = (
+          function split(
             item: IAutoMovieViewPart.ISplit,
             select: (part: IAutoMovieViewPart) => IAutoMovieViewPart.ISplit,
             label: string,
-          ): IAutoMovieViewPart.ISplit => ({
+          ): IAutoMovieViewPart.ISplit {
+            return ({
             u: scalar(item.u, (p) => select(p).u, true, label + ".u"),
             v: scalar(item.v, (p) => select(p).v, true, label + ".v"),
             angle: scalar(
@@ -296,6 +305,7 @@ export namespace AutoMovieHumanNativeFamily {
               label + ".shoulder",
             ),
           });
+          }
           fullness = {
             ...fullness,
             shoulders: quarters(fullness.shoulders, (item, q) =>
@@ -374,13 +384,12 @@ export namespace AutoMovieHumanNativeFamily {
           throw new Error("native sampling source unavailable: " + family.name);
         const girth: number = Math.max(
           ...resolved.stations.map((s: number): number => {
-            const row = AutoMovieEngineLoftViewRead.values(native.source!, s);
-            if (typeof row === "string") throw new Error(row);
+            const rowResult = AutoMovieEngineLoftViewRead.values(native.source!, s);
+            if (!rowResult.success) throw new Error(rowResult.reason);
+            const row = rowResult.value;
             const a: number = (row.extents[0]! + row.extents[2]!) / 2,
               b: number = (row.extents[1]! + row.extents[3]!) / 2;
-            return (
-              Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)))
-            );
+            return AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a, b);
           }),
         );
         prepared = {
@@ -395,7 +404,7 @@ export namespace AutoMovieHumanNativeFamily {
         };
       }
       return prepared!;
-    };
+    }
     made.native = {
       axis: spec.authority === undefined ? spec.axis : A.named(spec.authority, made.name).axis,
       source: (family: IAutoMovieHumanConicLoft.IFamily): IAutoMovieViewPart => ({
@@ -412,7 +421,7 @@ export namespace AutoMovieHumanNativeFamily {
           requested.length < 2 ||
           requested.some(
             (s: number, k: number): boolean =>
-              !Number.isFinite(s) || (k > 0 && s <= requested[k - 1]!),
+              k > 0 && s <= requested[k - 1]!,
           )
         )
           throw new Error("native sampling stations must increase");
@@ -494,6 +503,12 @@ export namespace AutoMovieHumanNativeFamily {
       },
     };
     return made;
+  }
+
+  /** One element of `protection` of `ISpec`. */
+  export interface ISpecProtectionItem {
+    sources: ReadonlyMap<string, IAutoMovieViewPart>;
+    requirement: N.IProtection;
   }
 
   /*

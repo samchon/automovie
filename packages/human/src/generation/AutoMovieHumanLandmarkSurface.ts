@@ -49,14 +49,22 @@ export namespace AutoMovieHumanLandmarkSurface {
    */
   export function create(centre: V, landmarks: readonly V[], toward: V): ISurface {
     if (landmarks.length < 3) throw new Error("landmark surface needs at least three landmarks");
-    const sub = (a: V, b: V): [number, number, number] => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
-    const dot = (a: V, b: V): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-    const cross = (a: V, b: V): [number, number, number] => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
-    const unit = (a: V): [number, number, number] => {
+    function sub(a: V, b: V): [number, number, number] {
+      return [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+    }
+    function dot(a: V, b: V): number {
+      return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    }
+    function cross(a: V, b: V): [number, number, number] {
+      return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+    }
+    function unit(a: V): [number, number, number] {
       const l: number = Math.hypot(a[0]!, a[1]!, a[2]!);
       return [a[0]! / l, a[1]! / l, a[2]! / l];
-    };
-    const wrap = (a: number): number => a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));
+    }
+    function wrap(a: number): number {
+      return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));
+    }
 
     const mean: [number, number, number] = [0, 1, 2].map((k: number): number => landmarks.reduce((sum: number, p: V): number => sum + p[k]!, 0) / landmarks.length) as [number, number, number];
     const S: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
@@ -73,15 +81,15 @@ export namespace AutoMovieHumanLandmarkSurface {
     const pu: [number, number, number] = unit(cross(n, [0, 1, 0]));
     const pv: [number, number, number] = cross(pu, n);
     const origin: [number, number, number] = [0, 1, 2].map((k: number): number => centre[k]! - dot(sub(centre, mean), n) * n[k]!) as [number, number, number];
-    const polar = (p: V): { theta: number; off: number; r: number } => {
+    function polar(p: V): ICreatePolarResult {
       const q: [number, number, number] = sub(p, origin);
       return { theta: wrap(Math.atan2(dot(q, pv), dot(q, pu))), off: dot(q, n), r: Math.hypot(dot(q, pu), dot(q, pv)) };
-    };
-    const knots: { theta: number; off: number; r: number }[] = landmarks.map(polar).sort((a: { theta: number }, b: { theta: number }): number => a.theta - b.theta);
+    }
+    const knots: ICreateKnot[] = landmarks.map(polar).sort((a: { theta: number }, b: { theta: number }): number => a.theta - b.theta);
     const K: number = knots.length;
-    if (knots.some((k: { r: number }): boolean => !(k.r > 0))) throw new Error("landmark surface: the centre stands on a landmark");
+    if (knots.some((k: { r: number }): boolean => k.r <= 0)) throw new Error("landmark surface: the centre stands on a landmark");
     const h: number[] = knots.map((k: { theta: number }, i: number): number => (i + 1 < K ? knots[i + 1]!.theta - k.theta : knots[0]!.theta + 2 * Math.PI - k.theta));
-    if (h.some((step: number): boolean => !(step > 0))) throw new Error("landmark surface: two landmarks stand at one phase about the centre");
+    if (h.some((step: number): boolean => step <= 0)) throw new Error("landmark surface: two landmarks stand at one phase about the centre");
 
     // The periodic natural cubic's second derivatives: one cyclic tridiagonal system, by elimination.
     const G: number[][] = knots.map((_: unknown, i: number): number[] => {
@@ -104,7 +112,7 @@ export namespace AutoMovieHumanLandmarkSurface {
       }
     }
     const M: number[] = G.map((row: number[], i: number): number => row[K]! / row[i]!);
-    const offset = (theta: number): number => {
+    function offset(theta: number): number {
       const t: number = wrap(theta);
       let i: number = K - 1;
       for (let k: number = 0; k < K; ++k) if (t >= knots[k]!.theta) i = k;
@@ -112,7 +120,7 @@ export namespace AutoMovieHumanLandmarkSurface {
       if (x < 0) x += 2 * Math.PI;
       const [after, step]: [number, number] = [(i + 1) % K, h[i]!];
       return (M[i]! * (step - x) ** 3 + M[after]! * x ** 3) / (6 * step) + (knots[i]!.off / step - (M[i]! * step) / 6) * (step - x) + (knots[after]!.off / step - (M[after]! * step) / 6) * x;
-    };
+    }
     return {
       origin,
       normal: n,
@@ -123,4 +131,8 @@ export namespace AutoMovieHumanLandmarkSurface {
     };
   }
   type V = readonly number[];
+
+  interface ICreatePolarResult { theta: number; off: number; r: number }
+
+  interface ICreateKnot { theta: number; off: number; r: number }
 }

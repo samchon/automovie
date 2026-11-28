@@ -59,7 +59,7 @@ export namespace AutoMovieHumanEarPlace {
     ear: IAutoMovieHumanEar,
     sex: AutoMovieHumanSexType,
   ): number {
-    const fit: { readonly a: number; readonly b: number } =
+    const fit: IAboveTragionFit =
       ABOVE_TRAGION_ON_LENGTH[sex === AutoMovieHumanSex.Female ? 0 : 1];
     return fit.a + fit.b * ear.length;
   }
@@ -124,4 +124,6 @@ export namespace AutoMovieHumanEarPlace {
   export function concha(ear: IAutoMovieHumanEar): number {
     return CONCHA_ON_PROTRUSION * ear.protrusion;
   }
+
+  interface IAboveTragionFit { readonly a: number; readonly b: number }
 }

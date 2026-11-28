@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanHandBones,
   IAutoMovieHumanHandParent,
   IAutoMovieHumanSourceDefinition,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
@@ -95,7 +96,7 @@ export namespace AutoMovieHumanArmSources {
     // close no upper-arm tape or bideltoid constraint for a digit request.
     const frame: () => IAutoMovieHumanArmFrame.IOutput = lazy(
       (): IAutoMovieHumanArmFrame.IOutput => {
-        const value: IAutoMovieHumanArmFrame.IOutput | string =
+        const value: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> =
           AutoMovieHumanArmFrame.create({
             name: `arm.${side}`,
             bones: { shoulder, elbow, wrist },
@@ -108,8 +109,8 @@ export namespace AutoMovieHumanArmSources {
             radial: hand.frame.across,
             order: AutoMovieHumanArmWalk.ORDER,
           });
-        if (typeof value === "string") throw new Error(value);
-        return value;
+        if (!value.success) throw new Error(value.reason);
+        return value.value;
       },
     );
     const shared: () => IAutoMovieHumanArmHandControls.IOutput = lazy(
@@ -151,6 +152,7 @@ export namespace AutoMovieHumanArmSources {
       const digit: IAutoMovieHumanDigitWalk.IInput =
         AutoMovieHumanHandAttachment.attach(handParent(), walk);
       return {
+        type: "digit",
         digit,
         definition: AutoMovieHumanDigitWalk.define(digit),
         fold: {

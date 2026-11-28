@@ -68,12 +68,12 @@ export namespace AutoMovieHumanTrunkClosure {
     );
     const none: IAutoMovieHumanTrunkClosure.Reliefs =
       (): IAutoMovieLoftRelief[] => [];
-    const close = (
+    function close(
       name: keyof IAutoMovieHumanTrunkState["widths"],
       tape: number,
       y: number,
       reliefs: IAutoMovieHumanTrunkClosure.Reliefs,
-    ): void => {
+    ): void {
       st.widths[name] = AutoMovieHumanTrunkTapes.solve(
         tape,
         (w: number): number => {
@@ -83,7 +83,7 @@ export namespace AutoMovieHumanTrunkClosure {
         },
         st.widths[name],
       );
-    };
+    }
 
     close("waist", inputs.waist, h.waist, none);
     close("highHip", inputs.highHip, h.highHip, none);
@@ -97,9 +97,9 @@ export namespace AutoMovieHumanTrunkClosure {
     // close all of that excess. The tape bridges between the bust points, so
     // the domes' projection is what their hull adds that excess with, not the
     // excess spread round the torso.
-    const chest = (
+    function chest(
       col: IAutoMovieHumanTrunkColumn.IColumn,
-    ): IAutoMovieLoftRelief[] => {
+    ): IAutoMovieLoftRelief[] {
       const sites: IAutoMovieHumanTrunkFeatures.ISites =
         AutoMovieHumanTrunkKeys.sites(ctx, st, col);
 
@@ -111,7 +111,7 @@ export namespace AutoMovieHumanTrunkClosure {
           AutoMovieHumanTrunkFeatures.scapulae(col, sites),
         ),
       ];
-    };
+    }
     const wall: number = inputs.underbust;
     st.projection = 0;
     close(
@@ -156,17 +156,19 @@ export namespace AutoMovieHumanTrunkClosure {
     st: IAutoMovieHumanTrunkState,
   ): void {
     const inputs: IAutoMovieHumanTrunkInputs = ctx.fixed.inputs;
-    const column = (): IAutoMovieHumanTrunkColumn.IColumn =>
-      AutoMovieHumanTrunkKeys.column(ctx, st);
-    const breasts = (
+    function column(): IAutoMovieHumanTrunkColumn.IColumn {
+      return AutoMovieHumanTrunkKeys.column(ctx, st);
+    }
+    function breasts(
       col: IAutoMovieHumanTrunkColumn.IColumn,
-    ): IAutoMovieLoftRelief[] =>
-      optional("trunk.breast", (): IAutoMovieLoftRelief[] =>
+    ): IAutoMovieLoftRelief[] {
+      return optional("trunk.breast", (): IAutoMovieLoftRelief[] =>
         AutoMovieHumanTrunkFeatures.breasts(
           col,
           AutoMovieHumanTrunkKeys.sites(ctx, st, col),
         ),
       );
+    }
 
     // Neck to waist: the waist moves down as the back's length grows.
     st.waist = AutoMovieHumanTrunkSolve.bisect(

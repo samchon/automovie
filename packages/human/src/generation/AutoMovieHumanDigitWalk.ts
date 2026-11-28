@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanBendArc } from "./AutoMovieHumanBendArc";
@@ -82,6 +83,7 @@ export namespace AutoMovieHumanDigitWalk {
         share,
         edges: box(law),
         fullness: {
+          type: "shoulder",
           shoulder: law.shoulder,
           ...(law.shoulderJets?.[0] === undefined
             ? {}
@@ -113,7 +115,7 @@ export namespace AutoMovieHumanDigitWalk {
     }
 
     // The same radius produces a shorter turn at a smaller anatomical angle.
-    const joints: { half: number }[] = Array.from(
+    const joints: IDefineJoint[] = Array.from(
       { length: bones - 1 },
       (_: unknown, k: number): { half: number } => ({
         half: AutoMovieHumanBendArc.half(
@@ -124,7 +126,7 @@ export namespace AutoMovieHumanDigitWalk {
         ),
       }),
     );
-    const prepared: IAutoMovieHumanWalkPart.ISource | string =
+    const preparedResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> =
       AutoMovieHumanWalkPart.source({
         name: input.name,
         centres: input.centres,
@@ -141,7 +143,7 @@ export namespace AutoMovieHumanDigitWalk {
         samples: input.order,
         gap: input.gap,
       });
-    if (typeof prepared === "string")
+    if (!preparedResult.success)
       return {
         part: null,
         view: null,
@@ -150,17 +152,18 @@ export namespace AutoMovieHumanDigitWalk {
             producer: `walk.${input.name}`,
             level: 2,
             contract: "axis",
-            detail: prepared,
+            detail: preparedResult.reason,
           },
         ],
       };
+    const prepared: IAutoMovieHumanWalkPart.ISource = preparedResult.value;
     const definition: IAutoMovieHumanSectionSource = prepared.input;
     if (quarters.size > 0) {
       const departures: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
         [0, 1, 2, 3].map((q: number): IAutoMovieViewPart.IOutline => {
           const knots: IAutoMovieViewPart.IKnot[] = definition.sites.map(
             (s: IAutoMovieHumanSectionSite): IAutoMovieViewPart.IKnot => {
-              if (!("shoulder" in s.fullness))
+              if (s.fullness.type !== "shoulder")
                 throw new Error(
                   "A hand contact requires sourced quarter fullness",
                 );
@@ -251,4 +254,6 @@ export namespace AutoMovieHumanDigitWalk {
       (length(joint, root) + length(first, joint) / 2) / length(first, root)
     );
   }
+
+  interface IDefineJoint { half: number }
 }

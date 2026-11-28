@@ -14,6 +14,8 @@ import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanToePart,
   IAutoMovieLoftContract,
+  IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootArch } from "./AutoMovieHumanFootArch";
@@ -83,7 +85,7 @@ export namespace AutoMovieHumanFootInterim {
    * Root-u first transfers into the retained host supports; after the common
    * scale it is not a newly measured fraction of the group's final extrema.
    *
-   * @throws {Error} If a required source, affine/chart premise or positive finite group breadth is unavailable. This is a construction failure, not proof that a supplied anatomical measurement is invalid; no normalized definition or substituted shape is returned.
+   * @throws {Error} If a required source, affine/chart premise or positive group breadth is unavailable. This is a construction failure, not proof that a supplied anatomical measurement is invalid; no normalized definition or substituted shape is returned.
    *
    * @evidence contracts/common.md#principled-implementation Builds the actual foot input once, then derives each skin root and distal proxy in that input's heel/axis/support datum.
    * @evidence contracts/common.md#clear-and-simple-design A single result supplies the production foot and five digit builders with the same source objects.
@@ -97,19 +99,26 @@ export namespace AutoMovieHumanFootInterim {
     name: "left" | "right",
     d: IAutoMovieHumanFootFrame.IDimensions,
     ankle: AutoMovieVector3Tuple,
-    leg:
-      | IAutoMovieHumanLegWalk.IDefinition
-      | IAutoMovieHumanFootInterim.IAnkleSource,
+    leg: IAutoMovieHumanFootInterim.IAnkleInput,
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): IAutoMovieHumanFootInterim.IPrepared {
-    if (!("source" in leg) && leg.part === null)
+    let source: IAutoMovieHumanFootSource.ISource | undefined;
+    let completedPart: IAutoMovieViewPart | null = null;
+    let axis: IAutoMovieViewPart["axis"];
+    if ("source" in leg) {
+      source = leg.source;
+      axis = source.axis ?? source.part.axis;
+    } else {
+      completedPart = leg.part;
+      if (completedPart === null)
+        throw new Error(`The ${name} foot needs its actual prepared leg source`);
+      axis = completedPart.axis;
+    }
+    const station: number | null = leg.ankleStation;
+    if (station === null)
       throw new Error(`The ${name} foot needs its actual prepared leg source`);
-    const anchor: AutoMovieVector3Tuple = (
-      "source" in leg
-        ? (leg.source.axis ?? leg.source.part.axis)
-        : leg.part!.axis
-    ).at(leg.ankleStation).origin;
+    const anchor: AutoMovieVector3Tuple = axis.at(station).origin;
     const mismatch: number = Math.hypot(
       ...anchor.map(
         (value: number, coordinate: number): number =>
@@ -120,7 +129,7 @@ export namespace AutoMovieHumanFootInterim {
       64 *
       Number.EPSILON *
       Math.max(1, ...anchor.map(Math.abs), ...ankle.map(Math.abs));
-    if (!Number.isFinite(mismatch) || mismatch > roundoff)
+    if (Math.abs(mismatch) === Infinity || mismatch > roundoff)
       throw new Error(
         `The ${name} public ankle misses its actual leg source by ${mismatch} mm`,
       );
@@ -131,11 +140,9 @@ export namespace AutoMovieHumanFootInterim {
       scale,
     );
     const owner: IAutoMovieHumanFootSource.ISource =
-      "source" in leg
-        ? leg.source
-        : AutoMovieHumanFootSource.prepare(leg.part!);
+      source ?? AutoMovieHumanFootSource.prepare(completedPart!);
     const connection: IAutoMovieHumanFootConnection.IAnkle =
-      AutoMovieHumanFootConnection.ankle(owner, leg.ankleStation, frame.along);
+      AutoMovieHumanFootConnection.ankle(owner, station, frame.along);
     const plan: IAutoMovieHumanFootHost.IPlan =
       AutoMovieHumanFootHost.sourcePlan(d, measures, scale, frame.back);
     const support: IAutoMovieHumanFootHost.ITransverse =
@@ -158,7 +165,7 @@ export namespace AutoMovieHumanFootInterim {
       measures,
       scale,
     );
-    const raw: IAutoMovieHumanFootBreadth.ISupport | string =
+    const measured: IAutoMovieResult<IAutoMovieHumanFootBreadth.ISupport> =
       AutoMovieHumanFootBreadth.measure(
         unit,
         AutoMovieHumanFootToeSources.create(unit, unitDefinition).map(
@@ -168,14 +175,15 @@ export namespace AutoMovieHumanFootInterim {
         ),
         unitDefinition,
       );
-    if (typeof raw === "string")
+    if (!measured.success)
       throw new Error(
-        `The ${name} metatarsal source cannot own public breadth: ${raw}`,
+        `The ${name} metatarsal source cannot own public breadth: ${measured.reason}`,
       );
+    const raw: IAutoMovieHumanFootBreadth.ISupport = measured.value;
     const transverse: number = d.breadth / raw.breadth;
-    if (!(transverse > 0) || !Number.isFinite(transverse))
+    if (transverse <= 0 || Math.abs(transverse) === Infinity)
       throw new Error(
-        `The ${name} metatarsal source needs a finite positive transverse scale`,
+        `The ${name} metatarsal source needs a positive transverse scale`,
       );
     const foot: IAutoMovieHumanFootPart.IInput = AutoMovieHumanFootHost.create(
       name,

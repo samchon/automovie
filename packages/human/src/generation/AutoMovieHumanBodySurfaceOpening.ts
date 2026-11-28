@@ -108,7 +108,8 @@ export namespace AutoMovieHumanBodySurfaceOpening {
         AutoMovieHumanBodyRoots.zip(context.mesh, ring, loop, edge, charts),
       );
     } else {
-      const flat = (p: readonly number[]): [number, number] => [
+      function flat(p: readonly number[]): [number, number] {
+        return [
         p[0]! * prepared.outline.lateral[0] +
           p[1]! * prepared.outline.lateral[1] +
           p[2]! * prepared.outline.lateral[2],
@@ -116,6 +117,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
           p[1]! * prepared.outline.up[1] +
           p[2]! * prepared.outline.up[2],
       ];
+      }
       // The hole is the span's own when the trim spans two chains, else its
       // chain's, which a slit's drawn rim left for the neighbour beyond.
       const key: string =
@@ -135,7 +137,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
       );
     }
     const lid = prepared.lid;
-    if (lid === null && !(prepared.aperture.pocket! > 0)) return [];
+    if (lid === null && prepared.aperture.pocket! <= 0) return [];
 
     // Each chain's unit tangent across the loop, away from the opening: the
     // loop's turning sense in that chain's chart, and the chord between the
@@ -153,7 +155,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     }
     const n: number = points.length;
     const slopes = points.map((p: IPoint, i: number) => {
-      const near = (direction: number): [number, number] => {
+      function near(direction: number): [number, number] {
         for (let k: number = 1; k < n; k++) {
           const c: [number, number] | null = chartOn(
             points[(i + direction * k + n * k) % n]!,
@@ -162,7 +164,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
           if (c !== null) return c;
         }
         return [p.s, p.t];
-      };
+      }
       const a: [number, number] = near(-1);
       const b: [number, number] = near(1);
       const sense: number = senses.get(p.chain) ?? senses.get(base.name) ?? 1;
@@ -175,9 +177,9 @@ export namespace AutoMovieHumanBodySurfaceOpening {
       )[0];
     });
     let construction: IAutoMovieHumanConstructionPath[] = [];
-    const emit = (_: string, ...corners: number[]): void => {
+    function emit(_: string, ...corners: number[]): void {
       context.mesh.indices.push(...corners);
-    };
+    }
     AutoMovieHumanBodyRoots.orient(context.mesh, reference, (): void => {
       construction =
         lid !== null
@@ -200,7 +202,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
 
     // Vertices the closure added carry no loft coordinates.
     while (context.coordinates.length < context.mesh.positions.length)
-      context.coordinates.push(NaN);
+      context.coordinates.push(Infinity);
     return construction;
   }
 
@@ -218,10 +220,11 @@ export namespace AutoMovieHumanBodySurfaceOpening {
   ): IAutoMovieLoftChain | null {
     const two: number = 2 * Math.PI;
     const phase: number = ((t % two) + two) % two;
-    const holds = (arc: [number, number]): boolean =>
-      arc[0] <= arc[1]
+    function holds(arc: [number, number]): boolean {
+      return arc[0] <= arc[1]
         ? arc[0] <= phase && phase <= arc[1]
         : phase >= arc[0] || phase <= arc[1];
+    }
     for (const e of events) {
       const contact: "bottom" | "top" =
         e.direction === "down" ? "bottom" : "top";
@@ -266,14 +269,17 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     rim: readonly [number, number][],
     flat: (p: readonly number[]) => [number, number],
   ): [number[], [number, number][]] {
-    const hole = context.holes.get(key);
-    if (hole === undefined) throw new Error(`Hole ${key} was not left`);
-    const place = (v: number): [number, number] => {
+    const found: IAutoMovieHumanSurfaceContext.IHolesEntry | undefined =
+      context.holes.get(key);
+    if (found === undefined) throw new Error(`Hole ${key} was not left`);
+    // The hoisted reader below sees the hole the refusal established.
+    const hole: IAutoMovieHumanSurfaceContext.IHolesEntry = found;
+    function place(v: number): [number, number] {
       const [s, t] = hole.charts.get(v)!;
       return flat(
         AutoMovieEngineLoftChain.point(chain(context, hole.owners.get(v)!), s, t),
       );
-    };
+    }
     const centre: [number, number] = rim.reduce(
       (a: [number, number], p: [number, number]): [number, number] => [
         a[0] + p[0] / rim.length,
@@ -288,12 +294,13 @@ export namespace AutoMovieHumanBodySurfaceOpening {
           loop.map(place),
         ],
       );
-    const distance = (charts: [number, number][]): number =>
-      charts.reduce(
+    function distance(charts: [number, number][]): number {
+      return charts.reduce(
         (a: number, p: [number, number]): number =>
           a + Math.hypot(p[0] - centre[0], p[1] - centre[1]),
         0,
       ) / charts.length;
+    }
     const edge: [number[], [number, number][]] | undefined = loops.sort(
       (
         a: [number[], [number, number][]],

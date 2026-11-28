@@ -56,9 +56,9 @@ export namespace AutoMovieHumanElbowSpan {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    const near: { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] } =
+    const near: IPieceNear =
       AutoMovieHumanUpperArmCompartments.end(inputs);
-    const far: { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] } =
+    const far: IPieceFar =
       end(inputs);
 
     return {
@@ -74,4 +74,8 @@ export namespace AutoMovieHumanElbowSpan {
       knots: [near.knot, [inputs.axis.elbow, inputs.tapes.elbow], far.knot],
     };
   }
+
+  interface IPieceNear { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
+
+  interface IPieceFar { row: IAutoMovieHumanArmPiece.IRow; knot: [number, number] }
 }

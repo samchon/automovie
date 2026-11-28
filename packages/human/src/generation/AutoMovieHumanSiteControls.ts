@@ -15,6 +15,7 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
+
 /**
  * Common generating scalar controls and local native field, before either
  * adjoining original is published.
@@ -46,21 +47,24 @@ export namespace AutoMovieHumanSiteControls {
         "axis",
         "Shared frame belongs to another canonical axis declaration",
       );
-    const frame: IAutoMovieViewAxis.IAxis | string =
-      sharedFrame?.value ?? AutoMovieEngineConstructionViews.frame(input.axis);
-    if (typeof frame === "string") return fail("axis", frame);
+    let frame: IAutoMovieViewAxis.IAxis | undefined = sharedFrame?.value;
+    if (frame === undefined) {
+      const evaluated = AutoMovieEngineConstructionViews.frame(input.axis);
+      if (!evaluated.success) return fail("axis", evaluated.reason);
+      frame = evaluated.value;
+    }
     const sites: IAutoMovieHumanSectionSite[] = input.sites;
     if (sites.length < 2)
       return fail("sites", `${sites.length} sites; a part needs at least two`);
     for (let k: number = 0; k < sites.length; k++) {
       const s: IAutoMovieHumanSectionSite = sites[k]!;
-      if (k > 0 && !(s.station > sites[k - 1]!.station))
+      if (k > 0 && s.station <= sites[k - 1]!.station)
         return fail(
           "sites",
           `site ${s.site} at ${s.station} mm does not rise above ${sites[k - 1]!.site}`,
         );
       if (
-        !(s.edges[0] > 0 && s.edges[1] > 0 && s.edges[2] < 0 && s.edges[3] < 0)
+        s.edges[0] <= 0 || s.edges[1] <= 0 || s.edges[2] >= 0 || s.edges[3] >= 0
       )
         return fail(
           "sites",
@@ -88,12 +92,12 @@ export namespace AutoMovieHumanSiteControls {
         "pole jets",
         "closing-knot jets require the corresponding declared pole",
       );
-    if (bottom !== null && !(bottom < sites[0]!.station))
+    if (bottom !== null && bottom >= sites[0]!.station)
       return fail(
         "pole",
         `the bottom pole at ${bottom} mm does not lie below the first site`,
       );
-    if (top !== null && !(top > sites.at(-1)!.station))
+    if (top !== null && top <= sites.at(-1)!.station)
       return fail(
         "pole",
         `the top pole at ${top} mm does not lie above the last site`,
@@ -102,8 +106,9 @@ export namespace AutoMovieHumanSiteControls {
     // A tape solve remains owned by the shared section factory, once per site.
     const shoulders: number[] = [];
     for (const site of sites) {
-      if ("shoulder" in site.fullness) {
-        shoulders.push(site.fullness.shoulder);
+      const fullness: IAutoMovieHumanSectionSite.Fullness = site.fullness;
+      if (fullness.type === "shoulder") {
+        shoulders.push(fullness.shoulder);
         continue;
       }
       const solve: IAutoMovieHumanSiteConstraints.IOwner["solve"] =
@@ -117,13 +122,13 @@ export namespace AutoMovieHumanSiteControls {
       const solved: IAutoMovieViewSection.ISolved = solve(
         `${producer} ${site.site}`,
         [site.edges[0], site.edges[1], -site.edges[2], -site.edges[3]],
-        site.fullness.girth,
+        fullness.girth,
       );
       diagnostics.push(...solved.diagnostics);
       if (solved.section === null)
         return fail(
           "fullness",
-          `site ${site.site}: no section fits the tape ${site.fullness.girth} mm`,
+          `site ${site.site}: no section fits the tape ${fullness.girth} mm`,
         );
       shoulders.push(solved.section.shoulders[0]);
     }
@@ -131,12 +136,15 @@ export namespace AutoMovieHumanSiteControls {
       (
         site: IAutoMovieHumanSectionSite,
         k: number,
-      ): IAutoMovieViewPart.IKnot => ({
-        site: site.site,
-        station: site.station,
-        value: shoulders[k]!,
-        ...(site.fullness.jet !== undefined ? { jet: site.fullness.jet } : {}),
-      }),
+      ): IAutoMovieViewPart.IKnot => {
+        const jet: IAutoMovieViewPart.IKnot["jet"] = site.fullness.jet;
+        return {
+          site: site.site,
+          station: site.station,
+          value: shoulders[k]!,
+          ...(jet === undefined ? {} : { jet }),
+        };
+      },
     );
     if (bottom !== null)
       shoulderKnots.unshift({

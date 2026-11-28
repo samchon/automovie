@@ -186,7 +186,7 @@ export namespace AutoMovieHumanF1NativeRootLevel {
         }
         if (
           originalDerivative === null ||
-          !Number.isFinite(originalDerivative) ||
+          Math.abs(originalDerivative) === Infinity ||
           originalDerivative === 0
         )
           throw new Error(
@@ -195,10 +195,10 @@ export namespace AutoMovieHumanF1NativeRootLevel {
               prepared.unavailable[k],
           );
         const direction: number = Math.sign(originalDerivative);
-        const derivative: (q: number, stage: string) => number = (
+        function derivative(
           q: number,
           stage: string,
-        ): number => {
+        ): number {
           observation.stage = stage;
           observation.q = q;
           observation.currentGq = "unavailable:not yet computed";
@@ -227,14 +227,14 @@ export namespace AutoMovieHumanF1NativeRootLevel {
           const g: number = Vector.dot(gradient, ray);
           observation.currentGq = g;
           observation.operation = "original-direction-guard";
-          if (!(Number.isFinite(g) && direction * g > 0))
+          if (Math.abs(g) === Infinity || direction * g <= 0)
             throw new Error(
               old.input.name +
                 ": radial source branch loses its original derivative direction at column " +
                 k,
             );
           return g;
-        };
+        }
         const initial: number = value(q0, "q0");
         observation.initial = initial;
         const initialDerivative: number = derivative(q0, "q0");
@@ -247,10 +247,7 @@ export namespace AutoMovieHumanF1NativeRootLevel {
         let bracket: readonly [number, number] | null = null;
         if (Math.abs(initial - reference) > budget) {
           if (
-            !(
-              oldLoop.centre.phase > facing - Math.PI / 2 &&
-              oldLoop.centre.phase < facing + Math.PI / 2
-            )
+            oldLoop.centre.phase <= facing - Math.PI / 2 || oldLoop.centre.phase >= facing + Math.PI / 2
           )
             throw new Error(
               old.input.name +
@@ -269,7 +266,7 @@ export namespace AutoMovieHumanF1NativeRootLevel {
             q0,
           );
           observation.maximum = maximum;
-          if (!(Number.isFinite(maximum) && maximum > q0 && q0 > 0))
+          if (Math.abs(maximum) === Infinity || maximum <= q0 || q0 <= 0)
             throw new Error(
               old.input.name +
                 ": original radial control leaves the declared source branch",
@@ -280,10 +277,7 @@ export namespace AutoMovieHumanF1NativeRootLevel {
           const edgeValue: number = value(edge, "edge");
           observation.edgeValue = edgeValue;
           if (
-            !(
-              Number.isFinite(edgeValue) &&
-              (initial - reference) * (edgeValue - reference) <= 0
-            )
+            Math.abs(edgeValue) === Infinity || (initial - reference) * (edgeValue - reference) > 0
           )
             throw new Error(
               old.input.name +
@@ -309,12 +303,7 @@ export namespace AutoMovieHumanF1NativeRootLevel {
         const finalDerivative: number =
           q === q0 ? initialDerivative : derivative(q, "final");
         if (
-          !(
-            Number.isFinite(q) &&
-            q > 0 &&
-            Number.isFinite(actual) &&
-            Math.abs(actual - reference) <= budget
-          )
+          Math.abs(q) === Infinity || q <= 0 || Math.abs(actual) === Infinity || Math.abs(actual - reference) > budget
         )
           throw new Error(
             old.input.name +
@@ -343,8 +332,8 @@ export namespace AutoMovieHumanF1NativeRootLevel {
             JSON.stringify(
               observation,
               (_key: string, value: unknown): unknown =>
-                typeof value === "number" && !Number.isFinite(value)
-                  ? "nonfinite:" + String(value)
+                typeof value === "number" && Math.abs(value) === Infinity
+                  ? "infinite:" + String(value)
                   : value,
             ),
         );
@@ -420,22 +409,20 @@ export namespace AutoMovieHumanF1NativeRootLevel {
     breadth: number,
   ): IField {
     if (
-      ![depth, breadth].every(
-        (value: number): boolean => Number.isFinite(value) && value > 0,
-      )
+      ![depth, breadth].every((value: number): boolean => value > 0)
     )
-      throw new Error("elliptic root level needs positive finite calipers");
+      throw new Error("elliptic root level needs positive calipers");
     const a: number = depth / 2;
     const b: number = breadth / 2;
-    if (!(a > 0 && b > 0)) throw new Error("root level caliper half underflow");
+    if (a <= 0 || b <= 0) throw new Error("root level caliper half underflow");
     return {
       value: (point: V): number => {
         const q: V = Vector.sub(point, frame.origin);
         const u: number = Vector.dot(q, frame.u) / a;
         const v: number = Vector.dot(q, frame.v) / b;
         const result: number = u * u + v * v;
-        if (!Number.isFinite(result))
-          throw new Error("root radius level is nonfinite");
+        if (Math.abs(result) === Infinity)
+          throw new Error("root radius level overflowed");
         return result;
       },
       gradient: (point: V): V => {

@@ -38,7 +38,13 @@ export interface IAutoMovieHumanLoftAperture {
    * opening is a seam whose two lips meet and stay apart by place. Absent
    * leaves the rim where the cut put it.
    */
-  seam?: {
+  seam?: IAutoMovieHumanLoftAperture.ISeam;
+}
+
+/** Named shapes of `IAutoMovieHumanLoftAperture`. */
+export namespace IAutoMovieHumanLoftAperture {
+  /** The `seam` of `IAutoMovieHumanLoftAperture`. */
+  export interface ISeam {
     /** Height of the line at shares 0, 1/n .. 1 of `width` from the midline, mm. */
     contact: number[];
 
@@ -47,5 +53,5 @@ export interface IAutoMovieHumanLoftAperture {
 
     /** Distance each side of the rim keeps from the line, mm. */
     closed: number;
-  };
+  }
 }

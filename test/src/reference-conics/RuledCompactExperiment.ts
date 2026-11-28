@@ -47,7 +47,7 @@ export async function RuledCompactExperiment(): Promise<void> {
         new Date().toISOString().replaceAll(":", "-").replaceAll(".", "-"),
   );
   await fs.mkdir(out, { recursive: true });
-  const phase = async (name: string, details: object = {}): Promise<void> => {
+  async function phase(name: string, details: object = {}): Promise<void> {
     const record: object = {
       phase: name,
       pid: process.pid,
@@ -61,7 +61,7 @@ export async function RuledCompactExperiment(): Promise<void> {
     );
     if (process.memoryUsage.rss() > 8 * 1024 ** 3)
       throw new Error("Own Node RSS exceeded the explicit 8 GiB budget");
-  };
+  }
   await phase("input", {
     budgets: {
       fitMs: 180000,

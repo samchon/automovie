@@ -24,6 +24,11 @@ import type {
  * frame's 2-jet is exact by the chain rule and the lofted surface keeps the course's own continuity.
  */
 export namespace AutoMovieHumanMaterialCourse {
+  export type ICourse = {
+    centres: readonly Runs.V3[];
+    halves: readonly number[];
+  };
+
   /**
    * The person's course in material stations.
    *
@@ -37,7 +42,7 @@ export namespace AutoMovieHumanMaterialCourse {
    *
    * @evidence contracts/development/implementation.md#principled-implementation Function composition with the chain rule for the 2-jet; no finite difference and no resampling of the course.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One identity branch, one frame read and one jet conversion.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A course without a jet keeps none rather than a made one; a singular base jet stays null; a map whose slope is not finite and positive at the read station is refused, never clamped.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A course without a jet keeps none rather than a made one; a singular base jet stays null; a map whose slope is not positive at the read station is refused, never clamped.
    * @evidence contracts/development/implementation.md#efficient-algorithms One map read and one base read per query, constant work.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The identity map borrows the given course; the map's jet serves value and derivatives.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned course retains the given course and map only.
@@ -53,14 +58,16 @@ export namespace AutoMovieHumanMaterialCourse {
         : {
             jet: (station: number, parameter?: IAutoMovieConstructionOutlineParameter): IAutoMovieViewAxisJet.IJet | null => {
               const [to, first, second]: [number, number, number] = map.jet(station);
-              if (!(Number.isFinite(first) && first > 0 && Number.isFinite(second)))
+              if (Math.abs(first) === Infinity || first <= 0 || Math.abs(second) === Infinity)
                 throw new Error("material course: the map does not rise at station " + station);
-              const jet: IAutoMovieViewAxisJet.IJet | null = base(to);
-              if (jet === null) return null;
-              const moved = (key: "origin" | "u" | "v", order: 1 | 2): [number, number, number] =>
-                [0, 1, 2].map((k: number): number =>
+              const reading: IAutoMovieViewAxisJet.IJet | null = base(to);
+              if (reading === null) return null;
+              const jet: IAutoMovieViewAxisJet.IJet = reading;
+              function moved(key: "origin" | "u" | "v", order: 1 | 2): [number, number, number] {
+                return [0, 1, 2].map((k: number): number =>
                   order === 1 ? jet.first[key][k]! * first : jet.second[key][k]! * first * first + jet.first[key][k]! * second,
                 ) as [number, number, number];
+              }
               return AxisJet.parameter(
                 {
                   value: jet.value,
@@ -92,8 +99,8 @@ export namespace AutoMovieHumanMaterialCourse {
    * @evidence contracts/development/common.md#meaningful-documentation Names the run ends, the windows and the identity case.
    */
   export function map(
-    reference: { centres: readonly Runs.V3[]; halves: readonly number[] },
-    person: { centres: readonly Runs.V3[]; halves: readonly number[] },
+    reference: ICourse,
+    person: ICourse,
     hold?: IHold,
   ): Runs.IMap {
     if (reference.centres.length !== person.centres.length) throw new Error("material course: the two courses name different centres");
@@ -103,7 +110,7 @@ export namespace AutoMovieHumanMaterialCourse {
         : [Runs.joints(reference.centres, reference.halves), Runs.joints(person.centres, person.halves)];
     const halves: readonly number[] = reference.centres.length < 3 ? [] : reference.halves;
     if (hold === undefined) return Runs.smooth(from!, to!, halves);
-    if (!(hold.station > 0 && hold.window >= 0 && hold.station < from![1]! && hold.station < to![1]!))
+    if (hold.station <= 0 || hold.window < 0 || hold.station >= from![1]! || hold.station >= to![1]!)
       throw new Error("material course: the held root must end inside the first run of both courses");
 
     // The held root is a run of its own with the same end on both courses, so its ratio is one but for what the window lends.

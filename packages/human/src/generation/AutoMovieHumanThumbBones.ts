@@ -55,7 +55,7 @@ export namespace AutoMovieHumanThumbBones {
     // Each phalanx follows the bone before it, turned toward the palm by its
     // joint's resting flexion (`AutoMovieHumanHandPosture.thumbRest`), as a
     // finger's phalanges follow theirs.
-    const rest: { mcp: number; ip: number } =
+    const rest: IOfRest =
       AutoMovieHumanHandPosture.thumbRest();
     const d1: AutoMovieVector3Tuple = bend(metacarpal, frame.palmar, rest.mcp);
     const d2: AutoMovieVector3Tuple = bend(d1, frame.palmar, rest.ip);
@@ -91,6 +91,8 @@ export namespace AutoMovieHumanThumbBones {
 
     return unit(plus(scale(dir, Math.cos(r)), scale(n, Math.sin(r))));
   }
+
+  interface IOfRest { mcp: number; ip: number }
 }
 
 const { sub, plus, scale, norm, unit, dot }: typeof AutoMovieHumanHandVector =

@@ -45,7 +45,7 @@ export namespace AutoMovieHumanLegReliefWindow {
     window: IAutoMovieHumanLegReliefWindow.IWindow,
     input: IAutoMovieHumanLegReliefWindow.IInput,
   ): IAutoMovieLoftRelief {
-    if (!(input.radius > 0))
+    if (input.radius <= 0)
       throw new Error(
         `The ${window.name} window needs a positive local radius`,
       );

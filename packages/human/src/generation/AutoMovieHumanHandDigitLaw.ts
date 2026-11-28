@@ -105,14 +105,14 @@ export namespace AutoMovieHumanHandDigitLaw {
     };
 
     // The tip closes where the radius reaches the distance to the apex.
-    const size = (s: number, c: number): number => {
+    function size(s: number, c: number): number {
       let i: number = 0;
       while (i + 2 < lengths.length && lengths[i + 1]! < s) i++;
       const low: number = i === 0 ? kept[0]![c]! : kept[i - 1]![c]!;
       const high: number = kept[i]![c]!;
       const f: number = (s - lengths[i]!) / (lengths[i + 1]! - lengths[i]!);
       return low + Math.min(1, Math.max(0, f)) * (high - low);
-    };
+    }
     const last: number = lengths[lengths.length - 1]!;
     const apex: AutoMovieVector3Tuple = [
       source.pole[0],
@@ -128,7 +128,8 @@ export namespace AutoMovieHumanHandDigitLaw {
         cap = s;
         break;
       }
-    const knots = (c: number): [number, number][] => [
+    function knots(c: number): [number, number][] {
+      return [
       [0, start === null ? kept[0]![c]! : c === 3 ? start.width : start.depth],
       ...lengths
         .slice(1)
@@ -136,6 +137,7 @@ export namespace AutoMovieHumanHandDigitLaw {
         .map((s: number, i: number): [number, number] => [s, kept[i]![c]!]),
       [cap, size(cap, c)],
     ];
+    }
     tube.width = knots(3).map(
       ([length, halfWidth]: [number, number]) => ({ length, halfWidth }),
     );

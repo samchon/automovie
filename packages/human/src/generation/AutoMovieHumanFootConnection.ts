@@ -58,7 +58,7 @@ export namespace AutoMovieHumanFootConnection {
       AutoMovieHumanFootSource.at(owner, station);
     const frameJet: IAutoMovieHumanFootConnection.FrameJet | null =
       (owner.axis ?? owner.part.axis).jet?.(station) ?? null;
-    const branches: { y: number; jet: AutoMovieScalarJet2 | null }[] = [];
+    const branches: IChordBranch[] = [];
     for (const start of [-Math.PI / 2, Math.PI / 2]) {
       function residual(phi: number): number {
         return source.phase(phi).p[1] - across;
@@ -72,7 +72,7 @@ export namespace AutoMovieHumanFootConnection {
       );
       if (
         phi === null ||
-        !Number.isFinite(phi) ||
+        Math.abs(phi) === Infinity ||
         Math.abs(residual(phi)) > 1e-9
       )
         throw new Error(
@@ -100,14 +100,14 @@ export namespace AutoMovieHumanFootConnection {
               local.tt[0] * first * first +
               local.t[0] * second,
           ];
-          if (!jet.every(Number.isFinite)) jet = null;
+          if (!jet.every((value: number): boolean => Math.abs(value) !== Infinity)) jet = null;
         }
       }
       branches.push({ y, jet });
     }
     branches.sort((a: { y: number }, b: { y: number }): number => a.y - b.y);
-    const lower: { y: number; jet: AutoMovieScalarJet2 | null } = branches[0]!;
-    const upper: { y: number; jet: AutoMovieScalarJet2 | null } = branches[1]!;
+    const lower: IChordLower = branches[0]!;
+    const upper: IChordUpper = branches[1]!;
     return {
       owner,
       station,
@@ -150,12 +150,12 @@ export namespace AutoMovieHumanFootConnection {
     const across: AutoMovieVector3Tuple = [along[2], 0, -along[0]];
     const a: number = V.dot(frame.u, across);
     const b: number = V.dot(frame.v, across);
-    if (!(Math.hypot(a, b) > 0))
+    if (Math.hypot(a, b) <= 0)
       throw new Error("Ankle and sagittal planes have no unique cut");
     const first: number = Math.atan2(-a, b);
     const source: IAutoMovieHumanFootSource.IStation =
       AutoMovieHumanFootSource.at(owner, station);
-    const cuts: { phase: number; point: AutoMovieVector3Tuple }[] = [
+    const cuts: IAnkleCut[] = [
       first,
       first + Math.PI,
     ]
@@ -185,4 +185,12 @@ export namespace AutoMovieHumanFootConnection {
       phases: [cuts[0]!.phase, cuts[1]!.phase],
     };
   }
+
+  interface IChordBranch { y: number; jet: AutoMovieScalarJet2 | null }
+
+  interface IChordLower { y: number; jet: AutoMovieScalarJet2 | null }
+
+  interface IChordUpper { y: number; jet: AutoMovieScalarJet2 | null }
+
+  interface IAnkleCut { phase: number; point: AutoMovieVector3Tuple }
 }

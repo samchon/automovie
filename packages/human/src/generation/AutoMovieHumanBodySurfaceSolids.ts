@@ -35,7 +35,7 @@ import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
  * stops a station short and its edge is bridged to the ring's shared vertices
  * (`AutoMovieEngineSolidMesh.bridge`), so the two tessellations meet watertight. A
  * face's end left open by its trims closes on the chain's pole by a fan, the
- * apex's phase NaN as for every pole of the body. Every other vertex carries
+ * apex's phase Infinity as for every pole of the body. Every other vertex carries
  * `[chain, station, phase]` on the chain that evaluated it, the blend's on its
  * blend chain, so the normals, the binding and the chart read them as they read
  * any lofted vertex. Triangle groups are `<chain>/solid`.
@@ -99,7 +99,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
 
     // Seams first: their rails become the faces' trims.
     const mesh: IAutoMovieSolidMesh.IMesh = AutoMovieEngineSolidMesh.create();
-    const groups: { name: string; start: number }[] = [];
+    const groups: IDrawGroup[] = [];
     const loops: Map<string, IAutoMovieSolidMesh.ILoop[]> = new Map();
     const domains: Map<string, IAutoMovieSolidMesh.ILoop[]> = new Map();
     const grids: Map<
@@ -200,14 +200,9 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     // step by the events' ring loft) keeps that ring: the face's grid stops
     // one station short of it and its edge there is bridged to the ring's
     // shared vertices.
-    const poles: { at: number; chain: string; station: number; point: Vec3 }[] =
+    const poles: IDrawPole[] =
       [];
-    const bridges: {
-      chain: string;
-      ring: number[];
-      cycle: number[];
-      out: Vec3;
-    }[] = [];
+    const bridges: IDrawBridge[] = [];
     for (const [name, trims] of loops) {
       const chain: IAutoMovieLoftChain = context.chains.get(name)!;
       const s: IAutoMovieSolidSurface = surfaces.get(name)!;
@@ -222,7 +217,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
           ? b.ring
           : null;
       }
-      const rings: { bottom: number[] | null; top: number[] | null } = {
+      const rings: IDrawRings = {
         bottom: ringOf("bottom"),
         top: ringOf("top"),
       };
@@ -318,7 +313,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
         }
         const apex: number = mesh.positions.length / 3;
         mesh.positions.push(...pole.point);
-        mesh.coordinates.push(NaN, NaN, NaN);
+        mesh.coordinates.push(Infinity, Infinity, Infinity);
         poles.push({
           at: apex,
           chain: name,
@@ -339,7 +334,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     // Into the body's buffers, owners turned into chain indices.
     const offset: number = context.mesh.positions.length / 3;
     while (context.coordinates.length < 3 * offset)
-      context.coordinates.push(NaN);
+      context.coordinates.push(Infinity);
     const chainOf: number[] = mesh.owners.map(
       (o: IAutoMovieSolidMesh.IOwner): number => context.indices.get(o.name)!,
     );
@@ -348,7 +343,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     for (let v: number = 0; v < mesh.coordinates.length / 3; v++) {
       const owner: number = mesh.coordinates[3 * v]!;
       context.coordinates.push(
-        Number.isFinite(owner) ? chainOf[owner]! : NaN,
+        owner !== Infinity ? chainOf[owner]! : Infinity,
         mesh.coordinates[3 * v + 1]!,
         mesh.coordinates[3 * v + 2]!,
       );
@@ -383,6 +378,19 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     }
     return diagnostics;
   }
+
+  interface IDrawGroup { name: string; start: number }
+
+  interface IDrawPole { at: number; chain: string; station: number; point: Vec3 }
+
+  interface IDrawBridge {
+    chain: string;
+    ring: number[];
+    cycle: number[];
+    out: Vec3;
+  }
+
+  interface IDrawRings { bottom: number[] | null; top: number[] | null }
 }
 
 type Vec3 = AutoMovieVector3Tuple;

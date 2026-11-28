@@ -5,6 +5,7 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
+
 /** Common world-Y section definitions, authored before the trunk and its differently oriented attached originals. */
 export namespace AutoMovieHumanTrunkSectionFamily {
   /** Retain each original site, sharing only an exactly equal native box/fullness input from this caller's previous trial. */
@@ -29,6 +30,7 @@ export namespace AutoMovieHumanTrunkSectionFamily {
     site: IAutoMovieHumanTrunkViews.ISite,
     previous?: IAutoMovieHumanTrunkSectionFamily.IPlane,
   ): IAutoMovieHumanTrunkSectionFamily.IPlane {
+    const fullness: IAutoMovieHumanTrunkViews.Fullness = site.fullness;
     const depth: number = (site.front - site.back) / 2;
     const box: IAutoMovieViewSection.IBox =
       site.sectionBox === undefined
@@ -46,11 +48,11 @@ export namespace AutoMovieHumanTrunkSectionFamily {
     const equivalent: boolean =
       sameBox &&
       previous !== undefined &&
-      ("shoulder" in site.fullness
-        ? "shoulder" in previous.fullness &&
-          site.fullness.shoulder === previous.fullness.shoulder
-        : "girth" in previous.fullness &&
-          site.fullness.girth === previous.fullness.girth);
+      (fullness.type === "shoulder"
+        ? previous.fullness.type === "shoulder" &&
+          fullness.shoulder === previous.fullness.shoulder
+        : previous.fullness.type === "girth" &&
+          fullness.girth === previous.fullness.girth);
     let prior: IAutoMovieHumanTrunkSectionFamily.IPlane | undefined = equivalent
       ? previous
       : undefined;
@@ -70,7 +72,7 @@ export namespace AutoMovieHumanTrunkSectionFamily {
       ],
       back: site.back,
       box,
-      fullness: site.fullness,
+      fullness,
       range:
         priorRange ??
         ((): IAutoMovieViewSection.IRange | null => {
@@ -84,20 +86,20 @@ export namespace AutoMovieHumanTrunkSectionFamily {
           prior = undefined;
           return resolved;
         }
-        if ("shoulder" in site.fullness)
-          resolved = { fullness: site.fullness, diagnostics: [] };
+        if (fullness.type === "shoulder")
+          resolved = { fullness, diagnostics: [] };
         else {
           const solved: IAutoMovieViewSection.ISolved =
             AutoMovieEngineViewSection.solve(
               `view.trunk ${site.site}`,
               box,
-              site.fullness.girth,
+              fullness.girth,
             );
           resolved = {
             fullness:
               solved.section === null
                 ? null
-                : { shoulder: solved.section.shoulders[0] },
+                : { type: "shoulder", shoulder: solved.section.shoulders[0] },
             diagnostics: [
               ...solved.diagnostics,
               ...(solved.section === null
@@ -106,7 +108,7 @@ export namespace AutoMovieHumanTrunkSectionFamily {
                       producer: "view.trunk",
                       level: 2 as const,
                       contract: "fullness",
-                      detail: `site ${site.site}: no section fits the tape ${site.fullness.girth} mm`,
+                      detail: `site ${site.site}: no section fits the tape ${fullness.girth} mm`,
                     },
                   ]
                 : []),

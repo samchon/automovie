@@ -72,11 +72,12 @@ export namespace AutoMovieHumanSeamKnot {
     const centre: number[] = p.map(
       (v: number, k: number): number => v - (h * h * d2[k]!) / 6,
     );
-    const side = (sign: number): number[] =>
-      p.map(
+    function side(sign: number): number[] {
+      return p.map(
         (v: number, k: number): number =>
           v + (h * h * d2[k]!) / 3 + sign * h * d1[k]!,
       );
+    }
     return [side(-1), centre, side(1)];
   }
 
@@ -110,7 +111,7 @@ export namespace AutoMovieHumanSeamKnot {
       const next: IAutoMovieHumanSeamKnot.IGuide =
         guides[(j + 1) % guides.length]!;
       const spans: number = (next.knot - g.knot + count) % count || count;
-      if (!Number.isInteger(g.knot) || g.knot < 0 || g.knot >= count)
+      if (g.knot < 0 || g.knot >= count)
         throw new Error(`Guide knot ${g.knot} is not a knot of ${count}`);
       if (j + 1 < guides.length && next.knot <= g.knot)
         throw new Error("Guides must be ordered by knot");

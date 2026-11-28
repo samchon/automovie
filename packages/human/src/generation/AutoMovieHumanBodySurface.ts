@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanSurfaceContext,
   IAutoMovieHumanSurfacePole,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
@@ -102,7 +103,7 @@ export namespace AutoMovieHumanBodySurface {
       IAutoMovieHumanApertureSpan.ISpan,
     ][] = [];
     for (const opening of context.apertures) {
-      const span: IAutoMovieHumanApertureSpan.ISpan | string =
+      const spanResult: IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan> =
         AutoMovieHumanApertureSpan.of(
           opening,
           opening.aperture.base !== undefined &&
@@ -111,10 +112,11 @@ export namespace AutoMovieHumanBodySurface {
             : calibration.chains,
           calibration.events,
         );
-      if (typeof span === "string")
+      if (!spanResult.success)
         throw new Error(
-          `Opening ${opening.aperture.name} lies on no chain or pair of chains sharing a ring: ${span}`,
+          `Opening ${opening.aperture.name} lies on no chain or pair of chains sharing a ring: ${spanResult.reason}`,
         );
+      const span: IAutoMovieHumanApertureSpan.ISpan = spanResult.value;
       if (opening.lid !== null && span.points.length !== opening.edge.length)
         throw new Error(
           `Opening ${opening.aperture.name}: ${opening.edge.length - span.points.length} of ${opening.edge.length} lid band edge points have no foot on the skin`,
@@ -190,7 +192,7 @@ export namespace AutoMovieHumanBodySurface {
         ...context.coordinates,
         ...new Array<number>(
           context.mesh.positions.length - context.coordinates.length,
-        ).fill(NaN),
+        ).fill(Infinity),
       ],
     };
   }
